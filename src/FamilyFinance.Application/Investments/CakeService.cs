@@ -42,7 +42,7 @@ public sealed class CakeService(
     {
         ArgumentNullException.ThrowIfNull(filter);
         var currencies = new CurrencyRates(baseCurrency.Value, await rates.ListAsync(cancellationToken).ConfigureAwait(false));
-        var bySymbol = (await instruments.ListAsync(cancellationToken).ConfigureAwait(false)).ToDictionary(i => i.QuoteSymbol, StringComparer.OrdinalIgnoreCase);
+        var bySymbol = (await instruments.ListAsync(cancellationToken).ConfigureAwait(false)).GroupBy(i => i.QuoteSymbol, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.MinBy(i => i.Id)!, StringComparer.OrdinalIgnoreCase);
         var positions = (await portfolio.GetAsync(false, cancellationToken, filter).ConfigureAwait(false)).Positions.Where(p => p.Quantity > 0m).ToList();
         var missing = new HashSet<string>(StringComparer.Ordinal);
 

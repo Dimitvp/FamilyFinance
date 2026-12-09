@@ -117,7 +117,8 @@ internal sealed class StatutoryRatesConfiguration : IEntityTypeConfiguration<Dom
     public void Configure(EntityTypeBuilder<Domain.Law.StatutoryRates> builder)
     {
         builder.HasKey(r => r.Id);
-        builder.HasIndex(r => r.ValidFrom).IsUnique();
+        // Not unique: two devices apart can each make one; TwinRows merges them after syncing.
+        builder.HasIndex(r => r.ValidFrom);
         builder.Property(r => r.Source).HasMaxLength(200);
         builder.Ignore(r => r.Employee);
         builder.Ignore(r => r.BuyBack);
@@ -131,7 +132,8 @@ internal sealed class InstrumentConfiguration : IEntityTypeConfiguration<Instrum
     {
         builder.HasKey(i => i.Id);
         builder.Property(i => i.QuoteSymbol).HasMaxLength(30);
-        builder.HasIndex(i => i.QuoteSymbol).IsUnique();
+        // Not unique: two devices apart can each make one; TwinRows merges them after syncing.
+        builder.HasIndex(i => i.QuoteSymbol);
         builder.Property(i => i.Ticker).HasMaxLength(30);
         builder.Property(i => i.Exchange).HasMaxLength(40);
         builder.Property(i => i.Isin).HasMaxLength(12);
@@ -153,7 +155,8 @@ internal sealed class HoldingConfiguration : IEntityTypeConfiguration<Holding>
     public void Configure(EntityTypeBuilder<Holding> builder)
     {
         builder.HasKey(h => h.Id);
-        builder.HasIndex(h => new { h.AccountId, h.InstrumentId }).IsUnique();
+        // Not unique: two devices apart can each make one; TwinRows merges them after syncing.
+        builder.HasIndex(h => new { h.AccountId, h.InstrumentId });
         builder.HasOne<Account>().WithMany().HasForeignKey(h => h.AccountId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Instrument>().WithMany().HasForeignKey(h => h.InstrumentId).OnDelete(DeleteBehavior.Restrict);
         builder.Ignore(h => h.Lots);
@@ -182,7 +185,8 @@ internal sealed class MonthlyBudgetConfiguration : IEntityTypeConfiguration<Doma
     public void Configure(EntityTypeBuilder<Domain.Budgets.MonthlyBudget> builder)
     {
         builder.HasKey(b => b.Id);
-        builder.HasIndex(b => new { b.Year, b.Month }).IsUnique();
+        // Not unique: two devices apart can each make one; TwinRows merges them after syncing.
+        builder.HasIndex(b => new { b.Year, b.Month });
         builder.Ignore(b => b.Lines);
 
         // Rows by name, so the stored JSON stays readable and survives reordering the enum.
@@ -300,7 +304,8 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
         builder.Property(t => t.ExternalReference).HasMaxLength(200);
         builder.Ignore(t => t.Attachments);
         builder.Property<List<string>>("_attachments").HasColumnName("Attachments").AsJson().HasDefaultValue(new List<string>());
-        builder.HasIndex(t => t.ExternalReference).IsUnique();
+        // Not unique: two devices apart can each make one; TwinRows merges them after syncing.
+        builder.HasIndex(t => t.ExternalReference);
         builder.HasIndex(t => t.SplitGroupId);
         builder.HasIndex(t => t.OccurredAt);
         builder.HasIndex(t => t.FeeForId);
@@ -435,7 +440,8 @@ internal sealed class CurrencyRateConfiguration : IEntityTypeConfiguration<Domai
     {
         builder.HasKey(r => r.Id);
         builder.Property(r => r.UnitsPerBase).HasPrecision(18, 6);
-        builder.HasIndex(r => r.Currency).IsUnique();
+        // Not unique: two devices apart can each make one; TwinRows merges them after syncing.
+        builder.HasIndex(r => r.Currency);
     }
 }
 

@@ -243,8 +243,7 @@ namespace FamilyFinance.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Year", "Month")
-                        .IsUnique();
+                    b.HasIndex("Year", "Month");
 
                     b.ToTable("Budgets");
                 });
@@ -269,8 +268,7 @@ namespace FamilyFinance.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Currency")
-                        .IsUnique();
+                    b.HasIndex("Currency");
 
                     b.ToTable("CurrencyRates");
                 });
@@ -567,8 +565,7 @@ namespace FamilyFinance.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("InstrumentId");
 
-                    b.HasIndex("AccountId", "InstrumentId")
-                        .IsUnique();
+                    b.HasIndex("AccountId", "InstrumentId");
 
                     b.ToTable("Holdings");
                 });
@@ -645,8 +642,7 @@ namespace FamilyFinance.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("QuoteSymbol")
-                        .IsUnique();
+                    b.HasIndex("QuoteSymbol");
 
                     b.ToTable("Instruments");
                 });
@@ -686,8 +682,7 @@ namespace FamilyFinance.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ValidFrom")
-                        .IsUnique();
+                    b.HasIndex("ValidFrom");
 
                     b.ToTable("StatutoryRates");
 
@@ -1478,8 +1473,7 @@ namespace FamilyFinance.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CategoryId");
 
-                    b.HasIndex("ExternalReference")
-                        .IsUnique();
+                    b.HasIndex("ExternalReference");
 
                     b.HasIndex("FeeForId");
 

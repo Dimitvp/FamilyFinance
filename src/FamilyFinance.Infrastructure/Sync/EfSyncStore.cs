@@ -72,6 +72,7 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
         var waiting = await pendingSet.ToListAsync(cancellationToken).ConfigureAwait(false);
         var rows = fresh.Select(e => (e.Table, e.RowKey))
             .Concat(waiting.Select(p => (Table: p.TableName, p.RowKey)))
+            .Concat(await RefusedBeforeAsync(cancellationToken).ConfigureAwait(false))
             .Distinct()
             .ToList();
         var freshClocks = fresh.Select(e => (e.Table, e.RowKey, e.Column, e.Clock)).ToHashSet();
@@ -111,12 +112,42 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         db.ChangeTracker.Clear();
 
+        // What two devices made apart as the same thing (the rate of a currency, a month's budget…) becomes one.
+        await new TwinRows(db).MergeAsync(cancellationToken).ConfigureAwait(false);
+        db.ChangeTracker.Clear();
+
         return new ApplyResult(
             fresh.Count,
             outcome.Values.Sum(o => o.FieldsWritten) + caughtUp,
             outcome.Values.Count(o => o.Kind == RowOutcomeKind.Deleted),
             outcome.Values.Count(o => o.Kind == RowOutcomeKind.Waiting),
             outcome.Values.Count(o => o.Kind == RowOutcomeKind.Rejected));
+    }
+
+    /// <summary>Set once the rows refused for a name or key that is no longer unique were given another try.</summary>
+    internal const string RetriedKey = "sync.retried-unique";
+
+    /// <summary>
+    /// Until 09.12.2026 an account name, the rate of a currency, a month's budget, an instrument's symbol, a position
+    /// and an imported payment had to be unique, so the same one made on two devices apart was refused on the other
+    /// and missed there. It is kept in the log: once, those rows are written again (and their twins merged after).
+    /// </summary>
+    private async Task<List<(string Table, string RowKey)>> RefusedBeforeAsync(CancellationToken cancellationToken)
+    {
+        if (await db.Set<SyncStateRecord>().AnyAsync(r => r.Key == RetriedKey, cancellationToken).ConfigureAwait(false))
+        {
+            return [];
+        }
+
+        db.Set<SyncStateRecord>().Add(new SyncStateRecord { Key = RetriedKey, Value = "1" });
+        Type[] once = [typeof(Domain.Accounts.Account), typeof(Domain.Currencies.CurrencyRate), typeof(Domain.Law.StatutoryRates), typeof(Domain.Budgets.MonthlyBudget),
+            typeof(Domain.Investments.Instrument), typeof(Domain.Investments.Holding), typeof(Domain.Transactions.Transaction)];
+        var tables = once.Select(t => db.Model.FindEntityType(t)?.GetTableName()).OfType<string>().ToList();
+        var logged = await db.Set<SyncEventRecord>().AsNoTracking()
+            .Where(e => tables.Contains(e.TableName))
+            .Select(e => new { e.TableName, e.RowKey }).Distinct()
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. logged.Select(l => (l.TableName, l.RowKey))];
     }
 
     /// <summary>The synced tables and columns this version knows, as last seen by <see cref="CatchUpNewColumnsAsync"/>.</summary>
