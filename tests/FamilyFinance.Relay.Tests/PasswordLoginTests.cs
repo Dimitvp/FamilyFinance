@@ -10,7 +10,7 @@ using OtpNet;
 namespace FamilyFinance.Relay.Tests;
 
 /// <summary>A new device signs in with password + recovery secret + authenticator code, over real HTTP.</summary>
-public sealed class PasswordLoginTests : IDisposable
+public abstract class PasswordLoginTests : IDisposable
 {
     private const string Username = "Ivan@Example.com";
     private const string Password = "дълга парола за тест";
@@ -18,7 +18,7 @@ public sealed class PasswordLoginTests : IDisposable
     // The lightest settings the relay accepts, to keep the tests quick.
     private static readonly KdfParameters Kdf = KdfParameters.NewDefault() with { Passes = 1, MemoryKiB = 19 * 1024 };
 
-    private readonly string _database = Path.Combine(Path.GetTempPath(), $"relay-login-{Guid.NewGuid():N}.db");
+    private readonly RelayStore _store;
     private readonly MovingTime _time = new(new DateTimeOffset(2026, 12, 3, 10, 0, 0, TimeSpan.Zero));
     private readonly WebApplicationFactory<Program> _factory;
     private readonly Guid _family = Guid.NewGuid();
@@ -27,12 +27,12 @@ public sealed class PasswordLoginTests : IDisposable
     private readonly RecoverySecret _secret = RecoverySecret.Generate();
     private readonly SpaceKey _space = SpaceKey.Generate();
 
-    public PasswordLoginTests()
+    protected PasswordLoginTests(RelayStore store)
     {
+        _store = store;
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(web =>
         {
-            web.UseSetting("ConnectionStrings:Relay", $"Data Source={_database}");
-            web.UseSetting("Relay:Provider", "Sqlite");
+            store.Configure(web);
             web.UseSetting("Relay:LoginsPerMinute", "1000");
             web.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(_time)));
         });
@@ -43,8 +43,8 @@ public sealed class PasswordLoginTests : IDisposable
         _factory.Dispose();
         _ivan.Dispose();
         _laptop.Dispose();
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        File.Delete(_database);
+        _store.Dispose();
+        GC.SuppressFinalize(this);
     }
 
     [Fact]
@@ -214,3 +214,8 @@ public sealed class PasswordLoginTests : IDisposable
         public void Advance(TimeSpan by) => _now += by;
     }
 }
+
+public sealed class PasswordLoginOnSqliteTests() : PasswordLoginTests(RelayStore.Sqlite());
+
+[Trait("Needs", "PostgreSql")]
+public sealed class PasswordLoginOnPostgreSqlTests() : PasswordLoginTests(RelayStore.PostgreSql());

@@ -11,9 +11,9 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace FamilyFinance.Relay.Tests;
 
 /// <summary>The relay end to end: real HTTP, signed requests, sealed batches it cannot read.</summary>
-public sealed class RelayTests : IDisposable
+public abstract class RelayTests : IDisposable
 {
-    private readonly string _database = Path.Combine(Path.GetTempPath(), $"relay-{Guid.NewGuid():N}.db");
+    private readonly RelayStore _store;
     private readonly ManualTime _time = new(new DateTimeOffset(2026, 12, 3, 10, 0, 0, TimeSpan.Zero));
     private readonly WebApplicationFactory<Program> _factory;
     private readonly Guid _family = Guid.NewGuid();
@@ -23,12 +23,12 @@ public sealed class RelayTests : IDisposable
     private readonly MemberKeys _stranger = MemberKeys.Generate();
     private readonly SpaceKey _key = SpaceKey.Generate();
 
-    public RelayTests()
+    protected RelayTests(RelayStore store)
     {
+        _store = store;
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(web =>
         {
-            web.UseSetting("ConnectionStrings:Relay", $"Data Source={_database}");
-            web.UseSetting("Relay:Provider", "Sqlite");
+            store.Configure(web);
             web.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(_time)));
         });
     }
@@ -39,8 +39,8 @@ public sealed class RelayTests : IDisposable
         _ivan.Dispose();
         _maria.Dispose();
         _stranger.Dispose();
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        File.Delete(_database);
+        _store.Dispose();
+        GC.SuppressFinalize(this);
     }
 
     [Fact]
@@ -190,3 +190,8 @@ public sealed class RelayTests : IDisposable
         public override DateTimeOffset GetUtcNow() => Now;
     }
 }
+
+public sealed class RelayOnSqliteTests() : RelayTests(RelayStore.Sqlite());
+
+[Trait("Needs", "PostgreSql")]
+public sealed class RelayOnPostgreSqlTests() : RelayTests(RelayStore.PostgreSql());

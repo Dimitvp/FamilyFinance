@@ -30,5 +30,10 @@ jobs:
       - name: Build (warnings are errors)
         run: dotnet build -c Release
 
+      # The relay is also tested against PostgreSQL, the database it has on the server: in Docker, which the Linux
+      # runner has (the Windows runner cannot run Linux containers, so those tests are left to Linux).
       - name: Test
-        run: dotnet test -c Release --no-build --logger "console;verbosity=normal"
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then filter=""; else filter="--filter Needs!=PostgreSql"; fi
+          dotnet test -c Release --no-build $filter --logger "console;verbosity=normal"
