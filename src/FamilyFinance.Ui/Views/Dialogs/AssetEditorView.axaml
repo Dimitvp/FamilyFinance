@@ -1,0 +1,96 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.AssetEditorView"
+             x:DataType="d:AssetEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,10,0,4" />
+    </Style>
+  </UserControl.Styles>
+  <!-- Scrolls when taller than the screen (a phone); otherwise just its content -->
+  <ScrollViewer Padding="0,0,8,0">
+    <DockPanel>
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+        <TextBlock Text="{Binding Title}" Classes="h1" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+      </Grid>
+      <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
+        <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+          <Button Classes="danger" Command="{Binding DeleteCommand}" IsVisible="{Binding IsEditing}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <mi:MaterialIcon Kind="Delete" Width="18" Height="18" />
+              <TextBlock Text="Изтрий" IsVisible="{Binding !IsConfirmingDelete}" />
+              <TextBlock Text="Потвърди изтриването" IsVisible="{Binding IsConfirmingDelete}" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="2" Content="Отказ" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+          <Button Grid.Column="3" Classes="primary" Content="Запази" Command="{Binding SaveCommand}" IsDefault="True" />
+        </Grid>
+      </StackPanel>
+      <StackPanel>
+        <TextBlock Text="Име" Classes="label" />
+        <TextBox Text="{Binding Name}" PlaceholderText="напр. Апартамент, Ауди А4, кюлче 10 г" />
+        <TextBlock Text="Вид" Classes="label" />
+        <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" HorizontalAlignment="Stretch" />
+        <c:AdaptiveColumns MinColumnWidth="120" Spacing="12">
+          <StackPanel>
+            <TextBlock Text="Стойност" Classes="label" />
+            <TextBox Text="{Binding Value}" PlaceholderText="за колко би го продал за месец" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Оценка към" Classes="label" />
+            <CalendarDatePicker SelectedDate="{Binding ValuedOn, Converter={x:Static d:DateConverters.OffsetToDate}}" HorizontalAlignment="Stretch" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Чие е" Classes="label" />
+            <ComboBox ItemsSource="{Binding Owners}" SelectedItem="{Binding Owner}" HorizontalAlignment="Stretch" />
+          </StackPanel>
+        </c:AdaptiveColumns>
+        <StackPanel IsVisible="{Binding IsGold}">
+          <TextBlock Text="Брой (кюлчета, монети) — за оценка по изкупуването при търговец" Classes="label" />
+          <TextBox Text="{Binding Pieces}" PlaceholderText="напр. 1; празно = оценка на ръка" Width="160" HorizontalAlignment="Left" />
+          <TextBlock Text="Страница на продукта при търговеца (по една на ред; взима се по-високото изкупуване)" Classes="label" TextWrapping="Wrap" />
+          <TextBox Text="{Binding PricePages}" AcceptsReturn="True" MinHeight="54" TextWrapping="Wrap"
+                   PlaceholderText="https://igold.bg/...&#x0a;https://tavex.bg/..." />
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                     Text="Отвори продукта в igold.bg или tavex.bg и копирай адреса. Сайт, който приложението не познава, остава с оценка на ръка." />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding IsProperty}">
+          <Grid ColumnDefinitions="*,12,*">
+            <StackPanel>
+              <TextBlock Text="Купен за" Classes="label" />
+              <TextBox Text="{Binding PurchasePrice}" PlaceholderText="цена на покупка" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Text="Купен на" Classes="label" />
+              <CalendarDatePicker SelectedDate="{Binding PurchasedOn, Converter={x:Static d:DateConverters.OffsetToDate}}" HorizontalAlignment="Stretch" />
+            </StackPanel>
+          </Grid>
+          <TextBlock Text="Кредит за него (сметка)" Classes="label" />
+          <ComboBox ItemsSource="{Binding Loans}" SelectedItem="{Binding Loan}" HorizontalAlignment="Stretch" />
+          <Grid ColumnDefinitions="*,12,*">
+            <StackPanel>
+              <TextBlock Text="Наемът е в категория" Classes="label" />
+              <ComboBox ItemsSource="{Binding IncomeCategories}" SelectedItem="{Binding RentCategory}" HorizontalAlignment="Stretch" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Text="Разходите за него са в категория" Classes="label" />
+              <ComboBox ItemsSource="{Binding ExpenseCategories}" SelectedItem="{Binding CostCategory}" HorizontalAlignment="Stretch" />
+            </StackPanel>
+          </Grid>
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
+                     Text="Всяка нова оценка остава в историята на имота. Разходите: данък сгради, такса смет, застраховка, ремонти — по-ясно е да са в отделна категория само за този имот." />
+        </StackPanel>
+        <TextBlock Text="Бележка" Classes="label" />
+        <TextBox Text="{Binding Note}" PlaceholderText="откъде е оценката (imot.bg, каско, …)" />
+      </StackPanel>
+    </DockPanel>
+  </ScrollViewer>
+</UserControl>

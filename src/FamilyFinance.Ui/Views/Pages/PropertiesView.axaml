@@ -1,0 +1,89 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             x:Class="FamilyFinance.Ui.Views.Pages.PropertiesView"
+             x:DataType="p:PropertiesPageViewModel">
+  <Grid RowDefinitions="Auto,*">
+    <Grid Classes="pagehead" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,16">
+      <StackPanel>
+        <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
+        <TextBlock Text="Жилище и имоти под наем: стойност във времето, кредит, наем, разходи и доходност по „Умни пари“." Classes="muted" TextWrapping="Wrap" />
+      </StackPanel>
+      <Button Classes="primary tool1" Command="{Binding AddCommand}" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+          <TextBlock Text="Имот" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <ScrollViewer Grid.Row="1" Padding="0,0,8,0">
+      <StackPanel Spacing="16">
+        <Border Classes="card" IsVisible="{Binding !HasProperties}">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Няма въведени имоти" Classes="h2" />
+            <TextBlock Text="Добави жилището си или имот под наем. Стойността влиза в баланса (Отчети), а при имот под наем — с категорията на наема — се вижда и доходността." Classes="muted" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <ItemsControl ItemsSource="{Binding Properties}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="p:PropertyCard">
+              <Border Classes="card" Margin="0,0,0,16">
+                <StackPanel Spacing="10">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Name}" Classes="h2" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Kind}" Classes="muted" FontSize="12" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="ghost" Command="{Binding EditCommand}" ToolTip.Tip="Промени — нова оценка, кредит, наем">
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                        <mi:MaterialIcon Kind="PencilOutline" Width="18" Height="18" />
+                        <TextBlock Classes="wideonly" Text="Промени" />
+                      </StackPanel>
+                    </Button>
+                  </Grid>
+                  <c:AdaptiveColumns>
+                    <Border Classes="stat"><StackPanel>
+                      <TextBlock Text="Стойност" Classes="muted" />
+                      <TextBlock Text="{Binding Value}" Classes="big" />
+                      <TextBlock Text="{Binding ValuedOn}" Classes="muted" FontSize="11" />
+                    </StackPanel></Border>
+                    <Border Classes="stat"><StackPanel>
+                      <TextBlock Text="От покупката" Classes="muted" />
+                      <TextBlock Text="{Binding Gain}" FontWeight="SemiBold" TextWrapping="Wrap" Classes.income="{Binding IsGainUp}" Classes.expense="{Binding !IsGainUp}" />
+                    </StackPanel></Border>
+                    <Border Classes="stat"><StackPanel>
+                      <TextBlock Text="Дължим по кредита" Classes="muted" />
+                      <TextBlock Text="{Binding Owed}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    </StackPanel></Border>
+                    <Border Classes="stat"><StackPanel>
+                      <TextBlock Text="Твоят дял (стойност − кредит)" Classes="muted" />
+                      <TextBlock Text="{Binding Equity}" Classes="big income" />
+                    </StackPanel></Border>
+                  </c:AdaptiveColumns>
+                  <StackPanel Spacing="4" IsVisible="{Binding HasRent}">
+                    <TextBlock Text="{Binding Rent}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                      <TextBlock Text="{Binding NetYield}" FontWeight="SemiBold" Classes.income="{Binding IsGoodYield}" Classes.expense="{Binding !IsGoodYield}" />
+                      <TextBlock Text="{Binding Payback}" FontWeight="SemiBold" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Verdict}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding RentTax}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <TextBlock Text="{Binding NoRentNote}" Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasNoRentNote}" />
+                  <StackPanel IsVisible="{Binding HasHistory}">
+                    <TextBlock Text="Оценки" Classes="muted" FontSize="12" />
+                    <ItemsControl ItemsSource="{Binding History}" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

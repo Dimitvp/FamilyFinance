@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.BrokerImportView"
+             x:DataType="d:BrokerImportViewModel">
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+      <TextBlock Text="{Binding Title}" Classes="h1" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+    </Grid>
+    <TextBlock DockPanel.Dock="Top" Classes="muted" TextWrapping="Wrap" Margin="0,0,0,12"
+               Text="Всеки инструмент отива в сметката отдясно (по подразбиране — сметката от Money Manager със същото име, иначе сметката на брокера). Символът с борсата е за живата цена (SXR8.DE, SMH.MI, VUSA.L); Trading 212 не казва борсата, затова там го въведи сам (за акция от САЩ е самият тикер). Вече внесените сделки се пропускат, така че същото извлечение може да се внесе пак." />
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Text="{Binding Summary}" Classes="muted" TextWrapping="Wrap" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Button Content="Отказ" Command="{Binding CancelCommand}" />
+        <Button Classes="primary" Content="Внеси" Command="{Binding ImportCommand}" />
+      </StackPanel>
+    </StackPanel>
+    <ScrollViewer Padding="0,0,8,0">
+      <ItemsControl ItemsSource="{Binding Rows}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="d:BrokerRow">
+            <Border Padding="8,6" CornerRadius="8" Margin="0,0,0,4" Background="{DynamicResource Surface2Brush}">
+              <Panel>
+              <Grid Classes="wideonly" ColumnDefinitions="36,*,170,260">
+                <CheckBox IsChecked="{Binding Include}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                  <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+                    <Run Text="{Binding Symbol}" /><Run Text="{Binding Name}" />
+                  </TextBlock>
+                  <TextBlock Text="{Binding Details}" Classes="muted" FontSize="11" />
+                </StackPanel>
+                <TextBox Grid.Column="2" Text="{Binding QuoteSymbol}" PlaceholderText="напр. ABC.DE" VerticalAlignment="Center"
+                         ToolTip.Tip="Символ за живата цена (Yahoo)" BorderBrush="{DynamicResource ExpenseBrush}" BorderThickness="{Binding NeedsSymbol, Converter={x:Static d:IbkrRowConverters.Highlight}}" />
+                <ComboBox Grid.Column="3" ItemsSource="{Binding Accounts}" SelectedItem="{Binding Account}" HorizontalAlignment="Stretch" Margin="8,0,0,0" />
+              </Grid>
+              <!-- Phone: the instrument on top, its quote symbol and account under it -->
+              <Grid Classes="phoneonly" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+                <CheckBox IsChecked="{Binding Include}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+                    <Run Text="{Binding Symbol}" /><Run Text="{Binding Name}" />
+                  </TextBlock>
+                  <TextBlock Text="{Binding Details}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+                </StackPanel>
+                <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="*,*" ColumnSpacing="6">
+                  <TextBox Text="{Binding QuoteSymbol}" PlaceholderText="напр. ABC.DE" ToolTip.Tip="Символ за живата цена (Yahoo)"
+                           BorderBrush="{DynamicResource ExpenseBrush}" BorderThickness="{Binding NeedsSymbol, Converter={x:Static d:IbkrRowConverters.Highlight}}" />
+                  <ComboBox Grid.Column="1" ItemsSource="{Binding Accounts}" SelectedItem="{Binding Account}" HorizontalAlignment="Stretch" ToolTip.Tip="Сметка" />
+                </Grid>
+              </Grid>
+              </Panel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

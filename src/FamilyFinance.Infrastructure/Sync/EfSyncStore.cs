@@ -1,0 +1,428 @@
+using System.Data.Common;
+using FamilyFinance.Application.Sync;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
+using FamilyFinance.Infrastructure.Persistence;
+
+namespace FamilyFinance.Infrastructure.Sync;
+
+/// <summary>
+/// The change log in the local database, and applying other devices' changes to it.
+/// Rules: per field the latest clock wins; a deletion wins over any edit (deleted money records must not come
+/// back); everything received is kept in the log, so receiving it again or out of order gives the same result.
+/// Foreign changes are written with plain SQL, past the change tracker, so they are not logged as new local changes.
+/// </summary>
+public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncStore
+{
+    public async Task<string> DeviceAsync(CancellationToken cancellationToken) =>
+        (await clocks.GetAsync(db, cancellationToken).ConfigureAwait(false)).Device;
+
+    public async Task<IReadOnlyList<ChangeEvent>> UnpublishedAsync(CancellationToken cancellationToken)
+    {
+        var device = await DeviceAsync(cancellationToken).ConfigureAwait(false);
+        var records = await db.Set<SyncEventRecord>().AsNoTracking()
+            .Where(e => e.Device == device && !e.Published)
+            .OrderBy(e => e.Sequence)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. records.Select(ToEvent)];
+    }
+
+    public async Task MarkPublishedAsync(IReadOnlyList<ChangeEvent> events, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        var device = await DeviceAsync(cancellationToken).ConfigureAwait(false);
+        var clocksSent = events.Select(e => e.Clock.ToString()).Distinct().ToList();
+        await db.Set<SyncEventRecord>()
+            .Where(e => e.Device == device && !e.Published && clocksSent.Contains(e.Clock))
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.Published, true), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<ApplyResult> ApplyAsync(IReadOnlyList<ChangeEvent> events, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        var clock = await clocks.GetAsync(db, cancellationToken).ConfigureAwait(false);
+        var model = SyncModel.For(db.Model);
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        if (db.Database.IsSqlite())
+        {
+            await db.Database.ExecuteSqlRawAsync("PRAGMA defer_foreign_keys = ON", cancellationToken).ConfigureAwait(false);
+        }
+
+        var fresh = await NewEventsAsync(events, clock.Device, cancellationToken).ConfigureAwait(false);
+        foreach (var e in fresh)
+        {
+            clock.Observe(e.Clock);
+        }
+
+        db.Set<SyncEventRecord>().AddRange(fresh.Select(e => new SyncEventRecord
+        {
+            TableName = e.Table,
+            RowKey = e.RowKey,
+            ColumnName = e.Column,
+            Value = e.Value,
+            Clock = e.Clock.ToString(),
+            Device = e.Clock.Device,
+            Published = true,
+        }));
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        var pendingSet = db.Set<SyncPendingRow>();
+        var waiting = await pendingSet.ToListAsync(cancellationToken).ConfigureAwait(false);
+        var rows = fresh.Select(e => (e.Table, e.RowKey))
+            .Concat(waiting.Select(p => (Table: p.TableName, p.RowKey)))
+            .Distinct()
+            .ToList();
+        var freshClocks = fresh.Select(e => (e.Table, e.RowKey, e.Column, e.Clock)).ToHashSet();
+        var writer = new RowWriter(db, model, freshClocks);
+
+        // Parents before children: keep passing over the rows while any of them could be written.
+        var outcome = new Dictionary<(string, string), RowOutcome>();
+        var open = rows;
+        while (open.Count > 0)
+        {
+            var stillWaiting = new List<(string Table, string RowKey)>();
+            foreach (var row in open)
+            {
+                var result = await writer.WriteAsync(row.Table, row.RowKey, cancellationToken).ConfigureAwait(false);
+                if (result.Kind == RowOutcomeKind.Waiting)
+                {
+                    stillWaiting.Add(row);
+                }
+
+                outcome[row] = result;
+            }
+
+            if (stillWaiting.Count == open.Count)
+            {
+                break;
+            }
+
+            open = stillWaiting;
+        }
+
+        var caughtUp = await CatchUpNewColumnsAsync(model, writer, cancellationToken).ConfigureAwait(false);
+
+        pendingSet.RemoveRange(waiting);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        pendingSet.AddRange(outcome.Where(o => o.Value.Kind == RowOutcomeKind.Waiting).Select(o => new SyncPendingRow { TableName = o.Key.Item1, RowKey = o.Key.Item2 }));
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        db.ChangeTracker.Clear();
+
+        return new ApplyResult(
+            fresh.Count,
+            outcome.Values.Sum(o => o.FieldsWritten) + caughtUp,
+            outcome.Values.Count(o => o.Kind == RowOutcomeKind.Deleted),
+            outcome.Values.Count(o => o.Kind == RowOutcomeKind.Waiting),
+            outcome.Values.Count(o => o.Kind == RowOutcomeKind.Rejected));
+    }
+
+    /// <summary>The synced tables and columns this version knows, as last seen by <see cref="CatchUpNewColumnsAsync"/>.</summary>
+    internal const string SchemaKey = "sync.schema";
+
+    /// <summary>
+    /// A version that did not have a column yet keeps the changes of that column in the log but cannot write them
+    /// (an item put in a shopping group on the phone, received by a computer not yet updated). Once the column is known
+    /// — the first sync after an update — the row gets the logged value back. Only empty (NULL) fields are filled, so a
+    /// value written here since is never overwritten.
+    /// </summary>
+    /// <returns>Fields filled.</returns>
+    private async Task<int> CatchUpNewColumnsAsync(SyncModel model, RowWriter writer, CancellationToken cancellationToken)
+    {
+        var schema = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join('\n',
+            model.Tables.SelectMany(t => t.Columns.Keys.Select(c => $"{t.Name}.{c}")).Order(StringComparer.Ordinal)))))[..32];
+        var state = await db.Set<SyncStateRecord>().FirstOrDefaultAsync(r => r.Key == SchemaKey, cancellationToken).ConfigureAwait(false);
+        if (state?.Value == schema)
+        {
+            return 0;
+        }
+
+        var filled = 0;
+        foreach (var table in model.Tables)
+        {
+            filled += await writer.FillEmptyFromLogAsync(table, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (state is null)
+        {
+            db.Set<SyncStateRecord>().Add(new SyncStateRecord { Key = SchemaKey, Value = schema });
+        }
+        else
+        {
+            state.Value = schema;
+        }
+
+        return filled;
+    }
+
+    private async Task<List<ChangeEvent>> NewEventsAsync(IReadOnlyList<ChangeEvent> events, string device, CancellationToken cancellationToken)
+    {
+        var candidates = events
+            .Where(e => e.Clock.Device != device)
+            .DistinctBy(e => (e.Clock, e.Table, e.RowKey, e.Column))
+            .ToList();
+        var stamps = candidates.Select(e => e.Clock.ToString()).Distinct().ToList();
+        var known = new HashSet<(string, string, string, string)>();
+        foreach (var chunk in stamps.Chunk(500))
+        {
+            var found = await db.Set<SyncEventRecord>().AsNoTracking()
+                .Where(e => chunk.Contains(e.Clock))
+                .Select(e => new { e.Clock, e.TableName, e.RowKey, e.ColumnName })
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+            known.UnionWith(found.Select(f => (f.Clock, f.TableName, f.RowKey, f.ColumnName)));
+        }
+
+        return [.. candidates.Where(e => !known.Contains((e.Clock.ToString(), e.Table, e.RowKey, e.Column)))];
+    }
+
+    private static ChangeEvent ToEvent(SyncEventRecord r) => new(r.TableName, r.RowKey, r.ColumnName, r.Value, HlcTimestamp.Parse(r.Clock));
+
+    private enum RowOutcomeKind
+    {
+        Written,
+        Deleted,
+        Waiting,
+        Rejected,
+        Unchanged,
+    }
+
+    private sealed record RowOutcome(RowOutcomeKind Kind, int FieldsWritten = 0);
+
+    /// <summary>Brings one row in line with the log: deleted, inserted or updated with each field's winning value.</summary>
+    private sealed class RowWriter(FinanceDbContext db, SyncModel model, HashSet<(string Table, string RowKey, string Column, HlcTimestamp Clock)> fresh)
+    {
+        private readonly IRelationalTypeMappingSource _mappings = db.GetService<IRelationalTypeMappingSource>();
+
+        public async Task<RowOutcome> WriteAsync(string tableName, string rowKey, CancellationToken cancellationToken)
+        {
+            if (model.Find(tableName) is not { } table)
+            {
+                return new RowOutcome(RowOutcomeKind.Waiting); // a table this version does not know yet
+            }
+
+            var key = SyncModel.ParseRowKey(rowKey, table.Key);
+            if (await IsTombstonedAsync(tableName, rowKey, cancellationToken).ConfigureAwait(false))
+            {
+                var removed = await ExecuteAsync($"DELETE FROM {Quote(table.Name)} WHERE {KeyFilter(table)}", KeyParameters(table, key), cancellationToken).ConfigureAwait(false);
+                return new RowOutcome(removed > 0 ? RowOutcomeKind.Deleted : RowOutcomeKind.Unchanged);
+            }
+
+            var winners = await WinnersAsync(table, rowKey, cancellationToken).ConfigureAwait(false);
+            var exists = await ExistsAsync(table, key, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                if (exists)
+                {
+                    var changed = winners.Where(w => fresh.Contains((tableName, rowKey, w.Key, w.Value.Clock))).ToList();
+                    if (changed.Count == 0)
+                    {
+                        return new RowOutcome(RowOutcomeKind.Unchanged);
+                    }
+
+                    var set = string.Join(", ", changed.Select((w, i) => $"{Quote(w.Key)} = @v{i}"));
+                    var values = changed.Select((w, i) => Parameter($"@v{i}", table.Columns[w.Key], w.Value.Value));
+                    await ExecuteAsync($"UPDATE {Quote(table.Name)} SET {set} WHERE {KeyFilter(table)}", [.. values, .. KeyParameters(table, key)], cancellationToken).ConfigureAwait(false);
+                    return new RowOutcome(RowOutcomeKind.Written, changed.Count);
+                }
+
+                if (table.Required.Any(c => !winners.ContainsKey(c.Name)))
+                {
+                    return new RowOutcome(RowOutcomeKind.Waiting); // its creation has not arrived
+                }
+
+                switch (await ParentsAsync(table, winners, cancellationToken).ConfigureAwait(false))
+                {
+                    case ParentState.Deleted:
+                        return new RowOutcome(RowOutcomeKind.Unchanged); // its parent is gone; so is it
+                    case ParentState.Missing:
+                        return new RowOutcome(RowOutcomeKind.Waiting);
+                }
+
+                var columns = winners.Keys.ToList();
+                var insert = $"INSERT INTO {Quote(table.Name)} ({string.Join(", ", columns.Select(Quote))}) VALUES ({string.Join(", ", columns.Select((_, i) => $"@v{i}"))})";
+                await ExecuteAsync(insert, [.. columns.Select((c, i) => Parameter($"@v{i}", table.Columns[c], winners[c].Value))], cancellationToken).ConfigureAwait(false);
+                return new RowOutcome(RowOutcomeKind.Written, columns.Count);
+            }
+            catch (DbException) when (db.Database.IsSqlite())
+            {
+                // SQLite keeps the transaction usable after a failed statement; the row stays as it was.
+                return new RowOutcome(RowOutcomeKind.Rejected);
+            }
+        }
+
+        /// <summary>Fills the empty fields of <paramref name="table"/> whose latest logged value is not empty.</summary>
+        public async Task<int> FillEmptyFromLogAsync(SyncTable table, CancellationToken cancellationToken)
+        {
+            if (table.Key.Count != 1)
+            {
+                return 0; // rows keyed by several columns: none so far gained a column after sync started
+            }
+
+            var key = table.Key[0];
+            var filled = 0;
+            foreach (var column in table.Columns.Values.Where(c => c.IsNullable && c.Name != key.Name))
+            {
+                // The logged changes of this column for the rows where it is empty now.
+                // Guids are stored as upper-case text but logged as lower-case JSON; upper() keeps the key's index in use.
+                var logKey = $"json_extract(e.{Quote("RowKey")}, '$[0]')";
+                var sql = $"SELECT e.{Quote("RowKey")}, e.{Quote("Value")}, e.{Quote("Clock")} FROM {Quote("SyncEvents")} e "
+                    + $"JOIN {Quote(table.Name)} t ON t.{Quote(key.Name)} = {(key.ProviderType == typeof(Guid) ? $"upper({logKey})" : logKey)} "
+                    + $"WHERE e.{Quote("TableName")} = @table AND e.{Quote("ColumnName")} = @column AND t.{Quote(column.Name)} IS NULL";
+                var logged = new List<(string RowKey, string? Value, HlcTimestamp Clock)>();
+                await using (var command = Command(sql, [Text("@table", table.Name), Text("@column", column.Name)]))
+                await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    {
+                        logged.Add((reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1), HlcTimestamp.Parse(reader.GetString(2))));
+                    }
+                }
+
+                foreach (var latest in logged.GroupBy(l => l.RowKey).Select(g => g.MaxBy(l => l.Clock)))
+                {
+                    if (SyncModel.Deserialize(latest.Value, column.ProviderType) is not { } value
+                        || await IsTombstonedAsync(table.Name, latest.RowKey, cancellationToken).ConfigureAwait(false))
+                    {
+                        continue;
+                    }
+
+                    if (!await ParentExistsAsync(table, column, value, cancellationToken).ConfigureAwait(false))
+                    {
+                        continue; // foreign keys are checked only when the whole sync is saved: a missing parent would undo it all
+                    }
+
+                    var rowKey = SyncModel.ParseRowKey(latest.RowKey, table.Key);
+                    try
+                    {
+                        filled += await ExecuteAsync(
+                            $"UPDATE {Quote(table.Name)} SET {Quote(column.Name)} = @v WHERE {KeyFilter(table)} AND {Quote(column.Name)} IS NULL",
+                            [Parameter("@v", column, value), .. KeyParameters(table, rowKey)],
+                            cancellationToken).ConfigureAwait(false);
+                    }
+                    catch (DbException) when (db.Database.IsSqlite())
+                    {
+                        // a value the row cannot take (its parent is gone): left empty, as it was
+                    }
+                }
+            }
+
+            return filled;
+        }
+
+        private async Task<bool> ParentExistsAsync(SyncTable table, SyncColumn column, object value, CancellationToken cancellationToken)
+        {
+            foreach (var fk in table.ForeignKeys.Where(f => f.Columns.Count == 1 && f.Columns[0] == column.Name))
+            {
+                if (model.Find(fk.PrincipalTable) is not { } parent || !parent.Columns.TryGetValue(fk.PrincipalColumns[0], out var principal))
+                {
+                    return false;
+                }
+
+                if (await ScalarAsync($"SELECT COUNT(*) FROM {Quote(parent.Name)} WHERE {Quote(principal.Name)} = @p", [Parameter("@p", principal, value)], cancellationToken).ConfigureAwait(false) == 0)
+                {
+                    return false;
+                }
+            }
+
+            return !table.ForeignKeys.Any(f => f.Columns.Count > 1 && f.Columns.Contains(column.Name));
+        }
+
+        private DbParameter Text(string name, string value)
+        {
+            using var command = db.Database.GetDbConnection().CreateCommand();
+            var parameter = command.CreateParameter();
+            (parameter.ParameterName, parameter.Value) = (name, value);
+            return parameter;
+        }
+
+        private enum ParentState
+        {
+            Present,
+            Missing,
+            Deleted,
+        }
+
+        private async Task<ParentState> ParentsAsync(SyncTable table, Dictionary<string, (object? Value, HlcTimestamp Clock)> winners, CancellationToken cancellationToken)
+        {
+            foreach (var fk in table.ForeignKeys)
+            {
+                if (model.Find(fk.PrincipalTable) is not { } parent || fk.Columns.Any(c => !winners.TryGetValue(c, out var w) || w.Value is null))
+                {
+                    continue;
+                }
+
+                var parentKey = fk.Columns.Select(c => winners[c].Value).ToArray();
+                if (parent.Key.Select(k => k.Name).SequenceEqual(fk.PrincipalColumns)
+                    && await IsTombstonedAsync(parent.Name, SyncModel.RowKey(parentKey), cancellationToken).ConfigureAwait(false))
+                {
+                    return ParentState.Deleted;
+                }
+
+                var filter = string.Join(" AND ", fk.PrincipalColumns.Select((c, i) => $"{Quote(c)} = @k{i}"));
+                var parameters = fk.PrincipalColumns.Select((c, i) => Parameter($"@k{i}", parent.Columns[c], parentKey[i]));
+                if (await ScalarAsync($"SELECT COUNT(*) FROM {Quote(parent.Name)} WHERE {filter}", [.. parameters], cancellationToken).ConfigureAwait(false) == 0)
+                {
+                    return ParentState.Missing;
+                }
+            }
+
+            return ParentState.Present;
+        }
+
+        private Task<bool> IsTombstonedAsync(string table, string rowKey, CancellationToken cancellationToken) =>
+            db.Set<SyncEventRecord>().AnyAsync(e => e.TableName == table && e.RowKey == rowKey && e.ColumnName == ChangeEvent.Deleted, cancellationToken);
+
+        private async Task<Dictionary<string, (object? Value, HlcTimestamp Clock)>> WinnersAsync(SyncTable table, string rowKey, CancellationToken cancellationToken)
+        {
+            var logged = await db.Set<SyncEventRecord>().AsNoTracking()
+                .Where(e => e.TableName == table.Name && e.RowKey == rowKey)
+                .Select(e => new { e.ColumnName, e.Value, e.Clock })
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+            return logged
+                .Where(e => table.Columns.ContainsKey(e.ColumnName)) // a column this version does not have is skipped
+                .GroupBy(e => e.ColumnName)
+                .Select(g => g.MaxBy(e => HlcTimestamp.Parse(e.Clock))!)
+                .ToDictionary(e => e.ColumnName, e => (SyncModel.Deserialize(e.Value, table.Columns[e.ColumnName].ProviderType), HlcTimestamp.Parse(e.Clock)), StringComparer.Ordinal);
+        }
+
+        private async Task<bool> ExistsAsync(SyncTable table, object?[] key, CancellationToken cancellationToken) =>
+            await ScalarAsync($"SELECT COUNT(*) FROM {Quote(table.Name)} WHERE {KeyFilter(table)}", KeyParameters(table, key), cancellationToken).ConfigureAwait(false) > 0;
+
+        private static string KeyFilter(SyncTable table) => string.Join(" AND ", table.Key.Select((c, i) => $"{Quote(c.Name)} = @key{i}"));
+
+        private DbParameter[] KeyParameters(SyncTable table, object?[] key) => [.. table.Key.Select((c, i) => Parameter($"@key{i}", c, key[i]))];
+
+        private DbParameter Parameter(string name, SyncColumn column, object? value)
+        {
+            var mapping = _mappings.FindMapping(column.ProviderType, column.StoreType) ?? _mappings.FindMapping(column.ProviderType)
+                ?? throw new InvalidOperationException($"No database mapping for {column.ProviderType.Name}.");
+            using var command = db.Database.GetDbConnection().CreateCommand();
+            return mapping.CreateParameter(command, name, value, column.IsNullable);
+        }
+
+        private async Task<int> ExecuteAsync(string sql, DbParameter[] parameters, CancellationToken cancellationToken)
+        {
+            await using var command = Command(sql, parameters);
+            return await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        private async Task<long> ScalarAsync(string sql, DbParameter[] parameters, CancellationToken cancellationToken)
+        {
+            await using var command = Command(sql, parameters);
+            return Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        private DbCommand Command(string sql, DbParameter[] parameters)
+        {
+            var command = db.Database.GetDbConnection().CreateCommand();
+            command.CommandText = sql;
+            command.Transaction = db.Database.CurrentTransaction?.GetDbTransaction();
+            command.Parameters.AddRange(parameters);
+            return command;
+        }
+
+        private static string Quote(string identifier) => "\"" + identifier.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+    }
+}

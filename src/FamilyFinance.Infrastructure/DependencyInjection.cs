@@ -1,0 +1,248 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using PriceTicker.Infrastructure.DependencyInjection;
+using FamilyFinance.Application.Abstractions;
+using FamilyFinance.Application.Accounts;
+using FamilyFinance.Application.Payroll;
+using FamilyFinance.Application.Pensions;
+using FamilyFinance.Application.Insurance;
+using FamilyFinance.Application.Receipts;
+using FamilyFinance.Application.Setup;
+using FamilyFinance.Application.SinkingFunds;
+using FamilyFinance.Application.Transactions;
+using FamilyFinance.Domain.SinkingFunds;
+using FamilyFinance.Application.Import;
+using FamilyFinance.Application.Queries;
+using FamilyFinance.Infrastructure.Import;
+using FamilyFinance.Infrastructure.Persistence;
+using FamilyFinance.Infrastructure.Queries;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FamilyFinance.Infrastructure;
+
+public enum DatabaseProvider
+{
+    Sqlite,
+    PostgreSql,
+}
+
+public static class DependencyInjection
+{
+    /// <summary>One connection pool for the AI services; a photo can take a while to read.</summary>
+    private static readonly Lazy<HttpClient> AiHttp = new(() => new HttpClient { Timeout = TimeSpan.FromMinutes(2) });
+
+    /// <summary>Tickers Money Manager used as pseudo-accounts for investments.</summary>
+    private static readonly string[] KnownInstrumentTickers = ["VWCE", "IWDA", "EUNL", "CSPX", "SXR8", "VUAA", "SPYL", "XSX6", "LYP6", "EXSA", "SMH", "ISPY", "DEFS", "EIMI", "4GLD"];
+
+    /// <param name="attachmentsFolder">Where attached photos and documents are kept.</param>
+    public static IServiceCollection AddFamilyFinanceInfrastructure(this IServiceCollection services, DatabaseProvider provider, string connectionString, string attachmentsFolder)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+        ArgumentException.ThrowIfNullOrWhiteSpace(attachmentsFolder);
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddDbContext<FinanceDbContext>((sp, options) =>
+        {
+            _ = provider switch
+            {
+                DatabaseProvider.Sqlite => options.UseSqlite(connectionString),
+                DatabaseProvider.PostgreSql => options.UseNpgsql(connectionString),
+                _ => throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider."),
+            };
+            options.AddInterceptors(sp.GetServices<Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor>());
+        });
+
+        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<FinanceDbContext>());
+        services.AddScoped<IAccountRepository, AccountRepository>();
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<ITransactionRepository, TransactionRepository>();
+        services.AddScoped<IMemberRepository, MemberRepository>();
+        services.AddScoped<IScheduledPaymentRepository, ScheduledPaymentRepository>();
+        services.AddScoped<IPayslipRepository, PayslipRepository>();
+        services.AddScoped<PayrollService>();
+        services.AddScoped<IIncomeSourceRepository, IncomeSourceRepository>();
+        services.AddScoped<IncomeSourceService>();
+        services.AddScoped<IPensionProfileRepository, PensionProfileRepository>();
+        services.AddScoped<PensionService>();
+        services.AddScoped<IInsurancePolicyRepository, InsurancePolicyRepository>();
+        services.AddScoped<InsuranceService>();
+        services.AddScoped<PolicyPaymentsService>();
+        services.AddScoped<IReceiptRepository, ReceiptRepository>();
+        services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<IMerchantRepository, MerchantRepository>();
+        services.AddScoped<ReceiptImportService>();
+        services.AddScoped<ReceiptService>();
+        services.AddScoped<ReceiptEntryService>();
+        services.AddSingleton<AiReading.AnthropicVisionClient>(_ => new(AiHttp.Value));
+        services.AddSingleton<AiReading.OpenAiVisionClient>(_ => new(AiHttp.Value));
+        services.AddSingleton<AiReading.GeminiVisionClient>(_ => new(AiHttp.Value));
+        services.AddSingleton<Application.Receipts.Reading.IVisionModelClient>(sp => sp.GetRequiredService<AiReading.AnthropicVisionClient>());
+        services.AddSingleton<Application.Receipts.Reading.IVisionModelClient>(sp => sp.GetRequiredService<AiReading.OpenAiVisionClient>());
+        services.AddSingleton<Application.Receipts.Reading.IVisionModelClient>(sp => sp.GetRequiredService<AiReading.GeminiVisionClient>());
+        services.AddScoped<Application.Receipts.Reading.ReceiptReadingService>();
+        services.AddScoped<ProductService>();
+        services.AddScoped<ProductDuplicateService>();
+        services.AddScoped<IReceiptQueries, EfReceiptQueries>();
+        services.AddSingleton<Domain.Inflation.IPersonalInflationCalculator, Domain.Inflation.PersonalInflationCalculator>();
+        services.AddSingleton<IAllocationPolicy, EvenMonthlyAllocationPolicy>();
+        services.AddScoped<TransactionService>();
+        services.AddScoped<TransactionSplitService>();
+        services.AddSingleton<IAttachmentStore>(new Storage.FileAttachmentStore(attachmentsFolder));
+        if (provider == DatabaseProvider.Sqlite)
+        {
+            var archive = new Storage.ArchiveLocations(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString).DataSource, attachmentsFolder);
+            services.AddScoped<IDataArchive>(sp => new Storage.ZipDataArchive(sp.GetRequiredService<FinanceDbContext>(), archive, TimeProvider.System));
+        }
+        services.AddScoped<IAttachmentOrientationRepository, AttachmentOrientationRepository>();
+        services.AddScoped<Application.Attachments.AttachmentService>();
+        services.AddScoped<Sync.AttachmentCopies>(sp => new(
+            sp.GetRequiredService<FinanceDbContext>(),
+            sp.GetRequiredService<IAttachmentStore>(),
+            sp.GetService<Sync.SyncConnection>(),
+            sp.GetService<Sync.RelayHttp>(),
+            sp.GetService<TimeProvider>() ?? TimeProvider.System));
+        services.AddScoped<Application.Attachments.IAttachmentCopies>(sp => sp.GetRequiredService<Sync.AttachmentCopies>());
+        services.AddScoped<Application.Categories.CategoryService>();
+        services.AddScoped<Application.IncomeReview.IncomeReviewService>();
+        services.AddScoped<IInstrumentRepository, InstrumentRepository>();
+        services.AddScoped<IHoldingRepository, HoldingRepository>();
+        services.AddScoped<Application.Investments.InvestmentService>();
+        services.AddScoped<Application.Investments.LinkedTradeService>();
+        services.AddScoped<Application.Investments.PortfolioService>();
+        services.AddScoped<RetirementInvestmentsService>(); // needs the portfolio's prices
+        services.AddScoped<Application.Investments.PortfolioHistoryService>();
+        services.AddScoped<Application.Investments.BrokerImportService>();
+        services.AddScoped<AccountService>();
+        services.AddScoped<AccountDeletionService>();
+        services.AddScoped<ScheduledPaymentService>();
+        services.AddScoped<SetupImportService>();
+        services.AddScoped<ILookupQueries, EfLookupQueries>();
+
+        services.AddSingleton<IMoneyManagerExportReader, ClosedXmlMoneyManagerReader>();
+        services.AddSingleton<IAccountTypeClassifier>(new KeywordAccountTypeClassifier(KnownInstrumentTickers));
+        services.AddSingleton(TimeZoneInfo.Local);
+        services.AddScoped<MoneyManagerImportService>();
+        services.AddSingleton<Application.Import.Statements.ISpreadsheetReader, ClosedXmlSpreadsheetReader>();
+        services.AddScoped<Application.Import.Statements.StatementImportService>();
+        services.AddSingleton<Application.Import.Statements.ITableFileReader, TableFileReader>();
+        services.AddSingleton<Application.Import.Statements.IStatementFormat, Application.Import.Statements.RevolutStatementFormat>();
+        services.AddScoped<Application.Import.ImportDetector>();
+        services.AddScoped<ITransactionQueries, EfTransactionQueries>();
+        services.AddScoped<Application.Reports.IReportQueries, EfReportQueries>();
+        services.AddScoped<IBudgetRepository, BudgetRepository>();
+        services.AddScoped<Application.Reports.BudgetService>();
+        services.AddScoped<IPersonalAssetRepository, PersonalAssetRepository>();
+        services.AddScoped<ICurrencyRateRepository, CurrencyRateRepository>();
+        services.AddScoped<Application.Law.IStatutoryRatesRepository, StatutoryRatesRepository>();
+        services.AddScoped<Application.Household.IMemberUsage, Queries.EfMemberUsage>();
+        services.AddScoped<Application.Household.MemberService>();
+        services.AddSingleton<Application.Currencies.BaseCurrency>();
+        services.AddScoped<Application.Currencies.IHouseholdSettingsRepository, HouseholdSettingsRepository>();
+        services.AddScoped<Application.Currencies.BaseCurrencyService>();
+        services.AddScoped<Application.Law.StatutoryRatesService>();
+        services.AddScoped<IImportProfileRepository, ImportProfileRepository>();
+        services.AddScoped<Application.Currencies.CurrencyService>();
+        services.AddScoped<Application.Reports.BalanceSheetService>();
+        services.AddScoped<IAccountQueries, EfAccountQueries>();
+        services.AddScoped<IShoppingListRepository, ShoppingListRepository>();
+        services.AddScoped<IShoppingGroupRepository, ShoppingGroupRepository>();
+        services.AddScoped<Application.Shopping.ShoppingListService>();
+        services.AddScoped<Application.Shopping.ShoppingGroupService>();
+        services.AddScoped<IMonthlyReviewRepository, MonthlyReviewRepository>();
+        services.AddScoped<IPrincipleRepository, PrincipleRepository>();
+        services.AddScoped<Application.Reviews.MonthlyReviewService>();
+        services.AddScoped<IGoalRepository, GoalRepository>();
+        services.AddScoped<Application.Goals.GoalService>();
+        services.AddScoped<IDividendRepository, DividendRepository>();
+        services.AddScoped<Application.Investments.DividendService>();
+        services.AddScoped<IAssetValuationRepository, AssetValuationRepository>();
+        services.AddScoped<Application.Assets.AssetValuationRecorder>();
+        services.AddScoped<Application.Assets.PropertyService>();
+        services.AddScoped<Application.Investments.TaxYearService>();
+        services.AddScoped<Application.Investments.CakeService>();
+        services.AddSingleton<Application.Export.ITableWriter, Export.CsvTableWriter>();
+        services.AddSingleton<Application.Export.ITableWriter, Export.XlsxTableWriter>();
+        services.AddScoped<Application.Export.TransactionExportService>();
+        return services;
+    }
+
+    /// <summary>
+    /// The change log and sync between copies of the database through a shared folder (stage 2 of
+    /// docs/security/sync-design.md: no server and no encryption yet). Once added, every save is logged.
+    /// </summary>
+    /// <summary>
+    /// Sync through the relay at <paramref name="relay"/>. Changes are logged only while this device is connected;
+    /// <paramref name="identityFile"/> is null where identities cannot be kept safely, and then sync is unavailable.
+    /// </summary>
+    /// <param name="deviceName">How this device is shown to the family; the computer's name when not given.</param>
+    public static IServiceCollection AddFamilyFinanceSync(this IServiceCollection services, Uri relay, Sync.SyncIdentityFile? identityFile, string? deviceName = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(relay);
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<Sync.SyncSwitch>();
+        services.AddSingleton<Sync.SyncClock>();
+        services.AddSingleton<Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor, Sync.ChangeCaptureInterceptor>();
+        services.AddSingleton(sp => new Sync.SyncConnection(identityFile, sp.GetRequiredService<Sync.SyncSwitch>()));
+        services.AddSingleton(new Sync.RelayHttp(new HttpClient { BaseAddress = relay, Timeout = TimeSpan.FromMinutes(2) }));
+        services.AddScoped<Application.Sync.ISyncStore, Sync.EfSyncStore>();
+        services.AddScoped<Sync.SyncSnapshot>();
+        services.AddScoped<Sync.SpaceRouter>();
+        services.AddSingleton<Sync.JoinState>();
+        services.AddSingleton<Sync.RelayNotifications>();
+        services.AddScoped<Sync.MemberInvitations>();
+        services.AddSingleton(new Sync.DeviceName(string.IsNullOrWhiteSpace(deviceName) ? Environment.MachineName : deviceName.Trim()));
+        services.AddScoped<Sync.DeviceRegistry>(sp => new(
+            sp.GetRequiredService<Persistence.FinanceDbContext>(),
+            sp.GetRequiredService<Sync.SyncConnection>(),
+            sp.GetRequiredService<Sync.RelayHttp>(),
+            sp.GetRequiredService<Sync.DeviceName>(),
+            sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped<Sync.RelaySetup>(sp => new(sp.GetRequiredService<Sync.RelayHttp>().Client, sp.GetRequiredService<Sync.SyncConnection>(), sp.GetRequiredService<Sync.SyncSnapshot>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped<Application.Sync.ISyncChannel>(sp => new Sync.RelaySyncChannel(
+            sp.GetRequiredService<Persistence.FinanceDbContext>(),
+            sp.GetRequiredService<Sync.RelayHttp>().Client,
+            sp.GetRequiredService<Sync.SyncConnection>().Identity ?? throw new InvalidOperationException("This device is not connected to a family."),
+            sp.GetRequiredService<Sync.SpaceRouter>(),
+            sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped<Application.Sync.SyncService>();
+        return services;
+    }
+
+    /// <summary>
+    /// Live prices through the PriceTicker providers (Yahoo for ETFs, Twelve Data for crypto with an API key
+    /// in <c>Providers:TwelveData:ApiKey</c>). Without configuration the providers use their defaults.
+    /// </summary>
+    /// <summary>Today's shop prices from the KZP open data, cached in <paramref name="cacheFolder"/>.</summary>
+    public static IServiceCollection AddFamilyFinanceShopPrices(this IServiceCollection services, string cacheFolder)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton(new ShopPrices.KzpOptions(cacheFolder));
+        services.AddSingleton<Application.ShopPrices.ShopSettlement>();
+        services.AddSingleton(sp => new ShopPrices.KzpShopPriceSource(
+            new HttpClient { Timeout = TimeSpan.FromMinutes(3) },
+            sp.GetRequiredService<ShopPrices.KzpOptions>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<Application.ShopPrices.ShopSettlement>()));
+        services.AddSingleton<Application.ShopPrices.IShopPriceSource>(sp => sp.GetRequiredService<ShopPrices.KzpShopPriceSource>());
+        services.AddSingleton<Application.ShopPrices.ISettlementFinder>(sp => sp.GetRequiredService<ShopPrices.KzpShopPriceSource>());
+        services.AddScoped<Application.ShopPrices.ShopSettlementService>();
+        services.AddScoped<Application.ShopPrices.ShopPriceService>();
+        return services;
+    }
+
+    public static IServiceCollection AddFamilyFinanceMarketPrices(this IServiceCollection services, Microsoft.Extensions.Configuration.IConfiguration? configuration = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddLogging();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddPriceTickerQuotes(configuration ?? new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+        services.AddSingleton<Application.Investments.IMarketPrices, Prices.PriceTickerMarketPrices>();
+        services.AddSingleton<Application.Investments.IPriceHistory, Prices.PriceTickerHistory>();
+        services.AddPriceTickerBullion(configuration ?? new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+        services.AddSingleton<Application.Assets.IBullionPrices, Prices.PriceTickerBullionPrices>();
+        services.AddScoped<Application.Assets.GoldValuationService>();
+        return services;
+    }
+}

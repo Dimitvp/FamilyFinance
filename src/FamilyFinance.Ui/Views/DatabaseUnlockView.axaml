@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FamilyFinance.Ui.ViewModels"
+        x:Class="FamilyFinance.Ui.Views.DatabaseUnlockView"
+        x:DataType="vm:DatabaseUnlockViewModel">
+  <ScrollViewer>
+  <StackPanel Margin="24" Spacing="12" MaxWidth="560" VerticalAlignment="Center">
+    <TextBlock Text="Базата е заключена" Classes="h1" />
+    <TextBlock TextWrapping="Wrap"
+               Text="Данните са криптирани, а това устройство няма ключа им. Така става след преинсталиране, на друго устройство или след възстановяване на архив, направен другаде." />
+    <TextBlock TextWrapping="Wrap" Classes="muted"
+               Text="Въведи ключа, който си записал от Настройки → Ключ за базата. Започва с FFDB1." />
+    <TextBox Text="{Binding KeyText}" PlaceholderText="FFDB1-XXXX-XXXX-…" FontFamily="Consolas,monospace" />
+    <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
+               IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="Изход" Command="{Binding QuitCommand}" />
+      <Button Classes="primary" Content="Отключи" Command="{Binding UnlockCommand}" IsDefault="True" />
+    </StackPanel>
+  </StackPanel>
+  </ScrollViewer>
+</UserControl>

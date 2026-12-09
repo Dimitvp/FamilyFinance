@@ -1,0 +1,82 @@
+using FamilyFinance.Application.Queries;
+using FamilyFinance.Domain.Inflation;
+using FamilyFinance.Domain.Receipts;
+
+namespace FamilyFinance.Application.Receipts;
+
+public sealed record ReceiptSummary(Guid Id, DateTimeOffset IssuedAt, string Merchant, string Store, decimal Total, string Currency, int Lines, bool IsLinked);
+
+public sealed record ReceiptLineView(Guid Id, int Position, string RawName, Guid? ProductId, string? ProductName, decimal Quantity, QuantityUnit Unit, decimal UnitPrice, decimal Total);
+
+/// <summary>An expense a receipt can be attached to; <paramref name="IsLinked"/> when it already pays this one.</summary>
+public sealed record ReceiptPaymentChoice(Guid Id, DateTimeOffset OccurredAt, string Account, decimal Amount, string Category, string? Note, bool IsLinked);
+
+public sealed record ReceiptSuggestions(IReadOnlyList<string> Stores, IReadOnlyList<string> Products);
+
+public sealed record ReceiptPaymentView(DateTimeOffset OccurredAt, string Account, decimal Amount, string? Note);
+
+public sealed record ReceiptDetail(
+    Guid Id,
+    DateTimeOffset IssuedAt,
+    string Merchant,
+    string Store,
+    string? LegalName,
+    decimal Total,
+    string Currency,
+    decimal LinesTotal,
+    IReadOnlyList<string> Images,
+    IReadOnlyList<ReceiptLineView> Lines,
+    IReadOnlyList<ReceiptPaymentView> Payments);
+
+/// <param name="Unit">The unit prices are compared in (per kg, per l or per piece).</param>
+public sealed record ProductSummary(
+    Guid Id,
+    string Name,
+    string Category,
+    QuantityUnit Unit,
+    int Purchases,
+    decimal Spent,
+    decimal LastPrice,
+    DateOnly LastDate,
+    string LastMerchant,
+    decimal MinPrice,
+    string MinMerchant,
+    decimal MaxPrice);
+
+/// <summary>One purchase of a product: the receipt line, its name as printed, and the price per comparable unit.</summary>
+public sealed record PricePoint(DateOnly Date, string Merchant, decimal PricePerUnit, decimal Quantity, decimal Total, Guid ReceiptId, Guid LineId, string RawName);
+
+public sealed record MerchantPrice(string Merchant, int Count, decimal MinPrice, decimal AveragePrice, decimal LastPrice, DateOnly LastDate);
+
+public sealed record ProductHistory(Guid Id, string Name, QuantityUnit Unit, IReadOnlyList<PricePoint> Points, IReadOnlyList<MerchantPrice> ByMerchant);
+
+/// <summary>
+/// How a store's prices compare with the average for the same products: 100 = average, 92 = 8 % cheaper.
+/// Only products bought in at least two stores count.
+/// </summary>
+public sealed record MerchantPriceIndex(string Merchant, decimal Index, int ComparedProducts, decimal Spent);
+
+/// <summary>Receipts, prices per product and personal inflation. Prices are compared in EUR only.</summary>
+public interface IReceiptQueries
+{
+    Task<IReadOnlyList<ReceiptSummary>> ListAsync(int year, int month, OwnerFilter filter, CancellationToken cancellationToken);
+
+    Task<ReceiptDetail?> GetAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ProductSummary>> ProductsAsync(OwnerFilter filter, CancellationToken cancellationToken);
+
+    Task<ProductHistory?> ProductHistoryAsync(Guid productId, OwnerFilter filter, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<MerchantPriceIndex>> MerchantIndexAsync(OwnerFilter filter, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<MonthlyIndexPoint>> PersonalInflationAsync(OwnerFilter filter, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Expenses within <paramref name="days"/> days of <paramref name="day"/> that pay no other receipt, plus those
+    /// already paying <paramref name="receiptId"/>; nearest first.
+    /// </summary>
+    Task<IReadOnlyList<ReceiptPaymentChoice>> PaymentChoicesAsync(DateOnly day, Guid? receiptId, int days, CancellationToken cancellationToken);
+
+    /// <summary>Names to suggest while typing: stores (merchants and store names) and products.</summary>
+    Task<ReceiptSuggestions> SuggestionsAsync(CancellationToken cancellationToken);
+}

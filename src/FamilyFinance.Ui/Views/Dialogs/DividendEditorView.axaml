@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.DividendEditorView"
+             x:DataType="d:DividendEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,10,0,4" />
+    </Style>
+  </UserControl.Styles>
+  <!-- Scrolls when taller than the screen (a phone); otherwise just its content -->
+  <ScrollViewer Padding="0,0,8,0">
+    <StackPanel>
+      <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+        <TextBlock Text="{Binding Title}" Classes="h1" />
+        <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+      </Grid>
+
+      <Grid ColumnDefinitions="*,12,*">
+        <StackPanel>
+          <TextBlock Text="Сметка" Classes="label" />
+          <ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding Account}" HorizontalAlignment="Stretch" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="Дата на плащане" Classes="label" />
+          <CalendarDatePicker SelectedDate="{Binding PaidOn}" HorizontalAlignment="Stretch" />
+        </StackPanel>
+      </Grid>
+
+      <Grid ColumnDefinitions="*,12,*">
+        <StackPanel>
+          <TextBlock Text="Символ" Classes="label" />
+          <TextBox Text="{Binding Symbol}" PlaceholderText="напр. VHYL" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="ISIN (по желание)" Classes="label" />
+          <TextBox Text="{Binding Isin}" PlaceholderText="IE00B8GKDB10 — първите 2 букви са държавата" />
+        </StackPanel>
+      </Grid>
+
+      <c:AdaptiveColumns MinColumnWidth="120" Spacing="12">
+        <StackPanel>
+          <TextBlock Text="Бруто (преди данък)" Classes="label" />
+          <TextBox Text="{Binding Gross}" FontSize="18" FontWeight="SemiBold" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Text="Удържан в чужбина" Classes="label" />
+          <TextBox Text="{Binding Withheld}" PlaceholderText="0" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Text="Валута" Classes="label" />
+          <TextBox Text="{Binding Currency}" />
+        </StackPanel>
+      </c:AdaptiveColumns>
+
+      <TextBlock Text="Бележка" Classes="label" />
+      <TextBox Text="{Binding Note}" PlaceholderText="напр. Revolut" />
+
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap" Margin="0,10,0,0"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,18,0,0">
+        <Button Content="Отказ" Command="{Binding CancelCommand}" />
+        <Button Classes="primary" Content="Запази" Command="{Binding SaveCommand}" IsDefault="True" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,580 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             xmlns:vm="using:FamilyFinance.Ui.ViewModels"
+             x:Class="FamilyFinance.Ui.Views.Pages.SettingsView"
+             x:DataType="p:SettingsPageViewModel">
+  <UserControl.Styles>
+    <!-- On a phone when a rate was updated goes under the rate instead of squeezing between it and the buttons -->
+    <Style Selector="Grid.compact TextBlock.ratedetail">
+      <Setter Property="Grid.Row" Value="1" /><Setter Property="Grid.Column" Value="0" /><Setter Property="Grid.ColumnSpan" Value="7" />
+      <Setter Property="Margin" Value="0,2,0,0" />
+    </Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,Auto,*">
+    <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" Margin="0,0,0,16" />
+    <Border Grid.Row="1" Classes="card" Margin="0,0,12,12" MaxWidth="820" HorizontalAlignment="Left" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <Grid ColumnDefinitions="*,Auto">
+        <SelectableTextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Classes="ghost" Command="{Binding ClearStatusCommand}" ToolTip.Tip="Затвори"><mi:MaterialIcon Kind="Close" Width="16" Height="16" /></Button>
+      </Grid>
+    </Border>
+    <ScrollViewer Grid.Row="2" Padding="0,0,12,0" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="16" MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,0,8">
+        <TextBlock Text="ИЗГЛЕД" Classes="section" />
+        <Border Classes="card">
+          <Grid Classes="actionrow" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+            <Border Width="44" Height="44" CornerRadius="12" Background="{DynamicResource AccentSoftBrush}">
+              <mi:MaterialIcon Kind="ThemeLightDark" Width="24" Height="24" Foreground="{DynamicResource AccentBrush}" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="14,0">
+              <TextBlock Text="Тема" Classes="h2" />
+              <TextBlock Classes="muted" TextWrapping="Wrap" Text="Тъмна, светла или като системата. Приходите остават сини, а разходите — оранжеви." />
+            </StackPanel>
+            <ComboBox Classes="action" ItemsSource="{x:Static p:SettingsPageViewModel.Themes}" SelectedItem="{Binding Theme}" MinWidth="170" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+
+        <TextBlock Text="ДАННИ" Classes="section" />
+
+        <Border Classes="card">
+          <Grid Classes="actionrow" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+            <Border Width="44" Height="44" CornerRadius="12" Background="{DynamicResource AccentSoftBrush}">
+              <mi:MaterialIcon Kind="FileImportOutline" Width="24" Height="24" Foreground="{DynamicResource AccentBrush}" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="14,0">
+              <TextBlock Text="Внеси файл" Classes="h2" />
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="Извлечение от банка (.csv или .xlsx — Revolut се разпознава сам, за друга банка показваш веднъж колоните), експорт от Money Manager (.xlsx), извлечение от Interactive Brokers или Trading 212 (.csv). Вече внесеното не се дублира." />
+            </StackPanel>
+            <Button Classes="primary action" Content="Избери файл…" Command="{Binding ImportFileCommand}" IsEnabled="{Binding !IsBusy}" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="Auto,*">
+              <Border Width="44" Height="44" CornerRadius="12" Background="{DynamicResource AccentSoftBrush}">
+                <mi:MaterialIcon Kind="ArchiveOutline" Width="24" Height="24" Foreground="{DynamicResource AccentBrush}" />
+              </Border>
+              <StackPanel Grid.Column="1" Margin="14,0">
+                <TextBlock Text="Архив на всички данни" Classes="h2" />
+                <TextBlock Text="Един файл (.zip) с всички записи и снимките на бележките — за друг компютър или за връщане назад. Ключовете и токените не влизат в него." Classes="muted" TextWrapping="Wrap" />
+              </StackPanel>
+            </Grid>
+            <WrapPanel Margin="58,0,0,0">
+              <Button Classes="primary" Content="Създай архив…" Command="{Binding CreateArchiveCommand}" IsEnabled="{Binding !IsBusy}" Margin="0,0,8,6" />
+              <Button Content="Възстанови от архив…" Command="{Binding RestoreArchiveCommand}" IsEnabled="{Binding !IsBusy}" Margin="0,0,0,6" />
+            </WrapPanel>
+            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="14,10" Margin="58,0,0,0" IsVisible="{Binding IsRestorePending}">
+              <StackPanel Spacing="8">
+                <TextBlock Text="{Binding PendingRestore}" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Classes="primary" Content="Затвори приложението" Command="{Binding CloseAppCommand}" />
+                  <Button Content="Откажи" Command="{Binding CancelRestoreCommand}" />
+                </StackPanel>
+                <TextBlock Text="След затваряне го отвори пак — възстановяването става при пускане." Classes="muted" FontSize="12" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card" IsVisible="{Binding HasReceiptPhotosToImport}">
+          <Grid Classes="actionrow" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+            <Border Width="48" Height="48" CornerRadius="14" Background="{DynamicResource AccentSoftBrush}">
+              <mi:MaterialIcon Kind="ImageMultiple" Width="24" Height="24" Foreground="{DynamicResource AccentBrush}" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="14,0">
+              <TextBlock Text="Снимки от Money Manager" Classes="h2" />
+              <TextBlock Text="{Binding ReceiptPhotosToImportText}" Classes="muted" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button Classes="primary action" Content="Избери папка…" Command="{Binding ImportReceiptPhotosCommand}" IsEnabled="{Binding !IsBusy}" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+
+        <Border Classes="card">
+          <Grid Classes="actionrow" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+            <Border Width="48" Height="48" CornerRadius="14" Background="{DynamicResource AccentSoftBrush}">
+              <mi:MaterialIcon Kind="SwapHorizontalCircleOutline" Width="24" Height="24" Foreground="{DynamicResource AccentBrush}" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="14,0">
+              <TextBlock Text="Подреди постъпленията" Classes="h2" />
+              <TextBlock Text="Прегледай приходите извън заплатите: кои всъщност са възстановени разходи, чужди пари или заеми. Отразява се в „Остават“ и в статистиката." Classes="muted" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button Classes="primary action" Content="Прегледай…" Command="{Binding ReviewIncomesCommand}" IsEnabled="{Binding !IsBusy}" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+
+        <TextBlock Text="СЕМЕЙСТВО" Classes="section" />
+
+        <Border Classes="card">
+          <Grid Classes="actionrow" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+            <Border Width="44" Height="44" CornerRadius="12" Background="{DynamicResource AccentSoftBrush}">
+              <mi:MaterialIcon Kind="AccountGroup" Width="24" Height="24" Foreground="{DynamicResource AccentBrush}" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="14,0">
+              <TextBlock Text="Членове, сметки и категории" Classes="h2" />
+              <TextBlock Text="Настройката от първото пускане: добави членове, сметки с днешното им салдо или началните категории по бюджета от книгата „Умни пари“." Classes="muted" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button Classes="primary action" Content="Отвори…" Command="{Binding OpenSetupCommand}" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+
+        <TextBlock Text="ВАЛУТИ" Classes="section" />
+
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <mi:MaterialIcon Kind="CurrencyUsd" Width="24" Height="24" Foreground="{DynamicResource AccentBrush}" />
+              <TextBlock Text="Валути" Classes="h2" VerticalAlignment="Center" />
+            </StackPanel>
+            <Grid ColumnDefinitions="Auto,90,Auto,*">
+              <TextBlock Text="Основна валута" VerticalAlignment="Center" Margin="0,0,10,0" FontWeight="SemiBold" />
+              <TextBox Grid.Column="1" Text="{Binding Currencies.BaseCurrency}" MaxLength="3" IsEnabled="{Binding Currencies.CanChangeBase}" />
+              <Button Grid.Column="2" Classes="ghost" Content="Смени" Command="{Binding Currencies.ChangeBaseCommand}" Margin="8,0,0,0"
+                      IsVisible="{Binding Currencies.CanChangeBase}" />
+            </Grid>
+            <TextBlock Text="{Binding Currencies.BaseNote}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="Добави другите валути, които ползваш, и курса, по който да се смятат (колко единици е 1 от основната). При плащане с карта банката смята по свой курс — тогава въведи в транзакцията сумата, която реално е взела." />
+            <ItemsControl ItemsSource="{Binding Currencies.Rates}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CurrencyRow">
+                  <Grid ColumnDefinitions="60,Auto,110,*,Auto,Auto,Auto" RowDefinitions="Auto,Auto" Margin="0,3">
+                    <TextBlock Text="{Binding Code}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding RatePrefix}" Classes="muted" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox Grid.Column="2" Text="{Binding Rate}" />
+                    <TextBlock Grid.Column="3" Text="{Binding Detail}" Classes="muted ratedetail" FontSize="12" VerticalAlignment="Center" Margin="10,0" TextWrapping="Wrap" />
+                    <Button Grid.Column="4" Classes="ghost" Content="Попълни по курса" Command="{Binding FillCommand}" IsVisible="{Binding HasMissing}"
+                            ToolTip.Tip="Дава сума в основната валута по този курс на транзакциите, които нямат; въведените не се пипат" />
+                    <Button Grid.Column="5" Classes="ghost" Command="{Binding SaveCommand}" ToolTip.Tip="Запази курса"><mi:MaterialIcon Kind="ContentSave" Width="18" Height="18" /></Button>
+                    <Button Grid.Column="6" Classes="ghost" Command="{Binding DeleteCommand}" ToolTip.Tip="Махни валутата"><mi:MaterialIcon Kind="Delete" Width="18" Height="18" /></Button>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Grid ColumnDefinitions="90,Auto,110,*">
+              <TextBox Text="{Binding Currencies.NewCode}" PlaceholderText="RON" MaxLength="3" />
+              <TextBlock Grid.Column="1" Text="{Binding Currencies.RatePrefix}" Classes="muted" VerticalAlignment="Center" Margin="8,0" />
+              <TextBox Grid.Column="2" Text="{Binding Currencies.NewRate}" PlaceholderText="5,09" />
+              <Button Grid.Column="3" Classes="primary" Content="Добави" Command="{Binding Currencies.AddCommand}" Margin="8,0,0,0" HorizontalAlignment="Left" />
+            </Grid>
+            <TextBlock Text="{Binding Currencies.Status}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding Currencies.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="ЗАКОНОВИ СТОЙНОСТИ" Classes="section" />
+
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <mi:MaterialIcon Kind="ScaleBalance" Width="24" Height="24" Foreground="{DynamicResource AccentBrush}" />
+              <TextBlock Text="Осигуровки и данъци по години" Classes="h2" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="Сменят се с бюджета всяка година. С тях се смятат брутото по нетна заплата и цената за откупуване на стаж. Важи редът с последната дата, която вече е настъпила. Когато излезе нов бюджет (nssi.bg, nra.bg), добави ред от датата, от която важи." />
+            <!-- Seven columns of inputs: on a narrow window the table scrolls sideways; a phone shows a small form per row -->
+            <ScrollViewer Classes="sideways wideonly">
+              <StackPanel MinWidth="760" Spacing="8">
+            <Grid ColumnDefinitions="100,8,90,8,70,8,70,8,60,8,90,8,*,Auto,Auto" Margin="0,4,0,0">
+              <TextBlock Text="От дата" Classes="colhead" TextAlignment="Left" HorizontalAlignment="Left" Margin="4,0,0,0" />
+              <TextBlock Grid.Column="2" Text="Мин. осиг. доход (самоосиг.)" Classes="colhead" TextAlignment="Left" HorizontalAlignment="Left" Margin="4,0,0,0" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="4" Text="Фонд „Пенсии“ %" Classes="colhead" TextAlignment="Left" HorizontalAlignment="Left" Margin="4,0,0,0" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="6" Text="Лични осигуровки %" Classes="colhead" TextAlignment="Left" HorizontalAlignment="Left" Margin="4,0,0,0" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="8" Text="Данък %" Classes="colhead" TextAlignment="Left" HorizontalAlignment="Left" Margin="4,0,0,0" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="10" Text="Макс. осиг. доход" Classes="colhead" TextAlignment="Left" HorizontalAlignment="Left" Margin="4,0,0,0" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="12" Text="Източник" Classes="colhead" TextAlignment="Left" HorizontalAlignment="Left" Margin="4,0,0,0" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding StatutoryRates.Rows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:StatutoryRatesRow">
+                  <Grid ColumnDefinitions="100,8,90,8,70,8,70,8,60,8,90,8,*,Auto,Auto" Margin="0,3">
+                    <TextBox Text="{Binding ValidFrom}" PlaceholderText="01.01.2027" />
+                    <TextBox Grid.Column="2" Text="{Binding MinimumInsurableIncome}" />
+                    <TextBox Grid.Column="4" Text="{Binding PensionsFundPercent}" />
+                    <TextBox Grid.Column="6" Text="{Binding EmployeePercent}" />
+                    <TextBox Grid.Column="8" Text="{Binding TaxPercent}" />
+                    <TextBox Grid.Column="10" Text="{Binding MaximumInsurableIncome}" />
+                    <Grid Grid.Column="12" ColumnDefinitions="*,Auto">
+                      <TextBox Text="{Binding Source}" PlaceholderText="напр. ЗБДОО 2027, ДВ бр. …" />
+                      <Border Grid.Column="1" Background="{DynamicResource AccentSoftBrush}" CornerRadius="8" Padding="6,2" Margin="6,0,0,0" IsVisible="{Binding InForce}" VerticalAlignment="Center"
+                              ToolTip.Tip="С тези стойности се смята днес">
+                        <TextBlock Text="в сила" FontSize="11" />
+                      </Border>
+                    </Grid>
+                    <Button Grid.Column="13" Classes="ghost" Command="{Binding SaveCommand}" ToolTip.Tip="Запази реда" Margin="4,0,0,0"><mi:MaterialIcon Kind="ContentSave" Width="18" Height="18" /></Button>
+                    <Button Grid.Column="14" Classes="ghost" Command="{Binding DeleteCommand}" ToolTip.Tip="Изтрий реда"><mi:MaterialIcon Kind="Delete" Width="18" Height="18" /></Button>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+              </StackPanel>
+            </ScrollViewer>
+            <ItemsControl Classes="phoneonly" ItemsSource="{Binding StatutoryRates.Rows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:StatutoryRatesRow">
+                  <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="10" Margin="0,0,0,8">
+                    <StackPanel Spacing="8">
+                      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="6">
+                        <TextBlock Text="От дата" Classes="muted" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1" Text="{Binding ValidFrom}" PlaceholderText="01.01.2027" />
+                        <Border Grid.Column="2" Background="{DynamicResource AccentSoftBrush}" CornerRadius="8" Padding="6,2" IsVisible="{Binding InForce}" VerticalAlignment="Center"
+                                ToolTip.Tip="С тези стойности се смята днес">
+                          <TextBlock Text="в сила" FontSize="11" />
+                        </Border>
+                        <Button Grid.Column="3" Classes="ghost" Command="{Binding SaveCommand}" ToolTip.Tip="Запази реда"><mi:MaterialIcon Kind="ContentSave" Width="18" Height="18" /></Button>
+                        <Button Grid.Column="4" Classes="ghost" Command="{Binding DeleteCommand}" ToolTip.Tip="Изтрий реда"><mi:MaterialIcon Kind="Delete" Width="18" Height="18" /></Button>
+                      </Grid>
+                      <c:AdaptiveColumns MinColumnWidth="120" Spacing="8">
+                        <StackPanel Spacing="2"><TextBlock Text="Мин. осиг. доход" Classes="muted" FontSize="11" /><TextBox Text="{Binding MinimumInsurableIncome}" /></StackPanel>
+                        <StackPanel Spacing="2"><TextBlock Text="Макс. осиг. доход" Classes="muted" FontSize="11" /><TextBox Text="{Binding MaximumInsurableIncome}" /></StackPanel>
+                        <StackPanel Spacing="2"><TextBlock Text="Фонд „Пенсии“ %" Classes="muted" FontSize="11" /><TextBox Text="{Binding PensionsFundPercent}" /></StackPanel>
+                        <StackPanel Spacing="2"><TextBlock Text="Лични осигуровки %" Classes="muted" FontSize="11" /><TextBox Text="{Binding EmployeePercent}" /></StackPanel>
+                        <StackPanel Spacing="2"><TextBlock Text="Данък %" Classes="muted" FontSize="11" /><TextBox Text="{Binding TaxPercent}" /></StackPanel>
+                      </c:AdaptiveColumns>
+                      <TextBox Text="{Binding Source}" PlaceholderText="Източник, напр. ЗБДОО 2027, ДВ бр. …" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Classes="ghost" Command="{Binding StatutoryRates.AddCommand}" HorizontalAlignment="Left">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+                <TextBlock Text="Нови стойности (нов бюджет)" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <TextBlock Text="{Binding StatutoryRates.Status}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding StatutoryRates.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="УСЛУГИ" Classes="section" />
+
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <mi:MaterialIcon Kind="MapMarker" Width="24" Height="24" Foreground="{DynamicResource AccentBrush}" />
+              <TextBlock Text="Цени в магазините (КЗП)" Classes="h2" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="„Цени“ и „Пазаруване“ сравняват с цените, които веригите публикуват всеки ден в kolkostruva.bg — за магазините в едно населено място." />
+            <TextBlock TextWrapping="Wrap">
+              <Run Text="Сега: " /><Run Text="{Binding ShopSettlement.Current}" FontWeight="SemiBold" />
+            </TextBlock>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBox Text="{Binding ShopSettlement.Search}" PlaceholderText="населено място, напр. Пловдив" />
+              <Button Grid.Column="1" Classes="primary" Content="Търси" Command="{Binding ShopSettlement.FindCommand}" Margin="8,0,0,0" />
+            </Grid>
+            <TextBlock Text="{Binding ShopSettlement.Status}" FontSize="12" TextWrapping="Wrap"
+                       IsVisible="{Binding ShopSettlement.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <ItemsControl ItemsSource="{Binding ShopSettlement.Matches}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SettlementChoice">
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="ghost" Content="Избери" Command="{Binding ChooseCommand}" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <mi:MaterialIcon Kind="CreationOutline" Width="24" Height="24" Foreground="{DynamicResource AccentBrush}" />
+              <TextBlock Grid.Column="1" Text="Четене на бележки с AI" Classes="h2" VerticalAlignment="Center" Margin="10,0" />
+              <ToggleSwitch Grid.Column="2" IsChecked="{Binding AiReader.IsEnabled}" OnContent="Вкл." OffContent="Изкл." />
+            </Grid>
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="В „Нова бележка“ се появява „Прочети от снимка“: снимката се изпраща на избраната услуга, тя връща магазина, датата и продуктите, а ти ги проверяваш преди запис. Плаща се по тарифата на услугата, с твой ключ. Снимката отива при тази услуга — не снимай нищо друго освен бележката." />
+            <c:AdaptiveColumns MinColumnWidth="200" Spacing="10" Weights="1,1.2">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Услуга" Classes="muted" FontSize="12" />
+                <ComboBox ItemsSource="{Binding AiReader.Providers}" SelectedItem="{Binding AiReader.Provider}" HorizontalAlignment="Stretch" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Модел" Classes="muted" FontSize="12" />
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBox Text="{Binding AiReader.Model}" />
+                  <Button Grid.Column="1" Classes="ghost" Content="по подразбиране" Command="{Binding AiReader.UseDefaultModelCommand}" Margin="6,0,0,0"
+                          ToolTip.Tip="{Binding AiReader.DefaultModel}" />
+                </Grid>
+              </StackPanel>
+            </c:AdaptiveColumns>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBox Text="{Binding AiReader.Key}" PasswordChar="•" PlaceholderText="API ключ (пази се криптиран на този компютър)" />
+              <Button Grid.Column="1" Classes="primary" Content="Запази" Command="{Binding AiReader.SaveKeyCommand}" Margin="8,0,0,0" />
+            </Grid>
+            <TextBlock Text="{Binding AiReader.KeyHint}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding AiReader.Status}" FontSize="12" IsVisible="{Binding AiReader.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <mi:MaterialIcon Kind="Bitcoin" Width="24" Height="24" Foreground="{DynamicResource AccentBrush}" />
+              <TextBlock Text="Цени на крипто (Twelve Data)" Classes="h2" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="ETF и акции идват от Yahoo без ключ. За BTC/EUR трябва безплатен ключ от twelvedata.com. Пази се криптиран на това устройство." />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBox Text="{Binding TwelveDataKey}" PasswordChar="•" PlaceholderText="API ключ" />
+              <Button Grid.Column="1" Classes="primary" Content="Запази" Command="{Binding SaveTwelveDataKeyCommand}" Margin="8,0,0,0" />
+            </Grid>
+            <TextBlock Text="Има запазен ключ." Classes="muted" FontSize="12" IsVisible="{Binding HasTwelveDataKey}" />
+            <TextBlock Text="{Binding TwelveDataStatus}" FontSize="12" IsVisible="{Binding TwelveDataStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="ПРИЛОЖЕНИЕ" Classes="section" />
+
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <Grid Classes="actionrow" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+              <Image Source="avares://FamilyFinance.Ui/Assets/app-icon.png" Width="44" Height="44" />
+              <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center">
+                <TextBlock Text="Версия и обновления" Classes="h2" />
+                <TextBlock Text="{Binding Updates.CurrentVersion}" Classes="muted" TextWrapping="Wrap" />
+              </StackPanel>
+              <WrapPanel Classes="action" VerticalAlignment="Center" IsVisible="{Binding Updates.UpdatesItself}">
+                <Button Content="Провери за нова версия" Command="{Binding Updates.CheckCommand}" Margin="0,0,8,4" />
+                <Button Classes="primary" Content="Обнови и рестартирай" Command="{Binding Updates.UpdateCommand}" Margin="0,0,0,4"
+                        IsVisible="{Binding Updates.IsUpdateAvailable}" IsEnabled="{Binding !Updates.IsBusy}" />
+              </WrapPanel>
+            </Grid>
+            <TextBlock Text="{Binding Updates.Status}" TextWrapping="Wrap"
+                       IsVisible="{Binding Updates.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Text="{Binding Updates.HowToUpdate}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !Updates.UpdatesItself}" />
+            <TextBlock Text="Приложението проверява за нова версия при всяко стартиране." Classes="muted" TextWrapping="Wrap" IsVisible="{Binding Updates.UpdatesItself}" />
+            <StackPanel Spacing="8" IsVisible="{Binding Updates.ShowToken}">
+              <TextBlock Text="Ако обновленията са в частно хранилище в GitHub, проверката иска токен само за четене (fine-grained token → Repository access: хранилището → Contents: Read-only)."
+                         Classes="muted" TextWrapping="Wrap" />
+              <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                <TextBox Text="{Binding Updates.Token}" PasswordChar="•" PlaceholderText="github_pat_… (пази се криптиран на този компютър)" />
+                <Button Grid.Column="1" Content="Запази токена" Command="{Binding Updates.SaveTokenCommand}" Margin="8,0,0,0" />
+              </Grid>
+              <TextBlock Text="✓ Токенът е запазен." Classes="muted" IsVisible="{Binding Updates.HasToken}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="4">
+            <TextBlock Text="База данни" Classes="h2" />
+            <SelectableTextBlock Text="{Binding DatabasePath}" Foreground="{DynamicResource MutedBrush}" />
+            <TextBlock Text="Данните на това устройство. За копие или за друг компютър ползвай „Архив на всички данни“." Classes="muted" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Синхронизация" Classes="h2" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !Sync.IsAvailable}"
+                       Text="Не е налично на тази система (няма къде да се пазят ключовете безопасно)." />
+
+            <!-- Connected -->
+            <StackPanel Spacing="8" IsVisible="{Binding Sync.IsConnected}">
+              <TextBlock Text="{Binding Sync.ConnectedAs}" TextWrapping="Wrap" />
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="Промените се криптират тук и само устройствата на семейството могат да ги прочетат. Промените от другите пристигат за секунди, докато приложението е отворено. Снимките към записите също се качват криптирани и всяко устройство ги тегли, когато ги отвориш." />
+              <WrapPanel>
+                <Button Classes="primary" Content="Синхронизирай сега" Command="{Binding Sync.SyncNowCommand}" Margin="0,0,8,4" />
+                <Button Content="Прекъсни връзката" Command="{Binding Sync.DisconnectCommand}" Margin="0,0,0,4" />
+              </WrapPanel>
+              <StackPanel Spacing="6" IsVisible="{Binding Sync.NeedsLogin}">
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource ExpenseBrush}"
+                           Text="Още нямаш свой вход. Без него не можеш да добавиш свое второ устройство или да възстановиш достъпа, ако изгубиш това устройство." />
+                <TextBox Text="{Binding Sync.Username}" PlaceholderText="Твоят имейл (за вход)" />
+                <TextBox Text="{Binding Sync.Password}" PasswordChar="•" PlaceholderText="Парола (поне 12 знака)" />
+                <TextBox Text="{Binding Sync.PasswordAgain}" PasswordChar="•" PlaceholderText="Паролата отново" />
+                <Button Classes="primary" Content="Създай вход" Command="{Binding Sync.SetUpLoginCommand}" HorizontalAlignment="Left" />
+              </StackPanel>
+              <Expander Header="Покани член на семейството" HorizontalAlignment="Stretch">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="muted" TextWrapping="Wrap"
+                             Text="Другият човек влиза със свои ключове и свой вход. Двамата сверявате код на екраните си, за да е сигурно, че никой по пътя не е подменил ключ." />
+                  <WrapPanel>
+                    <Button Content="Създай покана" Command="{Binding Sync.InviteCommand}" Margin="0,0,8,4" />
+                    <Button Content="Провери за отговор" Command="{Binding Sync.CheckInvitationsCommand}" Margin="0,0,0,4" />
+                  </WrapPanel>
+                  <SelectableTextBlock Text="{Binding Sync.InviteCode}" FontFamily="Consolas,monospace" FontSize="16" TextWrapping="Wrap"
+                                       IsVisible="{Binding Sync.InviteCode, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <StackPanel Spacing="6" IsVisible="{Binding Sync.WaitingSafetyCode, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <TextBlock Text="Код за сверяване:" />
+                    <TextBlock Text="{Binding Sync.WaitingSafetyCode}" FontFamily="Consolas,monospace" FontSize="22" />
+                    <Button Classes="primary" Content="Кодът съвпада — приеми" Command="{Binding Sync.AcceptInvitationCommand}" HorizontalAlignment="Left" />
+                  </StackPanel>
+                </StackPanel>
+              </Expander>
+              <Expander Header="Устройства и членове" HorizontalAlignment="Stretch">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="muted" TextWrapping="Wrap"
+                             Text="Изгубен или продаден телефон: отнеми достъпа му оттук, от друго свое устройство. Член, който напуска: премахни го с всичките му устройства и входа му." />
+                  <ItemsControl ItemsSource="{Binding Devices.Members}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:FamilyMemberRow">
+                        <StackPanel Spacing="4" Margin="0,0,0,8">
+                          <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Content="Премахни члена" IsVisible="{Binding CanRemove}"
+                                    Command="{Binding $parent[UserControl].((p:SettingsPageViewModel)DataContext).Devices.AskRemoveMemberCommand}" CommandParameter="{Binding}" />
+                          </Grid>
+                          <ItemsControl ItemsSource="{Binding Devices}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:FamilyDeviceRow">
+                                <Grid ColumnDefinitions="*,Auto" Margin="12,2,0,2">
+                                  <StackPanel>
+                                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Added}" Classes="muted" />
+                                  </StackPanel>
+                                  <Button Grid.Column="1" Content="Отнеми достъпа" IsVisible="{Binding CanRevoke}" VerticalAlignment="Center"
+                                          Command="{Binding $parent[UserControl].((p:SettingsPageViewModel)DataContext).Devices.AskRevokeDeviceCommand}" CommandParameter="{Binding}" />
+                                </Grid>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <StackPanel Spacing="6" IsVisible="{Binding Devices.IsAsking}">
+                    <TextBlock Text="{Binding Devices.Question}" TextWrapping="Wrap" Foreground="{DynamicResource ExpenseBrush}" />
+                    <WrapPanel>
+                      <Button Classes="primary" Content="Да, направи го" Command="{Binding Devices.ConfirmCommand}" Margin="0,0,8,4" />
+                      <Button Content="Откажи" Command="{Binding Devices.CancelCommand}" Margin="0,0,0,4" />
+                    </WrapPanel>
+                  </StackPanel>
+                  <TextBlock Text="{Binding Devices.Status}" TextWrapping="Wrap" Classes="muted"
+                             IsVisible="{Binding Devices.Status, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <Button Content="Обнови списъка" Command="{Binding Devices.LoadCommand}" HorizontalAlignment="Left" />
+                </StackPanel>
+              </Expander>
+              <Expander Header="Изтрий семейството от сървъра" HorizontalAlignment="Stretch">
+                <StackPanel Spacing="6">
+                  <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource ExpenseBrush}"
+                             Text="Изтрива от сървъра всичко на семейството: промените, входовете, ключовете и поканите на всички членове. Данните на устройствата остават, но те спират да се синхронизират. Не може да се върне." />
+                  <TextBox Text="{Binding Sync.DeleteConfirmation}" PlaceholderText="Напиши ИЗТРИЙ" />
+                  <Button Content="Изтрий от сървъра" Command="{Binding Sync.DeleteFamilyCommand}" HorizontalAlignment="Left" />
+                </StackPanel>
+              </Expander>
+              <StackPanel Spacing="6" IsVisible="{Binding Sync.NeedsAuthenticator}">
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource ExpenseBrush}"
+                           Text="Приложението за кодове още не е потвърдено, затова друго устройство не може да се свърже." />
+                <Button Content="Покажи нов QR код" Command="{Binding Sync.RestartAuthenticatorCommand}" HorizontalAlignment="Left"
+                        IsVisible="{Binding Sync.AuthenticatorSecret, Converter={x:Static ObjectConverters.IsNull}}" />
+              </StackPanel>
+            </StackPanel>
+
+            <!-- Shown once after the family is made -->
+            <StackPanel Spacing="6" IsVisible="{Binding Sync.RecoveryText, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Text="Тайна от комплекта за възстановяване" FontWeight="SemiBold" />
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="Запиши я на хартия сега: показва се само веднъж. С нея, имейла и паролата влизаш от телефона или друго устройство (избор ②) и връщаш данните, ако изгубиш всички устройства." />
+              <SelectableTextBlock Text="{Binding Sync.RecoveryText}" FontFamily="Consolas,monospace" FontSize="16" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <StackPanel Spacing="6" IsVisible="{Binding Sync.AuthenticatorSecret, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Text="Приложение за кодове" FontWeight="SemiBold" />
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="Сканирай кода с Google Authenticator, Microsoft Authenticator или подобно приложение (или въведи тайната ръчно), после въведи 6-цифрения код, който показва." />
+              <Image Source="{Binding Sync.AuthenticatorQr}" Width="200" Height="200" HorizontalAlignment="Left" />
+              <SelectableTextBlock Text="{Binding Sync.AuthenticatorSecret}" FontFamily="Consolas,monospace" TextWrapping="Wrap" />
+              <Grid ColumnDefinitions="160,Auto">
+                <TextBox Text="{Binding Sync.AuthenticatorCode}" PlaceholderText="123456" />
+                <Button Grid.Column="1" Classes="primary" Content="Потвърди кода" Command="{Binding Sync.ConfirmAuthenticatorCommand}" Margin="8,0,0,0" />
+              </Grid>
+            </StackPanel>
+
+            <!-- Not connected: three ways in, in the order a family meets them -->
+            <StackPanel Spacing="10" IsVisible="{Binding Sync.IsNotConnected}">
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="Свързва устройствата на семейството (компютри и телефони) през сървъра sync.svara.bg. Данните се криптират тук; сървърът пази само шифър, който не може да прочете." />
+              <TextBlock TextWrapping="Wrap"
+                         Text="Избери едно: ① на устройството, където са ти данните (обикновено компютъра) — веднъж; ② на телефона и всяко следващо твое устройство; ③ за друг човек, когото си поканил." />
+              <Expander Header="① Създай семейство" HorizontalAlignment="Stretch" IsExpanded="False">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="muted" TextWrapping="Wrap"
+                             Text="Направи го веднъж, на устройството, където са ти данните (обикновено компютъра). Имейлът и паролата са нов вход само за синхронизацията — измисли ги сега и ги запомни. След това ще получиш тайна за комплекта (запиши я на хартия) и QR код за приложение за кодове." />
+                  <TextBox Text="{Binding Sync.Username}" PlaceholderText="Имейл (за вход)" />
+                  <TextBox Text="{Binding Sync.Password}" PasswordChar="•" PlaceholderText="Нова парола (поне 12 знака)" />
+                  <TextBox Text="{Binding Sync.PasswordAgain}" PasswordChar="•" PlaceholderText="Паролата отново" />
+                  <TextBlock Classes="muted" TextWrapping="Wrap"
+                             Text="Всичко, което вече е тук, отива на сървъра криптирано като начално копие. Данните тук не се променят." />
+                  <Button Classes="primary" Content="Създай семейство" Command="{Binding Sync.CreateCommand}" HorizontalAlignment="Left" />
+                </StackPanel>
+              </Expander>
+              <Expander Header="② Влез от още мое устройство" HorizontalAlignment="Stretch" IsExpanded="False">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="muted" TextWrapping="Wrap"
+                             Text="Когато семейството вече е създадено на първото устройство. Само за устройство без свои данни (току-що инсталирано приложение, началната настройка затворена с „Отказ“), за да не се удвоят записите. Трябват ти имейлът и паролата от ①, тайната от комплекта (FF1-…, от хартията) и текущият код от приложението за кодове." />
+                  <TextBox Text="{Binding Sync.JoinUsername}" PlaceholderText="Имейл" />
+                  <TextBox Text="{Binding Sync.JoinPassword}" PasswordChar="•" PlaceholderText="Парола" />
+                  <TextBox Text="{Binding Sync.JoinRecovery}" PlaceholderText="Тайна от комплекта (FF1-…)" FontFamily="Consolas,monospace" />
+                  <TextBox Text="{Binding Sync.JoinCode}" PlaceholderText="Код от приложението за кодове (6 цифри)" />
+                  <Button Classes="primary" Content="Влез" Command="{Binding Sync.JoinCommand}" HorizontalAlignment="Left" />
+                </StackPanel>
+              </Expander>
+              <Expander Header="③ Имам покана" HorizontalAlignment="Stretch" IsExpanded="False">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="muted" TextWrapping="Wrap"
+                             Text="За друг човек (например съпруга), когато някой от семейството ти е дал код за покана (FFP1-…). Само за устройство без свои данни. После двамата сверявате код на екраните си и си създаваш свой вход." />
+                  <TextBox Text="{Binding Sync.InvitationInput}" PlaceholderText="FFP1-…" FontFamily="Consolas,monospace" />
+                  <Button Content="Отговори на поканата" Command="{Binding Sync.StartInvitationJoinCommand}" HorizontalAlignment="Left" />
+                  <StackPanel Spacing="6" IsVisible="{Binding Sync.JoinSafetyCode, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <TextBlock Text="Код за сверяване:" />
+                    <TextBlock Text="{Binding Sync.JoinSafetyCode}" FontFamily="Consolas,monospace" FontSize="22" />
+                    <Button Classes="primary" Content="Готово, кодът съвпада" Command="{Binding Sync.FinishInvitationJoinCommand}" HorizontalAlignment="Left" />
+                  </StackPanel>
+                </StackPanel>
+              </Expander>
+            </StackPanel>
+
+            <TextBlock Text="{Binding Sync.Status}" TextWrapping="Wrap"
+                       IsVisible="{Binding Sync.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Text="{Binding Sync.PhotoStatus}" TextWrapping="Wrap" Classes="muted"
+                       IsVisible="{Binding Sync.PhotoStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <Expander Header="Дневник (грешки и бавни места)" IsExpanded="{Binding Log.IsOpen}" HorizontalAlignment="Stretch">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="Тук се записват грешките и всичко, което е отнело повече от 0,3 секунди, или когато екранът е спирал да отговаря. Без суми, имена и бележки. Копирай го и ми го прати, ако нещо не работи или е бавно." />
+              <WrapPanel>
+                <Button Classes="primary" Content="Копирай" Command="{Binding Log.CopyCommand}" Margin="0,0,8,4" />
+                <Button Content="Обнови" Command="{Binding Log.RefreshCommand}" Margin="0,0,8,4" />
+                <Button Content="Изчисти" Command="{Binding Log.ClearCommand}" Margin="0,0,0,4" />
+              </WrapPanel>
+              <TextBlock Text="{Binding Log.Status}" Classes="muted" IsVisible="{Binding Log.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <SelectableTextBlock Text="{Binding Log.Text}" FontFamily="Consolas,monospace" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+          </Expander>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Ключ за базата" Classes="h2" />
+            <StackPanel Spacing="8" IsVisible="{Binding IsDatabaseEncrypted}">
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="Базата и архивите са криптирани. Ключът е заключен към това устройство (Windows: твоя потребител; телефон: хранилището за ключове на Android), затова тук всичко се отваря само. След преинсталиране, на друго устройство или при архив оттук програмата ще поиска този ключ. Запиши го на хартия и го пази на сигурно място: без него данните не могат да се върнат." />
+              <Button Content="{Binding DatabaseKeyButtonText}" Command="{Binding ToggleDatabaseKeyCommand}" HorizontalAlignment="Left" />
+              <SelectableTextBlock Text="{Binding DatabaseKeyText}" FontFamily="Consolas,monospace" FontSize="16" TextWrapping="Wrap"
+                                   IsVisible="{Binding DatabaseKeyText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+            <TextBlock Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !IsDatabaseEncrypted}"
+                       Text="На тази система базата не се криптира (няма къде да се пази ключът безопасно)." />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

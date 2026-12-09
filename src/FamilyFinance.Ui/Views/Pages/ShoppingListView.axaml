@@ -1,0 +1,188 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             x:Class="FamilyFinance.Ui.Views.Pages.ShoppingListView"
+             x:DataType="p:ShoppingListPageViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.taken">
+      <Setter Property="TextDecorations" Value="Strikethrough" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+    </Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,*">
+    <Grid Classes="pagehead" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,0,0,16">
+      <StackPanel>
+        <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
+        <TextBlock Text="{Binding Summary}" Classes="muted" TextWrapping="Wrap" />
+      </StackPanel>
+      <ComboBox Classes="tool1" ItemsSource="{Binding Lists}" SelectedItem="{Binding SelectedList}" MinWidth="240" VerticalAlignment="Center"
+                IsVisible="{Binding HasList}" PlaceholderText="списък" />
+      <Button Classes="primary tool2" Command="{Binding StartNewListCommand}" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+          <TextBlock Text="Нов списък" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <ScrollViewer Grid.Row="1" Padding="0,0,8,0">
+      <StackPanel Spacing="12" MaxWidth="760" HorizontalAlignment="Left">
+        <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <!-- New list -->
+        <Border Classes="card" Padding="16" IsVisible="{Binding IsCreating}">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Нов списък" Classes="h2" />
+            <TextBox Text="{Binding NewListName}" PlaceholderText="напр. Седмица, Материали за банята" />
+            <ComboBox ItemsSource="{Binding Owners}" SelectedItem="{Binding NewListOwner}" HorizontalAlignment="Stretch" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="Личният списък се вижда само от теб и от членовете, които поканиш." />
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+              <Button Content="Отказ" Command="{Binding CancelNewListCommand}" />
+              <Button Classes="primary" Content="Създай" Command="{Binding CreateListCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- The parts of the shop -->
+        <Border Classes="card" Padding="16" IsVisible="{Binding IsEditingGroups}">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Групи" Classes="h2" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="Частите на магазина, по реда, в който минаваш през тях. Общи са за всички списъци. Нещо, сложено веднъж в група от общ списък, влиза в нея само, когато се добави пак. Без група е в „Други“, най-отдолу." />
+            <Button Classes="ghost" Command="{Binding AddUsualGroupsCommand}" IsVisible="{Binding HasNoGroups}" HorizontalAlignment="Left">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <mi:MaterialIcon Kind="PlaylistPlus" Width="18" Height="18" />
+                <TextBlock Text="Добави обичайните (плодове и зеленчуци, хлебни, млечни…)" TextWrapping="Wrap" />
+              </StackPanel>
+            </Button>
+            <ItemsControl ItemsSource="{Binding Groups}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:ShoppingGroupRow">
+                  <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,2">
+                    <TextBox Text="{Binding Name}" LostFocus="OnGroupNameLostFocus" KeyDown="OnGroupNameKeyDown" TextInputOptions.ReturnKeyType="Done" />
+                    <Button Grid.Column="1" Classes="ghost" Padding="6" Command="{Binding UpCommand}" IsEnabled="{Binding CanMoveUp}" ToolTip.Tip="По-напред в магазина">
+                      <mi:MaterialIcon Kind="ArrowUp" Width="16" Height="16" />
+                    </Button>
+                    <Button Grid.Column="2" Classes="ghost" Padding="6" Command="{Binding DownCommand}" IsEnabled="{Binding CanMoveDown}" ToolTip.Tip="По-назад в магазина">
+                      <mi:MaterialIcon Kind="ArrowDown" Width="16" Height="16" />
+                    </Button>
+                    <Button Grid.Column="3" Classes="ghost" Padding="6" Command="{Binding DeleteCommand}" ToolTip.Tip="Махни групата (нещата в нея отиват в „Други“)">
+                      <mi:MaterialIcon Kind="DeleteOutline" Width="16" Height="16" />
+                    </Button>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBox Text="{Binding NewGroupName}" PlaceholderText="Нова група, напр. Замразени" KeyDown="OnNewGroupKeyDown" TextInputOptions.ReturnKeyType="Send" />
+              <Button Grid.Column="1" Classes="primary" Command="{Binding AddGroupCommand}" Margin="8,0,0,0" ToolTip.Tip="Добави групата">
+                <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+              </Button>
+            </Grid>
+            <Button Content="Готово" Command="{Binding ToggleGroupEditingCommand}" HorizontalAlignment="Right" />
+          </StackPanel>
+        </Border>
+
+        <!-- The selected list -->
+        <Border Classes="card" Padding="12" IsVisible="{Binding HasList}">
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,Auto,Auto" Margin="4,0">
+              <AutoCompleteBox x:Name="NewItemBox" Text="{Binding NewItemText}" AsyncPopulator="{Binding ProductPopulator}" FilterMode="None" MinimumPrefixLength="1"
+                               MaxDropDownHeight="260" PlaceholderText="Какво да купим?" HorizontalAlignment="Stretch"
+                               TextInputOptions.ReturnKeyType="Send" KeyDown="OnNewItemKeyDown" />
+              <TextBox Grid.Column="1" Text="{Binding NewItemQuantity}" PlaceholderText="кол." Width="72" Margin="8,0,0,0"
+                       TextInputOptions.ReturnKeyType="Send" KeyDown="OnNewItemKeyDown" />
+              <Button Grid.Column="2" Classes="primary" Command="{Binding AddItemCommand}" Margin="8,0,0,0" IsDefault="True" ToolTip.Tip="Добави в списъка">
+                <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+              </Button>
+            </Grid>
+            <WrapPanel Margin="4,0">
+              <ToggleButton Classes="ghost" IsChecked="{Binding SortByName}" Margin="0,0,8,0" ToolTip.Tip="В групите по азбучен ред; иначе по реда на добавяне">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <mi:MaterialIcon Kind="SortAlphabeticalAscending" Width="18" Height="18" />
+                  <TextBlock Text="По азбука" />
+                </StackPanel>
+              </ToggleButton>
+              <Button Classes="ghost" Command="{Binding ToggleGroupEditingCommand}" ToolTip.Tip="Частите на магазина, по които се подрежда списъкът">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <mi:MaterialIcon Kind="ShapeOutline" Width="18" Height="18" />
+                  <TextBlock Text="Групи" />
+                </StackPanel>
+              </Button>
+            </WrapPanel>
+            <ItemsControl ItemsSource="{Binding Sections}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:ShoppingSection">
+                  <StackPanel Margin="0,4,0,0">
+                    <TextBlock Text="{Binding Title}" IsVisible="{Binding HasTitle}" Classes="muted" FontWeight="SemiBold" Margin="8,6,4,2" />
+                    <ItemsControl ItemsSource="{Binding Items}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="p:ShoppingItemRow">
+                          <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="4,2">
+                            <CheckBox IsChecked="{Binding IsTaken}" VerticalAlignment="Center" ToolTip.Tip="Взето" />
+                            <TextBlock Grid.Column="1" Text="{Binding Text}" Classes.taken="{Binding IsTaken}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="4,0" />
+                            <TextBlock Grid.Column="2" Text="{Binding Quantity}" Classes="muted" VerticalAlignment="Center" Margin="8,0" IsVisible="{Binding HasQuantity}" />
+                            <Button Grid.Column="3" Classes="ghost" Padding="6" IsVisible="{Binding CanMove}" ToolTip.Tip="Сложи в група">
+                              <mi:MaterialIcon Kind="ShapeOutline" Width="16" Height="16" />
+                              <Button.Flyout>
+                                <MenuFlyout ItemsSource="{Binding Moves}">
+                                  <MenuFlyout.ItemContainerTheme>
+                                    <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="p:GroupMove">
+                                      <Setter Property="Header" Value="{Binding Label}" />
+                                      <Setter Property="Command" Value="{Binding MoveCommand}" />
+                                    </ControlTheme>
+                                  </MenuFlyout.ItemContainerTheme>
+                                </MenuFlyout>
+                              </Button.Flyout>
+                            </Button>
+                            <Button Grid.Column="4" Classes="ghost" Command="{Binding RemoveCommand}" Padding="6" ToolTip.Tip="Махни от списъка">
+                              <mi:MaterialIcon Kind="Close" Width="16" Height="16" />
+                            </Button>
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <WrapPanel Margin="4,8,4,0">
+              <Button Classes="ghost" Command="{Binding ClearTakenCommand}" Margin="0,0,8,0" ToolTip.Tip="Махни отметнатите — след пазара">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <mi:MaterialIcon Kind="CartCheck" Width="18" Height="18" />
+                  <TextBlock Text="Изчисти взетите" />
+                </StackPanel>
+              </Button>
+              <Button Classes="ghost" Command="{Binding DeleteListCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <mi:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" />
+                  <TextBlock Text="Изтрий списъка" />
+                </StackPanel>
+              </Button>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Invitations to a personal list -->
+        <Border Classes="card" Padding="16" IsVisible="{Binding CanInvite}">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Кой още го вижда" Classes="h2" />
+            <ItemsControl ItemsSource="{Binding Invitations}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:InviteToggle">
+                  <CheckBox IsChecked="{Binding IsInvited}" Content="{Binding Name}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" Spacing="8" Margin="0,48,0,0">
+          <mi:MaterialIcon Kind="FormatListChecks" Width="48" Height="48" Foreground="{DynamicResource MutedBrush}" />
+          <TextBlock Text="Още няма списък. Направи общ за седмицата или личен — само за теб." Classes="muted" TextWrapping="Wrap" TextAlignment="Center" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

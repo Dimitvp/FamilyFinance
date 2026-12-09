@@ -1,0 +1,201 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             x:Class="FamilyFinance.Ui.Views.Pages.PayrollView"
+             x:DataType="p:PayrollPageViewModel">
+  <UserControl.Styles>
+    <!-- The months keep four columns on a wide window (sideways if narrow); on a phone each month is a small card -->
+    <Style Selector="ItemsControl.months"><Setter Property="MinWidth" Value="680" /></Style>
+    <Style Selector="Grid.compact ItemsControl.months"><Setter Property="MinWidth" Value="0" /></Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,*">
+    <Grid Classes="pagehead" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,0,0,16">
+      <StackPanel>
+        <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
+        <TextBlock Text="Колко ти удържат от заплатата и за какво — по фишовете." Classes="muted" />
+      </StackPanel>
+      <Border Classes="tool1" Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="4" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Button Classes="ghost" Command="{Binding PreviousYearCommand}"><mi:MaterialIcon Kind="ChevronLeft" Width="20" Height="20" /></Button>
+          <TextBlock Text="{Binding Year}" FontWeight="SemiBold" MinWidth="80" TextAlignment="Center" VerticalAlignment="Center" />
+          <Button Classes="ghost" Command="{Binding NextYearCommand}"><mi:MaterialIcon Kind="ChevronRight" Width="20" Height="20" /></Button>
+        </StackPanel>
+      </Border>
+      <Button Classes="primary tool2" Command="{Binding AddCommand}" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+          <TextBlock Text="Нов фиш" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <ScrollViewer Grid.Row="1" Padding="0,0,8,0">
+      <StackPanel Spacing="16">
+        <Border Classes="card" IsVisible="{Binding !HasData}">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Няма фишове за този избор" Classes="h2" />
+            <TextBlock Text="Добави фиш с „Нов фиш“ или зареди „Начални данни.json“ от Настройки. Доход без фиш (само нето) добави долу в „Редовни доходи без фиш“." Classes="muted" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <c:AdaptiveColumns IsVisible="{Binding HasData}">
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Бруто за годината" Classes="muted" />
+              <TextBlock Text="{Binding Gross}" Classes="big" />
+            </StackPanel>
+          </Border>
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Нето на ръка" Classes="muted" />
+              <TextBlock Text="{Binding Net}" Classes="big income" />
+            </StackPanel>
+          </Border>
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Удържани" Classes="muted" />
+              <TextBlock Text="{Binding Withheld}" Classes="big expense" />
+              <TextBlock Text="{Binding WithheldShare}" Classes="muted" />
+            </StackPanel>
+          </Border>
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Струваш на работодателя" Classes="muted" />
+              <TextBlock Text="{Binding LabourCost}" Classes="big" />
+              <TextBlock Text="{Binding EmployerShare}" Classes="muted" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </c:AdaptiveColumns>
+
+        <!-- Where every 100 of gross goes -->
+        <Border Classes="card" IsVisible="{Binding HasData}">
+          <StackPanel Spacing="12">
+            <TextBlock Text="От всеки 100 бруто" Classes="h2" />
+            <c:SegmentBar Segments="{Binding Per100}" Height="26" />
+            <ItemsControl ItemsSource="{Binding Per100}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:PaySegment">
+                  <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,22,6" MinWidth="250">
+                    <Border Width="12" Height="12" CornerRadius="3" Background="{Binding Color, Converter={StaticResource Hex}}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Amount}" FontWeight="SemiBold" MinWidth="64" />
+                    <TextBlock Text="{Binding Name}" Classes="muted" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <c:AdaptiveColumns MinColumnWidth="200" Spacing="24">
+              <StackPanel>
+                <TextBlock Text="За държавната пенсия (I стълб)" Classes="muted" />
+                <TextBlock Text="{Binding StatePensionYear}" FontWeight="SemiBold" />
+                <TextBlock Text="твоите 6,58 %; работодателят плаща още в своя дял ДОО" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Към II стълб за годината" Classes="muted" />
+                <TextBlock Text="{Binding SecondPillarYear}" FontWeight="SemiBold" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Придобивки в натура" Classes="muted" />
+                <TextBlock Text="{Binding BenefitsYear}" FontWeight="SemiBold" />
+                <TextBlock Text="ваучери, FiHealth и др. — не влизат в брутото" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+              </StackPanel>
+            </c:AdaptiveColumns>
+          </StackPanel>
+        </Border>
+
+        <!-- Month by month -->
+        <Border Classes="card" Padding="8" IsVisible="{Binding HasData}">
+          <StackPanel>
+            <TextBlock Text="По месеци" Classes="h2" Margin="10,6,10,8" />
+            <!-- Four columns: on a narrow window the months scroll sideways -->
+            <ScrollViewer Classes="sideways">
+            <ItemsControl Classes="months" ItemsSource="{Binding Months}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:PayslipRow">
+                  <Button Classes="row" Command="{Binding EditCommand}">
+                    <Panel>
+                    <Grid Classes="wideonly" ColumnDefinitions="110,*,130,250">
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Month}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Gross, StringFormat='бруто {0}'}" Classes="muted" FontSize="11" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="4">
+                        <c:SegmentBar Segments="{Binding Segments}" Total="{Binding Scale}" Height="16" />
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                          <TextBlock Text="{Binding InsurableIncome}" Classes="muted" FontSize="11" />
+                          <TextBlock Text="{Binding Benefits}" Classes="muted" FontSize="11" />
+                          <TextBlock Text="{Binding SlipError}" Foreground="{DynamicResource ExpenseBrush}" FontSize="11" IsVisible="{Binding HasSlipError}" />
+                        </StackPanel>
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Net}" Classes="amount income" FontSize="15" />
+                        <TextBlock Text="нето" Classes="muted" HorizontalAlignment="Right" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="3" Text="{Binding Received}" Classes="muted" FontSize="12" Margin="16,0,0,0"
+                                 TextWrapping="Wrap" VerticalAlignment="Center" Classes.expense="{Binding ReceivedDiffers}" />
+                    </Grid>
+                    <!-- Phone: month and net on top, the bar under them, the details below -->
+                    <StackPanel Classes="phoneonly" Spacing="4">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel>
+                          <TextBlock Text="{Binding Month}" FontWeight="SemiBold" />
+                          <TextBlock Text="{Binding Gross, StringFormat='бруто {0}'}" Classes="muted" FontSize="11" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding Net, StringFormat='{}{0} нето'}" Classes="amount income" FontSize="15" VerticalAlignment="Center" />
+                      </Grid>
+                      <c:SegmentBar Segments="{Binding Segments}" Total="{Binding Scale}" Height="12" />
+                      <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"><Run Text="{Binding InsurableIncome}" /><Run Text=" · " /><Run Text="{Binding Benefits}" /></TextBlock>
+                      <TextBlock Text="{Binding SlipError}" Foreground="{DynamicResource ExpenseBrush}" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding HasSlipError}" />
+                      <TextBlock Text="{Binding Received}" Classes="muted" FontSize="11" TextWrapping="Wrap" Classes.expense="{Binding ReceivedDiffers}" />
+                    </StackPanel>
+                    </Panel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            </ScrollViewer>
+            <TextBlock TextWrapping="Wrap" Text="Заплатата за месеца идва в началото на следващия; сверява се с прихода „Salary“ в него." Classes="muted" FontSize="11" Margin="10,8,10,4" />
+          </StackPanel>
+        </Border>
+
+        <!-- Regular incomes known only by net -->
+        <Border Classes="card" Padding="8">
+          <StackPanel>
+            <Grid ColumnDefinitions="*,Auto" Margin="10,6,10,8">
+              <TextBlock Text="Редовни доходи без фиш" Classes="h2" />
+              <Button Grid.Column="1" Classes="ghost" Command="{Binding AddIncomeCommand}" Content="+ доход" FontSize="12" />
+            </Grid>
+            <TextBlock Text="Няма. Тук се добавя заплата, за която знаеш само нетото." Classes="muted" Margin="10,0,10,8"
+                       IsVisible="{Binding !Incomes.Count}" />
+            <ItemsControl ItemsSource="{Binding Incomes}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:IncomeRow">
+                  <Button Classes="row" Command="{Binding EditCommand}">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource IncomeSoftBrush}">
+                        <mi:MaterialIcon Kind="CashMultiple" Width="20" Height="20" Foreground="{DynamicResource IncomeBrush}" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Gross}" Classes="muted" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Yearly}" Classes="muted phoneonly" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Net, StringFormat='{}{0} / мес.'}" Classes="amount income" FontSize="15" />
+                        <TextBlock Text="{Binding Yearly}" Classes="muted wideonly" HorizontalAlignment="Right" />
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

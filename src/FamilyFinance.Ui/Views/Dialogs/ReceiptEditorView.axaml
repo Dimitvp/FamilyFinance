@@ -1,0 +1,170 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.ReceiptEditorView"
+             x:DataType="d:ReceiptEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,10,0,4" />
+    </Style>
+    <Style Selector="TextBlock.head">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="11" />
+    </Style>
+    <Style Selector="Grid.line > :is(Control), Grid.lineshead > TextBlock">
+      <Setter Property="Margin" Value="0,0,6,0" />
+    </Style>
+    <Style Selector="Grid.compact Grid.line > :is(Control)"><Setter Property="Margin" Value="0,0,4,0" /></Style>
+    <!-- Phone: the product takes the whole first row, the figures go under it -->
+    <Style Selector="Grid.compact Grid.line > :is(Control).product">
+      <Setter Property="Grid.ColumnSpan" Value="6" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style Selector="Grid.compact Grid.line > :is(Control).figure"><Setter Property="Grid.Row" Value="1" /></Style>
+    <Style Selector="Grid.compact Grid.lineshead"><Setter Property="IsVisible" Value="False" /></Style>
+    <!-- Figure columns: the same width in the header and every line, narrower on a phone -->
+    <Style Selector=":is(Control).qty"><Setter Property="Width" Value="64" /></Style>
+    <Style Selector=":is(Control).unit"><Setter Property="Width" Value="76" /></Style>
+    <Style Selector=":is(Control).price"><Setter Property="Width" Value="84" /></Style>
+    <Style Selector=":is(Control).sum"><Setter Property="Width" Value="84" /></Style>
+    <Style Selector="Grid.compact :is(Control).qty"><Setter Property="Width" Value="46" /></Style>
+    <Style Selector="Grid.compact :is(Control).unit"><Setter Property="Width" Value="64" /></Style>
+    <Style Selector="Grid.compact :is(Control).price"><Setter Property="Width" Value="62" /></Style>
+    <Style Selector="Grid.compact :is(Control).sum"><Setter Property="Width" Value="62" /></Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+      <TextBlock Text="{Binding Title}" Classes="h1" />
+      <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+    </Grid>
+
+    <!-- AI reading: only when turned on in Settings -->
+    <Border DockPanel.Dock="Top" Background="{DynamicResource AccentSoftBrush}" CornerRadius="10" Padding="10,8" Margin="0,6,0,0" IsVisible="{Binding CanRead}">
+      <StackPanel Spacing="6">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="wideonly" Text="Снимай бележката и остави AI да попълни полетата." TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12" />
+          <Button Grid.Column="1" Classes="primary" Command="{Binding ReadFromPhotoCommand}" IsEnabled="{Binding IsNotReading}" Margin="10,0,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <mi:MaterialIcon Kind="CameraOutline" Width="18" Height="18" />
+              <TextBlock Text="Прочети от снимка" />
+            </StackPanel>
+          </Button>
+        </Grid>
+        <TextBlock Text="Чета снимката… обикновено отнема 10–30 секунди." FontSize="12" IsVisible="{Binding IsReading}" />
+        <TextBlock Text="{Binding ReadNotes}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding ReadNotes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
+    </Border>
+
+    <c:AdaptiveColumns DockPanel.Dock="Top" MinColumnWidth="130" Spacing="10" Weights="2.4,1.4,0.8,1.4">
+      <StackPanel>
+        <TextBlock Text="Магазин" Classes="label" />
+        <AutoCompleteBox Text="{Binding Store}" AsyncPopulator="{Binding StorePopulator}" FilterMode="None" MinimumPrefixLength="1"
+                         MaxDropDownHeight="260" PlaceholderText="напр. Lidl, аптека Subra…" HorizontalAlignment="Stretch" />
+      </StackPanel>
+      <StackPanel>
+        <TextBlock Text="Дата" Classes="label" />
+        <CalendarDatePicker SelectedDate="{Binding Date, Converter={x:Static d:DateConverters.OffsetToDate}}" HorizontalAlignment="Stretch" />
+      </StackPanel>
+      <StackPanel>
+        <TextBlock Text="Час" Classes="label" />
+        <TextBox Text="{Binding Time}" />
+      </StackPanel>
+      <StackPanel>
+        <TextBlock Text="Чия е" Classes="label" />
+        <ComboBox ItemsSource="{Binding Owners}" SelectedItem="{Binding Owner}" HorizontalAlignment="Stretch"
+                  ToolTip.Tip="Ако отбележиш плащане, бележката е на неговия собственик" />
+      </StackPanel>
+    </c:AdaptiveColumns>
+
+    <StackPanel DockPanel.Dock="Bottom">
+      <Grid ColumnDefinitions="Auto,*" Margin="0,12,0,0">
+        <StackPanel>
+          <TextBlock Text="Обща сума" Classes="label" Margin="0,0,0,4" />
+          <TextBox Text="{Binding Total}" PlaceholderText="{Binding TotalHint}" Width="140" FontWeight="SemiBold" TextAlignment="Right"
+                   ToolTip.Tip="Пиши я само ако на бележката е друга от сбора на продуктите" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Bottom" Spacing="2">
+          <TextBlock Text="{Binding LinesSummary}" Classes="muted" TextWrapping="Wrap" />
+          <TextBlock Text="Сборът на продуктите не е колкото общата сума — пропуснат ред или отстъпка?" Classes="expense" FontSize="12"
+                     TextWrapping="Wrap" IsVisible="{Binding TotalDiffers}" />
+        </StackPanel>
+      </Grid>
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,14,0,0">
+        <Button Classes="danger" Command="{Binding DeleteCommand}" IsVisible="{Binding IsEditing}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="Delete" Width="18" Height="18" />
+            <TextBlock Text="Изтрий" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="2" Content="Отказ" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+        <Button Grid.Column="3" Classes="primary" Content="Запази" Command="{Binding SaveCommand}" IsDefault="True" />
+      </Grid>
+    </StackPanel>
+
+    <ScrollViewer Margin="0,12,0,0" Padding="0,0,14,0">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Продукти" Classes="h2" />
+        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                   Text="Пиши продукта с разфасовката, за да се сравняват цените — „Мляко Верея 1 л“, „Сирене 400 г“. Претеглените (плодове, сирене на кантар) — в кг." />
+        <Grid Classes="lineshead" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" Margin="0,6,0,0">
+          <TextBlock Text="Продукт" Classes="head" />
+          <TextBlock Grid.Column="1" Text="Количество" Classes="head qty" />
+          <TextBlock Grid.Column="2" Text="Мярка" Classes="head unit" />
+          <TextBlock Grid.Column="3" Text="Цена за 1" Classes="head price" />
+          <TextBlock Grid.Column="4" Text="Сума" Classes="head sum" ToolTip.Tip="Количество × цена; пиши я, ако на бележката има отстъпка" />
+        </Grid>
+        <ItemsControl ItemsSource="{Binding Lines}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="d:ReceiptLineEditRow">
+              <Grid Classes="line" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,6">
+                <AutoCompleteBox Classes="product" Text="{Binding Product}" AsyncPopulator="{Binding ProductPopulator}" FilterMode="None"
+                                 MinimumPrefixLength="1" MaxDropDownHeight="260" PlaceholderText="продукт" HorizontalAlignment="Stretch" />
+                <TextBox Grid.Column="1" Classes="figure qty" Text="{Binding Quantity}" TextAlignment="Right" />
+                <ComboBox Grid.Column="2" Classes="figure unit" ItemsSource="{x:Static d:ReceiptLineEditRow.UnitChoices}" SelectedItem="{Binding Unit}" HorizontalAlignment="Stretch" />
+                <TextBox Grid.Column="3" Classes="figure price" Text="{Binding UnitPrice}" PlaceholderText="цена" TextAlignment="Right" />
+                <TextBox Grid.Column="4" Classes="figure sum" Text="{Binding LineTotal}" PlaceholderText="{Binding TotalHint}" TextAlignment="Right" />
+                <Button Grid.Column="5" Classes="ghost figure" Command="{Binding RemoveCommand}" Padding="4" ToolTip.Tip="Махни реда">
+                  <mi:MaterialIcon Kind="Close" Width="16" Height="16" />
+                </Button>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Classes="ghost" Command="{Binding AddLineCommand}" HorizontalAlignment="Left">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+            <TextBlock Text="Продукт" />
+          </StackPanel>
+        </Button>
+
+        <TextBlock Text="Платено с" Classes="h2" Margin="0,12,0,0" />
+        <TextBlock Text="{Binding PaymentsNote}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+        <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="6" IsVisible="{Binding HasPayments}">
+          <ScrollViewer MaxHeight="200">
+            <ItemsControl ItemsSource="{Binding Payments}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="d:ReceiptPaymentRow">
+                  <CheckBox IsChecked="{Binding IsChosen}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="4,0">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel>
+                        <TextBlock Text="{Binding When}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding Amount}" Classes="expense" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    </Grid>
+                  </CheckBox>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

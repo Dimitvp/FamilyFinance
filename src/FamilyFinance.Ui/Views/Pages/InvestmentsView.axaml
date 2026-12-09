@@ -1,0 +1,198 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             x:Class="FamilyFinance.Ui.Views.Pages.InvestmentsView"
+             x:DataType="p:InvestmentsPageViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.gain">
+      <Setter Property="Foreground" Value="{DynamicResource IncomeBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.gain.loss">
+      <Setter Property="Foreground" Value="{DynamicResource ExpenseBrush}" />
+    </Style>
+    <!-- Position columns: the minimum widths keep the header and every row aligned. On a phone
+         the count and unit price step aside (each row's trades still show them) -->
+    <Style Selector=":is(Control).colQty"><Setter Property="MinWidth" Value="120" /></Style>
+    <Style Selector=":is(Control).colPrice"><Setter Property="MinWidth" Value="150" /></Style>
+    <Style Selector=":is(Control).colValue"><Setter Property="MinWidth" Value="150" /></Style>
+    <Style Selector=":is(Control).colGain"><Setter Property="MinWidth" Value="170" /></Style>
+    <Style Selector="Grid.compact :is(Control).colQty"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Grid.compact :is(Control).colPrice"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Grid.compact :is(Control).colValue"><Setter Property="MinWidth" Value="96" /><Setter Property="MaxWidth" Value="112" /></Style>
+    <!-- On a phone a position is its name on the left and one column on the right: the value with the gain under it
+         (the average price and what was paid are in the position's trades, one tap away); the column titles step aside -->
+    <Style Selector="Grid.compact :is(Control).colGain"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Grid.compact TextBlock.colhead"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Grid.compact :is(Control).colValue"><Setter Property="MinWidth" Value="0" /><Setter Property="Margin" Value="8,0,0,0" /></Style>
+  </UserControl.Styles>
+
+  <!-- The whole page scrolls, chart included, so on a phone the holdings are not squeezed under it. -->
+  <ScrollViewer Padding="0,0,8,0">
+  <StackPanel>
+    <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,0,16">
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
+        <TextBlock Text="{Binding Status}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding ImportNote}" FontSize="12" Foreground="{DynamicResource IncomeBrush}"
+                   IsVisible="{Binding ImportNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
+      <Button Grid.Column="3" Classes="ghost" Command="{Binding ImportBrokerCommand}" Margin="8,0,0,0"
+              ToolTip.Tip="CSV от брокера. IBKR: Performance &amp; Reports → Statements → Activity. Trading 212: История → Експорт (CSV).">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <mi:MaterialIcon Kind="FileImportOutline" Width="18" Height="18" />
+          <TextBlock Classes="wideonly" Text="Внос от брокер" />
+        </StackPanel>
+      </Button>
+      <Button Grid.Column="1" Classes="ghost" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsRefreshing}" Margin="0,0,8,0" ToolTip.Tip="Обнови цените">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <mi:MaterialIcon Kind="Refresh" Width="18" Height="18" />
+          <TextBlock Classes="wideonly" Text="Цени" />
+        </StackPanel>
+      </Button>
+      <Button Grid.Column="2" Classes="primary" Command="{Binding AddTradeCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+          <TextBlock Text="Покупка / продажба" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <StackPanel Spacing="8" Margin="0,0,0,12">
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <ItemsControl ItemsSource="{Binding Totals}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="p:TotalsCard">
+            <Border Classes="card" Padding="16" Margin="0,0,12,0" MinWidth="320">
+              <StackPanel Spacing="2">
+                <TextBlock Text="{Binding Currency, StringFormat='Портфейл · {0}'}" Classes="muted" />
+                <TextBlock Text="{Binding Value}" Classes="big" />
+                <TextBlock Text="{Binding Gain}" Classes="gain" Classes.loss="{Binding IsLoss}" />
+                <TextBlock Text="{Binding Cost}" Classes="muted" FontSize="12" />
+                <TextBlock Text="{Binding Realized}" Classes="muted" FontSize="12"
+                           IsVisible="{Binding Realized, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Border Classes="card" Padding="16" IsVisible="{Binding HasData}">
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Стойност във времето" Classes="h2" VerticalAlignment="Center" />
+            <Border Grid.Column="1" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="3">
+              <StackPanel Orientation="Horizontal">
+                <RadioButton Classes="segment" GroupName="historyRange" Content="3 мес." IsChecked="{Binding IsThreeMonths}" />
+                <RadioButton Classes="segment" GroupName="historyRange" Content="6 мес." IsChecked="{Binding IsSixMonths}" />
+                <RadioButton Classes="segment" GroupName="historyRange" Content="1 год." IsChecked="{Binding IsYear}" />
+              </StackPanel>
+            </Border>
+          </Grid>
+          <c:ValueChart Points="{Binding History}" Height="200" IsVisible="{Binding HasHistory}"
+                        ValueBrush="{DynamicResource IncomeBrush}" InvestedBrush="{DynamicResource MutedBrush}" LabelBrush="{DynamicResource MutedBrush}" />
+          <TextBlock Text="{Binding HistoryNote}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+      <Border Classes="card" Padding="16" IsVisible="{Binding !HasData}">
+        <TextBlock TextWrapping="Wrap" Classes="muted"
+                   Text="Още няма позиции. Добави покупка: сметка (напр. Interactive Brokers), символ с борсата (SXR8.DE, SMH.MI, DEFS.PA), брой дялове и цена. Цените се теглят като в уиджета — от Yahoo, без ключ." />
+      </Border>
+    </StackPanel>
+
+      <ItemsControl ItemsSource="{Binding Accounts}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="p:PortfolioAccount">
+            <Border Classes="card" Padding="8" Margin="0,0,0,12">
+              <StackPanel>
+                <!-- Account name with the column titles, aligned with the rows below -->
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" Margin="12,4,12,6">
+                  <TextBlock Text="{Binding Name}" Classes="h2" VerticalAlignment="Bottom" />
+                  <TextBlock Grid.Column="1" Text="Брой" Classes="colhead colQty" />
+                  <TextBlock Grid.Column="2" Text="Цена за брой · днес" Classes="colhead colPrice" ToolTip.Tip="Последната цена на един дял (кюлче) и промяната ѝ днес" />
+                  <TextBlock Grid.Column="3" Text="Стойност · ср. цена" Classes="colhead colValue" ToolTip.Tip="Брой × цена сега; отдолу — средната цена, на която си купувал" />
+                  <TextBlock Grid.Column="4" Text="Печалба · вложено" Classes="colhead colGain" ToolTip.Tip="Стойност − вложено (с таксите); отдолу — колко си платил общо" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Positions}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="p:PositionRow">
+                      <StackPanel Opacity="{Binding IsClosed, Converter={x:Static BoolConverters.Not}}">
+                        <Button Classes="row" Command="{Binding ToggleCommand}">
+                          <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
+                            <StackPanel VerticalAlignment="Center">
+                              <TextBlock Text="{Binding Symbol}" FontWeight="SemiBold" />
+                              <TextBlock Text="{Binding Name}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Classes="colQty" VerticalAlignment="Center" HorizontalAlignment="Right">
+                              <TextBlock Text="{Binding Quantity}" TextAlignment="Right" />
+                              <TextBlock Text="бр." Classes="muted" FontSize="11" TextAlignment="Right" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Classes="colPrice" VerticalAlignment="Center" HorizontalAlignment="Right" ToolTip.Tip="{Binding PriceTip}">
+                              <TextBlock Text="{Binding Price}" TextAlignment="Right" Classes.muted="{Binding IsStalePrice}" />
+                              <TextBlock Text="{Binding DayChange}" Classes="gain" Classes.loss="{Binding IsDayDown}" FontSize="11" FontWeight="Normal" TextAlignment="Right" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="3" Classes="colValue" VerticalAlignment="Center" HorizontalAlignment="Right">
+                              <TextBlock Text="{Binding Value}" FontWeight="SemiBold" TextAlignment="Right" />
+                              <TextBlock Text="{Binding AveragePrice}" Classes="muted wideonly" FontSize="11" TextAlignment="Right" />
+                              <TextBlock Text="{Binding Gain}" Classes="gain phoneonly" Classes.loss="{Binding IsLoss}" FontSize="12" TextAlignment="Right" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4" Classes="colGain" VerticalAlignment="Center" HorizontalAlignment="Right">
+                              <TextBlock Text="{Binding Gain}" Classes="gain" Classes.loss="{Binding IsLoss}" TextAlignment="Right" />
+                              <TextBlock Text="{Binding Cost}" Classes="muted" FontSize="11" TextAlignment="Right" />
+                            </StackPanel>
+                          </Grid>
+                        </Button>
+                        <Border IsVisible="{Binding IsExpanded}" Margin="24,0,8,8" Padding="12,8" CornerRadius="8" Background="{DynamicResource Surface2Brush}">
+                          <StackPanel Spacing="4">
+                            <ItemsControl ItemsSource="{Binding Trades}">
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="p:TradeRow">
+                                  <Grid ColumnDefinitions="100,100,*,Auto">
+                                    <TextBlock Text="{Binding Date}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Kind}" VerticalAlignment="Center" Classes.muted="{Binding !IsSale}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Details}" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2">
+                                      <Button Classes="ghost" Padding="4" Command="{Binding EditCommand}" ToolTip.Tip="Промени сделката (дата, брой, цена, такса)">
+                                        <mi:MaterialIcon Kind="PencilOutline" Width="16" Height="16" />
+                                      </Button>
+                                      <Button Classes="ghost" Padding="4" Command="{Binding DeleteCommand}" ToolTip.Tip="Изтрий сделката">
+                                        <mi:MaterialIcon Kind="DeleteOutline" Width="16" Height="16" />
+                                      </Button>
+                                    </StackPanel>
+                                  </Grid>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                              <Button Classes="ghost" Command="{Binding AddTradeCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                  <mi:MaterialIcon Kind="Plus" Width="16" Height="16" />
+                                  <TextBlock Text="Още покупка / продажба" />
+                                </StackPanel>
+                              </Button>
+                              <Button Classes="ghost" Command="{Binding PriceSourceCommand}" ToolTip.Tip="Откъде се чете цената и историята ѝ (Yahoo, Twelve Data, igold/Tavex или без жива цена)">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                  <mi:MaterialIcon Kind="LinkVariant" Width="16" Height="16" />
+                                  <TextBlock Text="Цена от…" />
+                                </StackPanel>
+                              </Button>
+                            </StackPanel>
+                          </StackPanel>
+                        </Border>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+  </StackPanel>
+  </ScrollViewer>
+</UserControl>

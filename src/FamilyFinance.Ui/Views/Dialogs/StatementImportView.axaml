@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             xmlns:q="using:FamilyFinance.Application.Queries"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.StatementImportView"
+             x:DataType="d:StatementImportViewModel">
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+      <TextBlock Text="{Binding Title}" Classes="h1" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+    </Grid>
+    <!-- One row on a wide window; on a phone the account, the product and the checkbox each get their own row -->
+    <c:AdaptiveColumns DockPanel.Dock="Top" MinColumnWidth="220" Spacing="12" Weights="2,2,1.4" Margin="0,4,0,8">
+      <Grid ColumnDefinitions="Auto,*">
+        <TextBlock Text="В сметка" Classes="muted" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <ComboBox Grid.Column="1" ItemsSource="{Binding Accounts}" SelectedItem="{Binding Account}" HorizontalAlignment="Stretch">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="q:AccountOption"><TextBlock Text="{Binding Name}" /></DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </Grid>
+      <Grid ColumnDefinitions="Auto,*">
+        <TextBlock Text="от" Classes="muted" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <ComboBox Grid.Column="1" ItemsSource="{Binding Products}" SelectedItem="{Binding Product}" HorizontalAlignment="Stretch" />
+      </Grid>
+      <CheckBox Content="Покажи и вече въведените" IsChecked="{Binding ShowAll}" />
+    </c:AdaptiveColumns>
+    <TextBlock DockPanel.Dock="Top" Text="{Binding Summary}" Classes="muted" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" />
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Text="Вече въведените (по сума и дата до 7 дни разлика) не се внасят повторно; повторен внос на същия файл не дублира." Classes="muted" FontSize="12" TextWrapping="Wrap" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Button Content="Отказ" Command="{Binding CancelCommand}" />
+        <Button Classes="primary" Content="Внеси отметнатите" Command="{Binding ImportCommand}" IsDefault="True" />
+      </StackPanel>
+    </StackPanel>
+    <ScrollViewer>
+      <ItemsControl ItemsSource="{Binding Rows}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="d:StatementImportRow">
+            <Panel>
+            <Grid Classes="wideonly" ColumnDefinitions="32,90,*,100,260" Margin="0,2">
+              <CheckBox IsChecked="{Binding Include}" IsEnabled="{Binding IsNew}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding Date}" Classes="muted" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,8,0">
+                <TextBlock Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Note}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <TextBlock Grid.Column="3" Text="{Binding Amount}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"
+                         Classes.expense="{Binding !IsIncome}" Classes.income="{Binding IsIncome}" />
+              <ComboBox Grid.Column="4" ItemsSource="{Binding Choices}" SelectedItem="{Binding Choice}" HorizontalAlignment="Stretch"
+                        IsEnabled="{Binding IsNew}" PlaceholderText="категория или сметка" />
+            </Grid>
+            <!-- Phone: the movement on top, where it goes under it -->
+            <Grid Classes="phoneonly" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" RowSpacing="4" Margin="0,4,0,8">
+              <CheckBox IsChecked="{Binding Include}" IsEnabled="{Binding IsNew}" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                <TextBlock Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis"><Run Text="{Binding Date}" /><Run Text=" · " /><Run Text="{Binding Note}" /></TextBlock>
+              </StackPanel>
+              <TextBlock Grid.Column="2" Text="{Binding Amount}" FontWeight="SemiBold" VerticalAlignment="Center"
+                         Classes.expense="{Binding !IsIncome}" Classes.income="{Binding IsIncome}" />
+              <ComboBox Grid.Row="1" Grid.ColumnSpan="3" ItemsSource="{Binding Choices}" SelectedItem="{Binding Choice}" HorizontalAlignment="Stretch"
+                        IsEnabled="{Binding IsNew}" PlaceholderText="категория или сметка" />
+            </Grid>
+            </Panel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

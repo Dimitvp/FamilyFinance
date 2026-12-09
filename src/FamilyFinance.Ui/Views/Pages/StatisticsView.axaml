@@ -1,0 +1,162 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             x:Class="FamilyFinance.Ui.Views.Pages.StatisticsView"
+             x:DataType="p:StatisticsPageViewModel">
+  <UserControl.Styles>
+    <!-- Pie beside its legend on a wide window, above it on a phone -->
+    <Style Selector="Border#PieCard">
+      <Setter Property="DockPanel.Dock" Value="Left" />
+      <Setter Property="Width" Value="380" />
+    </Style>
+    <Style Selector="Border#LegendCard"><Setter Property="Margin" Value="16,0,0,0" /></Style>
+    <Style Selector="Grid.compact Border#PieCard">
+      <Setter Property="DockPanel.Dock" Value="Top" />
+      <Setter Property="Width" Value="NaN" />
+    </Style>
+    <Style Selector="Grid.compact Border#LegendCard"><Setter Property="Margin" Value="0,12,0,0" /></Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,*">
+    <Grid Classes="pagehead" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,0,0,16">
+      <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" VerticalAlignment="Center" />
+      <Border Classes="tool1" Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="4">
+        <StackPanel Orientation="Horizontal">
+          <RadioButton Classes="segment" GroupName="statKind" Content="Разходи" IsChecked="{Binding ShowExpenses}" />
+          <RadioButton Classes="segment" GroupName="statKind" Content="Приходи" IsChecked="{Binding !ShowExpenses}" />
+        </StackPanel>
+      </Border>
+      <Border Classes="tool2" Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="4">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Button Classes="ghost" Command="{Binding PreviousMonthCommand}"><mi:MaterialIcon Kind="ChevronLeft" Width="20" Height="20" /></Button>
+          <TextBlock Text="{Binding State.MonthTitle}" FontWeight="SemiBold" MinWidth="140" TextAlignment="Center" VerticalAlignment="Center" />
+          <Button Classes="ghost" Command="{Binding NextMonthCommand}"><mi:MaterialIcon Kind="ChevronRight" Width="20" Height="20" /></Button>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <ScrollViewer Grid.Row="1" Padding="0,0,8,0">
+      <StackPanel Spacing="16">
+        <DockPanel ZIndex="1">
+          <!-- Pie (above the list, so its popup is never under it) -->
+          <Border x:Name="PieCard" Classes="card" ZIndex="1">
+            <Grid RowDefinitions="Auto,*" Height="340">
+              <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                <TextBlock Text="{Binding TotalLabel}" Classes="muted" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+                <TextBlock Text="{Binding Total}" FontSize="24" FontWeight="Bold" />
+              </StackPanel>
+              <Panel Grid.Row="1" Margin="0,8,0,0">
+                <c:PieChart3D Name="pie" Slices="{Binding Slices}" HoveredSlice="{Binding PieHovered}" Depth="26" Tilt="0.62" TipWidth="190" />
+                <!-- Popup next to the slice under the mouse -->
+                <Canvas IsHitTestVisible="False">
+                  <Border Classes="pietip" Classes.on="{Binding HasHovered}" Width="190"
+                          Canvas.Left="{Binding #pie.TipPosition.X}" Canvas.Top="{Binding #pie.TipPosition.Y}">
+                    <StackPanel Spacing="2">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Width="12" Height="12" CornerRadius="3" Background="{Binding Hovered.Color, Converter={StaticResource Hex}, FallbackValue=Transparent}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Hovered.Name, FallbackValue=''}" FontWeight="SemiBold" />
+                      </StackPanel>
+                      <TextBlock Text="{Binding Hovered.Amount, FallbackValue=''}" FontSize="18" FontWeight="Bold" />
+                      <TextBlock Classes="muted" FontSize="12">
+                        <Run Text="{Binding Hovered.Share, FallbackValue=''}" />
+                        <Run Text=" · " />
+                        <Run Text="{Binding Hovered.Count, FallbackValue=''}" />
+                      </TextBlock>
+                    </StackPanel>
+                  </Border>
+                </Canvas>
+              </Panel>
+            </Grid>
+          </Border>
+
+          <!-- Legend -->
+          <Border x:Name="LegendCard" Classes="card" Padding="8">
+            <ListBox Name="legend" Classes="legend" ItemsSource="{Binding Slices}" SelectedItem="{Binding Selected}" Background="Transparent" MaxHeight="520">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="p:CategorySlice">
+                  <StackPanel>
+                  <Grid ColumnDefinitions="Auto,Auto,*,Auto" Classes="legendrow" Classes.hot="{Binding IsHovered}" Background="Transparent">
+                    <Border Width="52" Padding="0,3" CornerRadius="7" Background="{Binding Color, Converter={StaticResource Hex}}" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Share}" Foreground="#101318" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" />
+                    </Border>
+                    <Border Grid.Column="1" Width="34" Height="34" CornerRadius="17" Margin="12,0,10,0"
+                            Background="{Binding Color, Converter={StaticResource Hex}, ConverterParameter=0.18}">
+                      <mi:MaterialIcon Kind="{Binding Icon}" Width="18" Height="18" Foreground="{Binding Color, Converter={StaticResource Hex}}" />
+                    </Border>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Count}" Classes="muted" />
+                      <TextBlock Text="{Binding SubcategoryHint}" Classes="muted" FontSize="11" IsVisible="{Binding HasSubcategories}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="3" Text="{Binding Amount}" Classes="amount" VerticalAlignment="Center" />
+                    <Border Grid.ColumnSpan="4" Classes="legendmark" Background="{Binding Color, Converter={StaticResource Hex}}" />
+                  </Grid>
+                  <!-- Subcategories: the selected category's split -->
+                  <ItemsControl ItemsSource="{Binding Subcategories}" Margin="64,6,0,4">
+                    <ItemsControl.IsVisible>
+                      <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="IsHighlighted" />
+                        <Binding Path="HasSubcategories" />
+                      </MultiBinding>
+                    </ItemsControl.IsVisible>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="p:SubcategoryRow">
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,3">
+                          <StackPanel>
+                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                            <TextBlock Classes="muted" FontSize="11">
+                              <Run Text="{Binding Share}" />
+                              <Run Text=" · " />
+                              <Run Text="{Binding Count}" />
+                            </TextBlock>
+                          </StackPanel>
+                          <TextBlock Grid.Column="1" Text="{Binding Amount}" Classes="amount" VerticalAlignment="Center" Margin="8,0,0,0" />
+                          <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Minimum="0" Maximum="100" Value="{Binding SharePercent}"
+                                       Height="4" MinHeight="4" Margin="0,4,0,0"
+                                       Foreground="{Binding $parent[ListBoxItem].((p:CategorySlice)DataContext).Color, Converter={StaticResource Hex}}" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Border>
+        </DockPanel>
+
+        <!-- Trend -->
+        <Border Classes="card">
+          <Grid RowDefinitions="Auto,Auto">
+            <Grid ColumnDefinitions="*,Auto,Auto">
+              <StackPanel>
+                <TextBlock Text="Последните 6 месеца" Classes="h2" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="14" Margin="0,6,0,0">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Border Width="12" Height="12" CornerRadius="3" Background="{DynamicResource IncomeBrush}" />
+                    <TextBlock Text="Приходи" Classes="muted" />
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Border Width="12" Height="12" CornerRadius="3" Background="{DynamicResource ExpenseBrush}" />
+                    <TextBlock Text="Разходи" Classes="muted" />
+                  </StackPanel>
+                </StackPanel>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Margin="0,0,28,0">
+                <TextBlock Text="Среден разход / месец" Classes="muted" />
+                <TextBlock Text="{Binding AverageExpense}" Classes="h2" HorizontalAlignment="Right" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="Спестяваш" Classes="muted" />
+                <TextBlock Text="{Binding SavingsRate}" Classes="h2" HorizontalAlignment="Right" />
+              </StackPanel>
+            </Grid>
+            <c:TrendChart Grid.Row="1" Height="220" Margin="0,16,0,0" Points="{Binding Trend}"
+                          IncomeBrush="{DynamicResource IncomeBrush}" ExpenseBrush="{DynamicResource ExpenseBrush}" LabelBrush="{DynamicResource MutedBrush}" />
+          </Grid>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

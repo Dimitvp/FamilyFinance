@@ -1,0 +1,251 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             xmlns:sh="using:FamilyFinance.Application.Shopping"
+             x:Class="FamilyFinance.Ui.Views.Pages.ShoppingView"
+             x:DataType="p:ShoppingPageViewModel">
+  <UserControl.Styles>
+    <!-- Wide: the cards fill the window and their lists scroll inside them.
+         Phone: one scroll for the whole page, so no list is squeezed into a strip -->
+    <Style Selector="ScrollViewer#Body"><Setter Property="VerticalScrollBarVisibility" Value="Disabled" /></Style>
+    <Style Selector="Grid.compact ScrollViewer#Body"><Setter Property="VerticalScrollBarVisibility" Value="Auto" /></Style>
+    <Style Selector="Grid.compact ScrollViewer.inner"><Setter Property="VerticalScrollBarVisibility" Value="Disabled" /></Style>
+    <Style Selector="Grid.compact ListBox#ProductPicker"><Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" /></Style>
+    <!-- Phone: picking a product shows only what belongs to it; „Всички продукти“ returns to the list -->
+    <Style Selector="Grid.compact c|AdaptiveColumns#Panels.selected Border#TodayCard"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Grid.compact c|AdaptiveColumns#Panels.selected Border#ProductSearch"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Grid.compact c|AdaptiveColumns#Panels.selected ListBox#ProductPicker"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Button#BackToList"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Grid.compact c|AdaptiveColumns#Panels.selected Button#BackToList"><Setter Property="IsVisible" Value="True" /></Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,Auto,*">
+    <Grid Classes="pagehead" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,16">
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
+        <TextBlock Text="{Binding Status}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+      </StackPanel>
+      <StackPanel Classes="tool1" Orientation="Horizontal" VerticalAlignment="Center">
+        <Button Classes="ghost" Command="{Binding ImportArchiveCommand}" IsEnabled="{Binding !IsBusy}" Margin="0,0,8,0"
+                ToolTip.Tip="Архив, свален ръчно от kolkostruva.bg/opendata">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="FolderZipOutline" Width="18" Height="18" />
+            <TextBlock Classes="wideonly" Text="Зареди архив" />
+          </StackPanel>
+        </Button>
+        <Button Classes="primary" Command="{Binding CheckTodayCommand}" IsEnabled="{Binding !IsBusy}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="CartArrowDown" Width="18" Height="18" />
+            <TextBlock Text="Къде е най-евтино днес" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ghost" Command="{Binding ToggleFilterCommand}" Margin="8,0,0,0" ToolTip.Tip="{Binding FilterSummary}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="StorefrontOutline" Width="18" Height="18" />
+            <TextBlock Classes="wideonly" Text="Магазини" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <!-- Which chains and stores to compare -->
+    <Border Grid.Row="1" Classes="card" Margin="0,0,0,16" IsVisible="{Binding ShowsFilter}">
+      <StackPanel Spacing="8">
+        <TextBlock Text="Кои вериги сравнявам" Classes="h2" />
+        <TextBlock Text="Махни веригите, в които не пазаруваш. По подразбиране без Метро (иска клиентска карта), Лагардер (павилиони Inmedio в молове и хипермаркети, Relay по летищата) и Travel FREE (безмитни магазини). В скобите е броят обекти в София."
+                   Classes="muted" FontSize="12" TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{Binding Chains}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="p:ChainToggle">
+              <ToggleButton Classes="chip" Content="{Binding Label}" IsChecked="{Binding IsIncluded}" Margin="0,0,6,6" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Text="Само обекти, в чийто адрес има (през запетая; празно = всички в София)" Classes="muted" FontSize="12" />
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBox Text="{Binding StoreWords}" PlaceholderText="напр. Младост, Студентски град, Дървеница" />
+          <Button Grid.Column="1" Classes="primary" Content="Приложи" Command="{Binding ApplyFilterCommand}" Margin="8,0,0,0" />
+        </Grid>
+        <TextBlock Text="Адресите са както ги пише всяка верига, затова дай и вариантите (кв., ж.к., улица)." Classes="muted" FontSize="11" />
+      </StackPanel>
+    </Border>
+
+    <ScrollViewer x:Name="Body" Grid.Row="2">
+    <c:AdaptiveColumns x:Name="Panels" Weights="3,2" MinColumnWidth="300" Spacing="16" FillHeight="True" Classes.selected="{Binding HasSelection}">
+      <!-- Today's best places for linked products -->
+      <Border x:Name="TodayCard" Classes="card" Padding="12">
+        <Grid>
+          <StackPanel IsVisible="{Binding !HasResults}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="420">
+            <mi:MaterialIcon Kind="CartOutline" Width="56" Height="56" Foreground="{DynamicResource MutedBrush}" />
+            <TextBlock Text="Още няма свързани продукти" HorizontalAlignment="Center" Classes="h2" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                       Text="Избери от „Мой продукт“ нещо, което купуваш често, и свържи го с артикулите във веригите. Веднъж свързан, продуктът се проверява всеки път, когато натиснеш бутона." />
+          </StackPanel>
+          <DockPanel IsVisible="{Binding HasResults}">
+            <!-- A shopping list priced chain by chain -->
+            <Border DockPanel.Dock="Top" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,10" Margin="0,0,0,12" IsVisible="{Binding HasShoppingLists}">
+              <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="Списъкът по вериги" Classes="h2" VerticalAlignment="Center" />
+                  <ComboBox Grid.Column="1" ItemsSource="{Binding ShoppingLists}" SelectedItem="{Binding ShoppingList}" MinWidth="160">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="sh:ShoppingListView">
+                        <TextBlock Text="{Binding Name}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Basket}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="p:ChainBasketRow">
+                      <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                        <StackPanel>
+                          <TextBlock Text="{Binding Chain}" FontWeight="SemiBold" />
+                          <TextBlock Text="{Binding Coverage}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding Total}" VerticalAlignment="Center" Margin="8,0,0,0" FontWeight="SemiBold" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding BasketNote}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+            <TextBlock DockPanel.Dock="Top" Text="Най-ниската цена днес за това, което купуваш" Classes="h2" Margin="4,0,0,8" TextWrapping="Wrap" />
+            <ScrollViewer Classes="inner">
+              <ItemsControl ItemsSource="{Binding Results}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="p:CheapestRow">
+                    <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,8" Margin="0,0,0,6">
+                      <Grid ColumnDefinitions="*,Auto,64" RowDefinitions="Auto,Auto,Auto,Auto">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="1" Text="{Binding BestPrice}" FontWeight="SemiBold" Margin="10,0" />
+                        <TextBlock Grid.Column="2" Text="{Binding Saving}" TextAlignment="Right" FontWeight="SemiBold"
+                                   Classes.income="{Binding IsCheaper}" Classes.expense="{Binding IsDearer}" />
+                        <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="6" Margin="0,2,0,0">
+                          <Border Background="{DynamicResource AccentBrush}" CornerRadius="4" Padding="5,0" IsVisible="{Binding IsPromo}" VerticalAlignment="Center">
+                            <TextBlock Text="ПРОМО" FontSize="10" FontWeight="Bold" Foreground="White" />
+                          </Border>
+                          <TextBlock Text="{Binding Where}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis">
+                          <Run Text="{Binding Article}" />
+                          <Run Text="  " />
+                          <Run Text="{Binding PromoNote}" />
+                          <Run Text="  " />
+                          <Run Text="{Binding Paid}" />
+                        </TextBlock>
+                        <TextBlock Grid.Row="3" Grid.ColumnSpan="3" Text="{Binding Others}" IsVisible="{Binding HasOthers}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+        </Grid>
+      </Border>
+
+      <!-- Link our products to the chains' articles -->
+      <Border Classes="card" Padding="8">
+        <Grid RowDefinitions="Auto,2*,Auto,3*">
+          <Button x:Name="BackToList" Classes="ghost" Command="{Binding BackToListCommand}" Margin="0,0,0,4">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <mi:MaterialIcon Kind="ArrowLeft" Width="18" Height="18" />
+              <TextBlock Text="Всички продукти" />
+            </StackPanel>
+          </Button>
+          <Border x:Name="ProductSearch" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="10,0" Margin="6,6,6,8">
+            <Grid ColumnDefinitions="Auto,*">
+              <mi:MaterialIcon Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource MutedBrush}" />
+              <TextBox Grid.Column="1" Text="{Binding SearchText}" Classes="search" BorderThickness="0" Background="Transparent" PlaceholderText="Мой продукт: кашкавал, вода, хляб…" />
+            </Grid>
+          </Border>
+          <ListBox x:Name="ProductPicker" Grid.Row="1" ItemsSource="{Binding Products}" SelectedItem="{Binding Selected}" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="p:LinkProductRow">
+                <Grid ColumnDefinitions="*,Auto" Margin="2,3">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap">
+                      <Run Text="{Binding Detail}" />
+                      <Run Text="{Binding LinkedText}" Foreground="{DynamicResource IncomeBrush}" />
+                    </TextBlock>
+                  </StackPanel>
+                  <mi:MaterialIcon Grid.Column="1" Kind="ChevronRight" Width="18" Height="18" Margin="6,0,0,0"
+                                   Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <Grid Grid.Row="2" ColumnDefinitions="*,Auto" IsVisible="{Binding HasSelection}" Margin="6,10,6,6">
+            <StackPanel VerticalAlignment="Center" Spacing="2">
+              <TextBlock Text="{Binding Selected.Name, FallbackValue=''}" Classes="h2" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding SelectionNote}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="ghost" Command="{Binding EditProductCommand}" Margin="8,0,0,0"
+                    ToolTip.Tip="Име с марката, разфасовка, категория">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <mi:MaterialIcon Kind="PencilOutline" Width="16" Height="16" />
+                <TextBlock Text="Редактирай" />
+              </StackPanel>
+            </Button>
+          </Grid>
+          <ScrollViewer Grid.Row="3" Classes="inner" IsVisible="{Binding HasSelection}">
+            <StackPanel Spacing="4" Margin="4,0">
+              <ItemsControl ItemsSource="{Binding Linked}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="p:LinkedItemRow">
+                    <Border BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="10" Padding="10,6" Margin="0,0,0,4">
+                      <Grid ColumnDefinitions="Auto,*,Auto">
+                        <mi:MaterialIcon Kind="LinkVariant" Width="16" Height="16" Foreground="{DynamicResource AccentBrush}" Margin="0,0,8,0" />
+                        <StackPanel Grid.Column="1">
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="11" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Classes="ghost" Padding="4" ToolTip.Tip="Махни връзката"
+                                Command="{Binding $parent[UserControl].((p:ShoppingPageViewModel)DataContext).UnlinkCommand}" CommandParameter="{Binding}">
+                          <mi:MaterialIcon Kind="LinkVariantOff" Width="16" Height="16" />
+                        </Button>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <ItemsControl ItemsSource="{Binding Candidates}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="p:CandidateRow">
+                    <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="10,6" Margin="0,0,0,4">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel>
+                          <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                          <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap">
+                            <Run Text="{Binding Detail}" />
+                            <Run Text=" · " />
+                            <Run Text="{Binding Match}" />
+                          </TextBlock>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="ghost" Padding="6,4" Margin="6,0,0,0" VerticalAlignment="Center" ToolTip.Tip="Това е същият продукт"
+                                Command="{Binding $parent[UserControl].((p:ShoppingPageViewModel)DataContext).LinkCommand}" CommandParameter="{Binding}">
+                          <StackPanel Orientation="Horizontal" Spacing="4">
+                            <mi:MaterialIcon Kind="Plus" Width="16" Height="16" />
+                            <TextBlock Text="Свържи" />
+                          </StackPanel>
+                        </Button>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </c:AdaptiveColumns>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

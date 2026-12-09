@@ -1,0 +1,8 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <!-- Test naming (Method_Scenario_Result) and async xUnit lifecycles (IAsyncLifetime disposes resources) trip these library-oriented rules. -->
+    <NoWarn>$(NoWarn);CA1707;CA2007;CA1515;CA1861;CA1001</NoWarn>
+  </PropertyGroup>
+</Project>

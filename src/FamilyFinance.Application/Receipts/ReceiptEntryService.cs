@@ -1,0 +1,189 @@
+using FamilyFinance.Application.Abstractions;
+using FamilyFinance.Application.Currencies;
+using FamilyFinance.Domain.Common;
+using FamilyFinance.Domain.Household;
+using FamilyFinance.Domain.Merchants;
+using FamilyFinance.Domain.Receipts;
+
+namespace FamilyFinance.Application.Receipts;
+
+/// <summary>One line as typed: the product, how much (pieces, kg or l) and the price for one.</summary>
+/// <param name="LineTotal">What the line cost when it differs from quantity × price (a discount); otherwise null.</param>
+public sealed record ReceiptLineInput(string Product, decimal Quantity, QuantityUnit Unit, decimal UnitPrice, decimal? LineTotal = null)
+{
+    public decimal Total => LineTotal ?? decimal.Round(Quantity * UnitPrice, 2, MidpointRounding.AwayFromZero);
+}
+
+/// <summary>A receipt typed in by hand.</summary>
+/// <param name="Total">The printed total when it differs from the sum of the lines; otherwise null.</param>
+/// <param name="OwnerMemberId">Whose purchase it is when no payment is chosen (null = the whole household).</param>
+/// <param name="PaymentIds">The expenses that paid it; the receipt takes their owner.</param>
+/// <param name="NewPhotos">Local files to keep with the receipt (the photo it was read from).</param>
+public sealed record ReceiptInput(
+    string Store,
+    DateTimeOffset IssuedAt,
+    decimal? Total,
+    Guid? OwnerMemberId,
+    IReadOnlyList<ReceiptLineInput> Lines,
+    IReadOnlyList<Guid> PaymentIds,
+    IReadOnlyList<string>? NewPhotos = null)
+{
+    public decimal LinesTotal => Lines.Sum(l => l.Total);
+
+    public decimal EffectiveTotal => Total ?? LinesTotal;
+}
+
+/// <summary>
+/// Receipts entered or corrected by hand. Each line is counted as the named product (a new name makes a new
+/// product, its package size read from the name), so prices and personal inflation follow straight away.
+/// </summary>
+public sealed class ReceiptEntryService(
+    IReceiptRepository receipts,
+    IProductRepository products,
+    IMerchantRepository merchants,
+    ITransactionRepository transactions,
+    BaseCurrency baseCurrency,
+    IAttachmentStore attachments,
+    IUnitOfWork unitOfWork)
+{
+    /// <summary>The receipt as the editor shows it: each line under its product's name.</summary>
+    public async Task<ReceiptInput> GetAsync(Guid receiptId, CancellationToken cancellationToken)
+    {
+        var receipt = await receipts.GetAsync(receiptId, cancellationToken).ConfigureAwait(false)
+            ?? throw new NotFoundException("Receipt", receiptId);
+        var catalog = await ProductCatalog.LoadAsync(products, cancellationToken).ConfigureAwait(false);
+        var paidBy = await transactions.PayingReceiptAsync(receiptId, cancellationToken).ConfigureAwait(false);
+        var lines = receipt.Lines
+            .OrderBy(l => l.Position)
+            .Select(l => new ReceiptLineInput(
+                l.ProductId is { } id && catalog.Find(id) is { } product ? product.Name : l.RawName,
+                l.Quantity,
+                l.Unit,
+                l.UnitPrice.Amount,
+                l.LineTotal.Amount == decimal.Round(l.Quantity * l.UnitPrice.Amount, 2, MidpointRounding.AwayFromZero) ? null : l.LineTotal.Amount))
+            .ToList();
+        var total = receipt.Total.Amount == lines.Sum(l => l.Total) ? (decimal?)null : receipt.Total.Amount;
+        return new ReceiptInput(receipt.StoreName, receipt.IssuedAt, total, receipt.Owner.MemberId, lines, [.. paidBy.Select(t => t.Id)]);
+    }
+
+    /// <summary>Saves a new receipt (<paramref name="receiptId"/> null) or rewrites an existing one. Returns its id.</summary>
+    public async Task<Guid> SaveAsync(Guid? receiptId, ReceiptInput input, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        Validate(input);
+
+        var currency = baseCurrency.Value;
+        var total = new Money(input.EffectiveTotal, currency);
+        var store = input.Store.Trim();
+        var payments = await PaymentsAsync(input.PaymentIds, cancellationToken).ConfigureAwait(false);
+        var owner = payments.FirstOrDefault()?.Owner
+            ?? (input.OwnerMemberId is { } member ? Ownership.Of(member) : Ownership.Shared);
+
+        Receipt receipt;
+        if (receiptId is { } id)
+        {
+            receipt = await receipts.GetAsync(id, cancellationToken).ConfigureAwait(false) ?? throw new NotFoundException("Receipt", id);
+            receipt.CorrectStore(store, receipt.StoreEik, receipt.StoreAddress);
+            receipt.CorrectDate(input.IssuedAt);
+            receipt.CorrectTotal(total);
+            receipt.ChangeOwner(owner);
+            receipt.ClearLines();
+        }
+        else
+        {
+            receipt = new Receipt(Guid.NewGuid(), store, input.IssuedAt, total, owner);
+            receipts.Add(receipt);
+        }
+
+        receipt.AssignMerchant((await MerchantFor(store, cancellationToken).ConfigureAwait(false)).Id);
+
+        var catalog = await ProductCatalog.LoadAsync(products, cancellationToken).ConfigureAwait(false);
+        foreach (var line in input.Lines)
+        {
+            var name = line.Product.Trim();
+            var added = receipt.AddLine(name, line.Quantity, line.Unit, new Money(line.UnitPrice, currency), new Money(line.Total, currency));
+            catalog.Assign(added, name);
+        }
+
+        foreach (var photo in input.NewPhotos ?? [])
+        {
+            receipt.AttachImage(await attachments.AddAsync(photo, cancellationToken).ConfigureAwait(false));
+        }
+
+        await LinkPaymentsAsync(receipt.Id, payments, cancellationToken).ConfigureAwait(false);
+        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return receipt.Id;
+    }
+
+    private static void Validate(ReceiptInput input)
+    {
+        if (string.IsNullOrWhiteSpace(input.Store))
+        {
+            throw new DomainException("Напиши магазина.");
+        }
+
+        if (input.Lines.Any(l => string.IsNullOrWhiteSpace(l.Product)))
+        {
+            throw new DomainException("Всеки ред трябва да има продукт.");
+        }
+
+        if (input.Lines.Any(l => l.Quantity <= 0m))
+        {
+            throw new DomainException("Количеството трябва да е над нула.");
+        }
+
+        if (input.Lines.Any(l => l.UnitPrice < 0m))
+        {
+            throw new DomainException("Цената не може да е отрицателна.");
+        }
+
+        if (input.EffectiveTotal <= 0m)
+        {
+            throw new DomainException("Добави поне един продукт с цена или обща сума.");
+        }
+    }
+
+    private async Task<List<Domain.Transactions.Transaction>> PaymentsAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken)
+    {
+        var found = new List<Domain.Transactions.Transaction>();
+        foreach (var id in ids.Distinct())
+        {
+            found.Add(await transactions.GetAsync(id, cancellationToken).ConfigureAwait(false) ?? throw new NotFoundException("Transaction", id));
+        }
+
+        return found;
+    }
+
+    /// <summary>The chosen expenses now point to this receipt; ones that no longer pay it are let go.</summary>
+    private async Task LinkPaymentsAsync(Guid receiptId, List<Domain.Transactions.Transaction> payments, CancellationToken cancellationToken)
+    {
+        var chosen = payments.Select(p => p.Id).ToHashSet();
+        foreach (var former in await transactions.PayingReceiptAsync(receiptId, cancellationToken).ConfigureAwait(false))
+        {
+            if (!chosen.Contains(former.Id))
+            {
+                former.DetachReceipt();
+            }
+        }
+
+        foreach (var payment in payments)
+        {
+            payment.AttachReceipt(receiptId);
+        }
+    }
+
+    /// <summary>The merchant known by this name, or a new one, so prices are compared per store chain.</summary>
+    private async Task<Merchant> MerchantFor(string store, CancellationToken cancellationToken)
+    {
+        var known = (await merchants.ListAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault(m => m.IsKnownAs(store));
+        if (known is not null)
+        {
+            return known;
+        }
+
+        var merchant = new Merchant(Guid.NewGuid(), store);
+        merchant.AddAlias(store, MerchantAliasSource.Receipt);
+        merchants.Add(merchant);
+        return merchant;
+    }
+}

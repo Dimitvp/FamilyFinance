@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             x:Class="FamilyFinance.Ui.Views.Pages.CategoriesView"
+             x:DataType="p:CategoriesPageViewModel">
+  <Grid RowDefinitions="Auto,Auto,*">
+    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,16">
+      <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Classes="primary" Command="{Binding AddCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+          <TextBlock Text="Нова категория" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <Border Grid.Row="1" Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="4" HorizontalAlignment="Left" Margin="0,0,0,12">
+      <StackPanel Orientation="Horizontal">
+        <RadioButton Classes="segment" GroupName="categoryKind" Content="Разходи" IsChecked="{Binding ShowsExpenses}" />
+        <RadioButton Classes="segment" GroupName="categoryKind" Content="Приходи" IsChecked="{Binding ShowsIncome}" />
+      </StackPanel>
+    </Border>
+
+    <ScrollViewer Grid.Row="2" Padding="0,0,8,0">
+      <Border Classes="card" Padding="8" MaxWidth="900" HorizontalAlignment="Left">
+        <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="p:CategoryRow">
+              <Grid ColumnDefinitions="*,Auto">
+                <Button Classes="row" Command="{Binding EditCommand}" ToolTip.Tip="Редактирай">
+                  <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+                    <Border Width="28" IsVisible="{Binding IsSubcategory}" />
+                    <Border Grid.Column="1" Width="34" Height="34" CornerRadius="17"
+                            Background="{Binding Color, Converter={StaticResource Hex}, ConverterParameter=0.2}">
+                      <mi:MaterialIcon Kind="{Binding Icon}" Width="18" Height="18" Foreground="{Binding Color, Converter={StaticResource Hex}}" />
+                    </Border>
+                    <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis"
+                               FontWeight="SemiBold" Classes.muted="{Binding IsSubcategory}" />
+                    <TextBlock Grid.Column="3" Text="{Binding BudgetGroup}" Classes="muted wideonly" FontSize="11" VerticalAlignment="Center" Margin="0,0,16,0"
+                               ToolTip.Tip="Ред от бюджета на Стойне" />
+                    <TextBlock Grid.Column="4" Text="{Binding Usage}" Classes="muted" VerticalAlignment="Center" MinWidth="90" TextAlignment="Right" />
+                  </Grid>
+                </Button>
+                <Button Grid.Column="1" Classes="ghost" Command="{Binding AddSubcategoryCommand}" IsVisible="{Binding IsTopLevel}"
+                        ToolTip.Tip="Добави подкатегория" Margin="4,0,0,0" VerticalAlignment="Center">
+                  <mi:MaterialIcon Kind="PlusBoxMultipleOutline" Width="18" Height="18" />
+                </Button>
+                <Border Grid.Column="1" Width="34" IsVisible="{Binding IsSubcategory}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

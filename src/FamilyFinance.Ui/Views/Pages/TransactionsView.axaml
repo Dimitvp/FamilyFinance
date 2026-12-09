@@ -1,0 +1,282 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             xmlns:q="using:FamilyFinance.Application.Queries"
+             xmlns:ex="using:FamilyFinance.Application.Export"
+             x:Class="FamilyFinance.Ui.Views.Pages.TransactionsView"
+             x:DataType="p:TransactionsPageViewModel">
+  <UserControl.Styles>
+    <!-- Month switcher: at the end of the header row, or on its own row under the search on a phone -->
+    <Style Selector="Border#MonthSwitch">
+      <Setter Property="Grid.Column" Value="3" />
+      <Setter Property="Margin" Value="12,0,0,0" />
+    </Style>
+    <Style Selector="Grid.compact Border#MonthSwitch">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Margin" Value="0,10,0,0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="ComboBox.quickaccount"><Setter Property="MinWidth" Value="150" /></Style>
+    <Style Selector="Grid.compact ComboBox.quickaccount"><Setter Property="MinWidth" Value="0" /><Setter Property="MaxWidth" Value="110" /></Style>
+    <Style Selector="TextBlock.problem"><Setter Property="Foreground" Value="{DynamicResource ExpenseBrush}" /></Style>
+  </UserControl.Styles>
+  <!-- Everything scrolls together, so on a phone the list gets the screen once you scroll down. -->
+  <Grid>
+    <ScrollViewer Padding="0,0,8,80">
+    <StackPanel>
+
+    <!-- Header: title, search, filters, month switcher -->
+    <StackPanel Margin="0,0,0,16" Spacing="12">
+      <Grid x:Name="Header" ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto">
+        <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" VerticalAlignment="Center" Margin="0,0,24,0" />
+        <Border Grid.Column="1" Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="12,0,4,0" MaxWidth="620" HorizontalAlignment="Stretch">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <mi:MaterialIcon Kind="Magnify" Width="20" Height="20" Foreground="{DynamicResource MutedBrush}" />
+            <TextBox Name="SearchBox" Grid.Column="1" Text="{Binding Search.Text}" Classes="search" BorderThickness="0" Background="Transparent"
+                     PlaceholderText="Търси в бележки, категории, сметки… или сума: 12,50  >50  10-20   (Ctrl+F)" />
+            <Button Grid.Column="2" Classes="ghost" Command="{Binding Search.ClearTextCommand}" Padding="6"
+                    IsVisible="{Binding Search.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="Изчисти текста">
+              <mi:MaterialIcon Kind="Close" Width="18" Height="18" />
+            </Button>
+          </Grid>
+        </Border>
+        <StackPanel Grid.Column="2" Orientation="Horizontal">
+        <Button Classes="ghost" Margin="8,0,0,0" Padding="12,9" ToolTip.Tip="Износ в Excel или CSV">
+          <Button.Flyout>
+            <MenuFlyout>
+              <MenuItem Header="Excel (.xlsx)" Command="{Binding ExportCommand}" CommandParameter="{x:Static ex:ExportFormat.Excel}" />
+              <MenuItem Header="CSV (за всяка таблица)" Command="{Binding ExportCommand}" CommandParameter="{x:Static ex:ExportFormat.Csv}" />
+            </MenuFlyout>
+          </Button.Flyout>
+          <mi:MaterialIcon Kind="TrayArrowDown" Width="20" Height="20" />
+        </Button>
+        <Button Classes="ghost" Command="{Binding Search.TogglePanelCommand}" Margin="8,0,0,0" Padding="12,9" ToolTip.Tip="Филтри">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="FilterVariant" Width="20" Height="20" />
+            <TextBlock Classes="wideonly" Text="Филтри" VerticalAlignment="Center" />
+            <Border Background="{DynamicResource AccentBrush}" CornerRadius="9" MinWidth="18" Height="18" Padding="5,0" IsVisible="{Binding Search.HasFilters}">
+              <TextBlock Text="{Binding Search.FilterCount}" FontSize="11" FontWeight="Bold" Foreground="#0E1220" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+          </StackPanel>
+        </Button>
+        </StackPanel>
+        <Border x:Name="MonthSwitch" Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="4" IsVisible="{Binding !IsSearching}">
+          <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+            <Button Classes="ghost" Command="{Binding PreviousMonthCommand}"><mi:MaterialIcon Kind="ChevronLeft" Width="20" Height="20" /></Button>
+            <TextBlock Text="{Binding State.MonthTitle}" FontWeight="SemiBold" MinWidth="140" TextAlignment="Center" VerticalAlignment="Center" />
+            <Button Classes="ghost" Command="{Binding NextMonthCommand}"><mi:MaterialIcon Kind="ChevronRight" Width="20" Height="20" /></Button>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Quick entry: one line, Enter adds -->
+      <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="12,6" IsVisible="{Binding !IsSearching}">
+        <StackPanel Spacing="4" DataContext="{Binding Quick}" x:DataType="p:QuickEntryViewModel">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+            <mi:MaterialIcon Kind="LightningBolt" Width="20" Height="20" Foreground="{DynamicResource AccentBrush}" />
+            <TextBox Grid.Column="1" Text="{Binding Text}" Classes="search" BorderThickness="0" Background="Transparent" PlaceholderText="Бързо: 12,50 храна лидл">
+              <TextBox.KeyBindings>
+                <KeyBinding Gesture="Enter" Command="{Binding AddCommand}" />
+              </TextBox.KeyBindings>
+            </TextBox>
+            <ComboBox Grid.Column="2" Classes="quickaccount" ItemsSource="{Binding Accounts}" SelectedItem="{Binding Account}" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip.Tip="От коя сметка">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="q:AccountOption">
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Grid.Column="3" Classes="primary" Command="{Binding AddCommand}" IsEnabled="{Binding CanAdd}" Margin="8,0,0,0" ToolTip.Tip="Добави (Enter)">
+              <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+            </Button>
+          </Grid>
+          <TextBlock Text="{Binding Preview}" FontSize="12" TextWrapping="Wrap" Classes="muted" Classes.problem="{Binding IsProblem}" Classes.wideonly="{Binding IsHint}" Margin="28,0,0,2" />
+        </StackPanel>
+      </Border>
+
+      <!-- Unusual spending: one line until opened -->
+      <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="4" IsVisible="{Binding HasAlerts}">
+        <StackPanel>
+          <Button Classes="ghost" Command="{Binding ToggleAlertsCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,6">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <mi:MaterialIcon Kind="BellAlertOutline" Width="20" Height="20" Foreground="{DynamicResource ExpenseBrush}" Margin="0,0,8,0" />
+              <TextBlock Grid.Column="1" Text="{Binding AlertsSummary}" VerticalAlignment="Center" TextWrapping="Wrap" />
+              <mi:MaterialIcon Grid.Column="2" Kind="{Binding AlertsChevron}" Width="20" Height="20" Foreground="{DynamicResource MutedBrush}" />
+            </Grid>
+          </Button>
+          <ItemsControl ItemsSource="{Binding Alerts}" IsVisible="{Binding AlertsExpanded}" Margin="36,0,8,6">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- Filter panel -->
+      <Border Classes="card" IsVisible="{Binding Search.IsPanelOpen}" Padding="18,14">
+        <Grid ColumnDefinitions="*,16,*,16,*" RowDefinitions="Auto,Auto,Auto">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Период" Classes="muted" FontSize="12" />
+            <ComboBox ItemsSource="{Binding Search.Periods}" SelectedItem="{Binding Search.Period}" HorizontalAlignment="Stretch" />
+            <Grid ColumnDefinitions="*,8,*" IsVisible="{Binding Search.IsCustomPeriod}">
+              <CalendarDatePicker SelectedDate="{Binding Search.From}" PlaceholderText="от" HorizontalAlignment="Stretch" />
+              <CalendarDatePicker Grid.Column="2" SelectedDate="{Binding Search.To}" PlaceholderText="до" HorizontalAlignment="Stretch" />
+            </Grid>
+          </StackPanel>
+          <StackPanel Grid.Column="2" Spacing="6">
+            <TextBlock Text="Категория" Classes="muted" FontSize="12" />
+            <ComboBox ItemsSource="{Binding Search.Categories}" SelectedItem="{Binding Search.Category}" HorizontalAlignment="Stretch" MaxDropDownHeight="420" />
+          </StackPanel>
+          <StackPanel Grid.Column="4" Spacing="6">
+            <TextBlock Text="Сметка" Classes="muted" FontSize="12" />
+            <ComboBox ItemsSource="{Binding Search.Accounts}" SelectedItem="{Binding Search.Account}" HorizontalAlignment="Stretch" MaxDropDownHeight="420" />
+          </StackPanel>
+
+          <StackPanel Grid.Row="1" Spacing="6" Margin="0,14,0,0">
+            <TextBlock Text="Вид" Classes="muted" FontSize="12" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ToggleButton Classes="chip" Content="Разходи" IsChecked="{Binding Search.Expenses}" />
+              <ToggleButton Classes="chip" Content="Приходи" IsChecked="{Binding Search.Incomes}" />
+              <ToggleButton Classes="chip" Content="Трансфери" IsChecked="{Binding Search.Transfers}" />
+            </StackPanel>
+          </StackPanel>
+          <StackPanel Grid.Row="1" Grid.Column="2" Spacing="6" Margin="0,14,0,0">
+            <TextBlock Text="Сума" Classes="muted" FontSize="12" />
+            <Grid ColumnDefinitions="*,Auto,*">
+              <TextBox Text="{Binding Search.AmountMin}" PlaceholderText="от" />
+              <TextBlock Grid.Column="1" Text="–" Margin="8,0" VerticalAlignment="Center" Classes="muted" />
+              <TextBox Grid.Column="2" Text="{Binding Search.AmountMax}" PlaceholderText="до" />
+            </Grid>
+          </StackPanel>
+          <StackPanel Grid.Row="1" Grid.Column="4" VerticalAlignment="Bottom" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8" Margin="0,14,0,0">
+            <Button Content="Изчисти всичко" Command="{Binding Search.ClearCommand}" />
+            <Button Classes="primary" Content="Готово" Command="{Binding Search.TogglePanelCommand}" />
+          </StackPanel>
+
+          <TextBlock Grid.Row="2" Grid.ColumnSpan="5" Classes="muted" FontSize="11" Margin="0,12,0,0" TextWrapping="Wrap"
+                     Text="Търсачката: думите трябва да присъстват всички (без значение главни/малки букви). Число е сума: 12,50 точно, &gt;50 над, &lt;20 под, 10-20 между. Сумата се търси и в оригиналната валута, и в основната." />
+        </Grid>
+      </Border>
+
+      <TextBlock Text="{Binding ResultInfo}" Classes="muted" IsVisible="{Binding IsSearching}" />
+    </StackPanel>
+
+    <!-- Summary cards -->
+    <StackPanel Margin="0,0,0,16">
+      <c:AdaptiveColumns MinColumnWidth="110">
+      <Button Classes="stat" Classes.on="{Binding ShowsIncomes}" Command="{Binding ToggleIncomesCommand}"
+              ToolTip.Tip="Покажи само приходите (кликни пак за всички)">
+        <Grid ColumnDefinitions="Auto,*">
+          <Border Classes="wideonly" Width="40" Height="40" CornerRadius="12" Background="{DynamicResource IncomeSoftBrush}" Margin="0,0,12,0">
+            <mi:MaterialIcon Kind="ArrowDownBold" Foreground="{DynamicResource IncomeBrush}" Width="22" Height="22" />
+          </Border>
+          <StackPanel Grid.Column="1">
+            <TextBlock Text="Приходи" Classes="muted" />
+            <TextBlock Text="{Binding Income}" Classes="big income" />
+          </StackPanel>
+        </Grid>
+      </Button>
+      <Button Classes="stat" Classes.on="{Binding ShowsExpenses}" Command="{Binding ToggleExpensesCommand}"
+              ToolTip.Tip="Покажи само разходите (кликни пак за всички)">
+        <Grid ColumnDefinitions="Auto,*">
+          <Border Classes="wideonly" Width="40" Height="40" CornerRadius="12" Background="{DynamicResource ExpenseSoftBrush}" Margin="0,0,12,0">
+            <mi:MaterialIcon Kind="ArrowUpBold" Foreground="{DynamicResource ExpenseBrush}" Width="22" Height="22" />
+          </Border>
+          <StackPanel Grid.Column="1">
+            <TextBlock Text="Разходи" Classes="muted" />
+            <TextBlock Text="{Binding Expense}" Classes="big expense" />
+          </StackPanel>
+        </Grid>
+      </Button>
+      <Button Classes="stat" Command="{Binding ShowAllRecordsCommand}" ToolTip.Tip="Покажи всички записи">
+        <Grid ColumnDefinitions="Auto,*">
+          <Border Classes="wideonly" Width="40" Height="40" CornerRadius="12" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,12,0">
+            <mi:MaterialIcon Kind="ScaleBalance" Foreground="{DynamicResource AccentBrush}" Width="22" Height="22" />
+          </Border>
+          <StackPanel Grid.Column="1">
+            <TextBlock Text="{Binding ThirdLabel}" Classes="muted" />
+            <TextBlock Text="{Binding Net}" Classes="big"
+                       ToolTip.Tip="Приходи − разходи (възстановяванията ги намаляват) − вноски по кредити. Преводите между твоите сметки, спестяванията и инвестициите не влизат." />
+            <TextBlock Text="{Binding NetNote}" Classes="muted" FontSize="11"
+                       IsVisible="{Binding NetNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Grid>
+      </Button>
+      </c:AdaptiveColumns>
+      <WrapPanel Orientation="Horizontal" Margin="4,10,0,0" IsVisible="{Binding !ShowsAll}">
+        <mi:MaterialIcon Kind="FilterOutline" Width="18" Height="18" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding ListNote}" VerticalAlignment="Center" />
+        <Button Classes="ghost" Content="Покажи всички" Command="{Binding ShowAllRecordsCommand}" Padding="10,4" />
+      </WrapPanel>
+    </StackPanel>
+
+    <!-- Day list -->
+        <ItemsControl ItemsSource="{Binding Days}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="p:DayGroup">
+              <Border Classes="card" Padding="8" Margin="0,0,0,12">
+                <StackPanel>
+                  <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" Margin="10,6,10,8">
+                    <TextBlock Text="{Binding Day}" FontSize="26" FontWeight="Bold" VerticalAlignment="Center" />
+                    <Border Grid.Column="1" Margin="10,0,0,0" Padding="8,2" CornerRadius="6" VerticalAlignment="Center"
+                            Background="{DynamicResource Surface2Brush}">
+                      <TextBlock Text="{Binding Weekday}" FontSize="12" FontWeight="SemiBold" />
+                    </Border>
+                    <TextBlock Grid.Column="2" Text="{Binding MonthYear}" Classes="muted" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    <TextBlock Grid.Column="3" Text="{Binding Income}" Classes="amount income" VerticalAlignment="Center" Margin="0,0,18,0" />
+                    <TextBlock Grid.Column="4" Text="{Binding Expense}" Classes="amount expense" VerticalAlignment="Center" />
+                  </Grid>
+                  <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="10,0,10,4" />
+                  <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="p:TransactionRow">
+                        <Button Classes="row" Command="{Binding EditCommand}">
+                          <Grid ColumnDefinitions="Auto,*,Auto">
+                            <Border Width="42" Height="42" CornerRadius="21" Background="{Binding Color, Converter={StaticResource Hex}, ConverterParameter=0.18}">
+                              <mi:MaterialIcon Kind="{Binding Icon}" Width="22" Height="22" Foreground="{Binding Color, Converter={StaticResource Hex}}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="2">
+                              <TextBlock Text="{Binding Note}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                              <!-- One trimmed line, so long account names do not run under the amount on a phone -->
+                              <DockPanel>
+                                <mi:MaterialIcon DockPanel.Dock="Right" Kind="Paperclip" Width="14" Height="14" Margin="6,0,0,0" Foreground="{DynamicResource MutedBrush}" IsVisible="{Binding HasAttachments}" ToolTip.Tip="Има прикачена снимка или касова бележка" />
+                                <TextBlock Classes="muted" TextTrimming="CharacterEllipsis">
+                                  <Run Text="{Binding Category}" /><Run Text="  ·  " /><Run Text="{Binding Account}" />
+                                </TextBlock>
+                              </DockPanel>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                              <TextBlock Text="{Binding Amount}" Classes="amount" FontSize="15"
+                                         Classes.income="{Binding IsIncome}" Classes.expense="{Binding IsExpense}" Classes.transfer="{Binding IsTransfer}" />
+                              <TextBlock Text="{Binding Time}" Classes="muted" HorizontalAlignment="Right" />
+                            </StackPanel>
+                          </Grid>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+      <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" Margin="0,40,0,0" Spacing="8">
+        <mi:MaterialIcon Kind="Receipt" Width="56" Height="56" Foreground="{DynamicResource MutedBrush}" />
+        <TextBlock Text="{Binding EmptyTitle}" HorizontalAlignment="Center" Classes="h2" />
+        <TextBlock Text="{Binding EmptyHint}" Classes="muted" HorizontalAlignment="Center" />
+      </StackPanel>
+    </StackPanel>
+    </ScrollViewer>
+
+      <Button Classes="fab" Command="{Binding AddCommand}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,10,6"
+              ToolTip.Tip="Нов запис">
+        <mi:MaterialIcon Kind="Plus" Width="30" Height="30" />
+      </Button>
+  </Grid>
+</UserControl>

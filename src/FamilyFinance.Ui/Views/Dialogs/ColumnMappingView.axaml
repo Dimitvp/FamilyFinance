@@ -1,0 +1,117 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.ColumnMappingView"
+             x:DataType="d:ColumnMappingViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,8,0,4" />
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+      <StackPanel>
+        <TextBlock Text="{Binding Title}" Classes="h1" />
+        <TextBlock Text="Не съм виждал такава таблица. Покажи веднъж коя колона какво е — следващия път файлът от същата банка се разпознава сам." Classes="muted" TextWrapping="Wrap" />
+      </StackPanel>
+      <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}" VerticalAlignment="Top"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+    </Grid>
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button Content="Отказ" Command="{Binding CancelCommand}" />
+        <Button Classes="primary" Content="Запази и продължи към вноса" Command="{Binding SaveCommand}" IsDefault="True" />
+      </StackPanel>
+    </StackPanel>
+    <ScrollViewer>
+      <StackPanel Spacing="4">
+        <TextBlock Text="Началото на файла" Classes="label" />
+        <Border Background="{DynamicResource Surface2Brush}" CornerRadius="8" Padding="10,6">
+          <ItemsControl ItemsSource="{Binding RawRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" FontFamily="Consolas,Menlo,monospace" FontSize="11" TextTrimming="CharacterEllipsis" /></DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+
+        <c:AdaptiveColumns MinColumnWidth="120" Spacing="12">
+          <StackPanel>
+            <TextBlock Text="Име на източника (банката)" Classes="label" />
+            <TextBox Text="{Binding SourceName}" PlaceholderText="напр. ДСК" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Ред със заглавията" Classes="label" />
+            <ComboBox ItemsSource="{Binding HeaderRows}" SelectedItem="{Binding HeaderRow}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Валута на сметката" Classes="label" />
+            <TextBox Text="{Binding FixedCurrency}" MaxLength="3" ToolTip.Tip="Ползва се, когато няма колона с валута" />
+          </StackPanel>
+        </c:AdaptiveColumns>
+
+        <c:AdaptiveColumns MinColumnWidth="120" Spacing="12">
+          <StackPanel>
+            <TextBlock Text="Дата" Classes="label" />
+            <ComboBox ItemsSource="{Binding Columns}" SelectedItem="{Binding DateColumn}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Формат на датата" Classes="label" />
+            <ComboBox ItemsSource="{Binding DateFormats}" SelectedItem="{Binding DateFormat}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Колона с валута (ако има)" Classes="label" />
+            <ComboBox ItemsSource="{Binding OptionalColumns}" SelectedItem="{Binding CurrencyColumn}" />
+          </StackPanel>
+        </c:AdaptiveColumns>
+
+        <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,8,0,0">
+          <RadioButton GroupName="amountMode" IsChecked="{Binding IsSigned}"><TextBlock Text="Сумата е в една колона (плащанията с минус)" TextWrapping="Wrap" /></RadioButton>
+          <RadioButton GroupName="amountMode" IsChecked="{Binding IsSplit}"><TextBlock Text="Отделни колони за постъпления и плащания" TextWrapping="Wrap" /></RadioButton>
+        </StackPanel>
+        <c:AdaptiveColumns MinColumnWidth="120" Spacing="12" IsVisible="{Binding IsSigned}">
+          <StackPanel>
+            <TextBlock Text="Сума" Classes="label" />
+            <ComboBox ItemsSource="{Binding Columns}" SelectedItem="{Binding AmountColumn}" />
+          </StackPanel>
+        </c:AdaptiveColumns>
+        <c:AdaptiveColumns MinColumnWidth="120" Spacing="12" IsVisible="{Binding IsSplit}">
+          <StackPanel>
+            <TextBlock Text="Постъпления (кредит)" Classes="label" />
+            <ComboBox ItemsSource="{Binding Columns}" SelectedItem="{Binding MoneyInColumn}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Плащания (дебит)" Classes="label" />
+            <ComboBox ItemsSource="{Binding Columns}" SelectedItem="{Binding MoneyOutColumn}" />
+          </StackPanel>
+        </c:AdaptiveColumns>
+
+        <c:AdaptiveColumns MinColumnWidth="120" Spacing="12">
+          <StackPanel>
+            <TextBlock Text="Описание" Classes="label" />
+            <ComboBox ItemsSource="{Binding Columns}" SelectedItem="{Binding DescriptionColumn}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Още описание (по желание)" Classes="label" />
+            <ComboBox ItemsSource="{Binding OptionalColumns}" SelectedItem="{Binding SecondDescriptionColumn}" />
+          </StackPanel>
+        </c:AdaptiveColumns>
+
+        <TextBlock Text="Как ще се разчете" Classes="label" Margin="0,14,0,4" />
+        <TextBlock Text="{Binding PreviewSummary}" TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{Binding Preview}" Margin="0,4,0,0">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,1" /></DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

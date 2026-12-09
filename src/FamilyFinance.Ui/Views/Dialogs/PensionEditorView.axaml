@@ -1,0 +1,117 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.PensionEditorView"
+             x:DataType="d:PensionEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,8,0,4" />
+    </Style>
+  </UserControl.Styles>
+  <!-- Scrolls when taller than the screen (a phone); otherwise just its content -->
+  <ScrollViewer Padding="0,0,8,0">
+    <StackPanel>
+      <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+        <TextBlock Text="{Binding Title}" Classes="h1" />
+        <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+      </Grid>
+
+      <c:AdaptiveColumns MinColumnWidth="120" Spacing="12">
+        <StackPanel>
+          <TextBlock Text="Чия е" Classes="label" />
+          <ComboBox ItemsSource="{Binding Owners}" SelectedItem="{Binding Owner}" HorizontalAlignment="Stretch" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Text="Пенсиониране (месец)" Classes="label" />
+          <TextBox Text="{Binding RetirementDate}" PlaceholderText="ММ.ГГГГ" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Text="Нужен стаж, години" Classes="label" />
+          <TextBox Text="{Binding RequiredServiceYears}" />
+        </StackPanel>
+      </c:AdaptiveColumns>
+
+      <TextBlock Text="I стълб — от калкулатора на НОИ (eportal.nssi.bg)" Classes="h2" Margin="0,16,0,0" />
+      <c:AdaptiveColumns MinColumnWidth="120" Spacing="12">
+        <StackPanel>
+          <TextBlock Text="Данни към" Classes="label" />
+          <TextBox Text="{Binding StateAsOf}" PlaceholderText="01.06.2026" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Text="Стаж — години" Classes="label" />
+          <TextBox Text="{Binding ServiceYears}" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Text="Стаж — месеци" Classes="label" />
+          <TextBox Text="{Binding ServiceMonths}" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Text="% за година стаж" Classes="label" />
+          <TextBox Text="{Binding AccrualPercent}" />
+        </StackPanel>
+      </c:AdaptiveColumns>
+      <c:AdaptiveColumns MinColumnWidth="120" Spacing="12">
+        <StackPanel>
+          <TextBlock Text="Индивидуален коефициент" Classes="label" />
+          <TextBox Text="{Binding Coefficient}" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Text="ИК с намаление за УПФ" Classes="label" />
+          <TextBox Text="{Binding ReducedCoefficient}" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Text="СОД за страната" Classes="label" />
+          <TextBox Text="{Binding NationalAverageIncome}" />
+        </StackPanel>
+      </c:AdaptiveColumns>
+
+      <Grid ColumnDefinitions="*,Auto" Margin="0,16,0,0">
+        <TextBlock Text="II стълб — партидата в УПФ" Classes="h2" />
+        <CheckBox Grid.Column="1" Content="има партида" IsChecked="{Binding HasSecondPillar}" />
+      </Grid>
+      <StackPanel IsEnabled="{Binding HasSecondPillar}">
+        <c:AdaptiveColumns MinColumnWidth="120" Spacing="12" Weights="2,1,1">
+          <StackPanel>
+            <TextBlock Text="Фонд" Classes="label" />
+            <TextBox Text="{Binding Fund}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Към дата" Classes="label" />
+            <TextBox Text="{Binding PillarAsOf}" PlaceholderText="03.08.2026" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Натрупани" Classes="label" />
+            <TextBox Text="{Binding Balance}" />
+          </StackPanel>
+        </c:AdaptiveColumns>
+        <Grid ColumnDefinitions="*,10,*">
+          <StackPanel>
+            <TextBlock Text="Такса от вноска, %" Classes="label" />
+            <TextBox Text="{Binding FeePercent}" />
+          </StackPanel>
+          <StackPanel Grid.Column="2">
+            <TextBlock Text="Изплащане за години (допускане)" Classes="label" />
+            <TextBox Text="{Binding PayoutYears}" />
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap" Margin="0,10,0,0"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,18,0,0">
+        <Button Classes="danger" Command="{Binding DeleteCommand}" IsVisible="{Binding IsEditing}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="Delete" Width="18" Height="18" />
+            <TextBlock Text="Изтрий" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="2" Content="Отказ" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+        <Button Grid.Column="3" Classes="primary" Content="Запази" Command="{Binding SaveCommand}" IsDefault="True" />
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

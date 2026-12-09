@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the app may hand to other apps: the camera's photo into the cache, and attachments to a viewer. -->
+<paths>
+  <cache-path name="cache" path="." />
+  <files-path name="files" path="." />
+</paths>

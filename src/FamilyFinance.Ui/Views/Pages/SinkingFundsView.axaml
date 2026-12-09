@@ -1,0 +1,222 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             x:Class="FamilyFinance.Ui.Views.Pages.SinkingFundsView"
+             x:DataType="p:SinkingFundsPageViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.month">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+      <Setter Property="Margin" Value="0,0,3,0" />
+    </Style>
+    <Style Selector="Border.month.due">
+      <Setter Property="Background" Value="{DynamicResource ExpenseBrush}" />
+    </Style>
+    <Style Selector="Border.month.current">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <!-- The year: one row of 12 months on a wide window, three rows of 4 on a phone -->
+    <Style Selector="ItemsControl.year UniformGrid"><Setter Property="Columns" Value="12" /></Style>
+    <Style Selector="Grid.compact ItemsControl.year UniformGrid"><Setter Property="Columns" Value="4" /></Style>
+    <Style Selector="Border.total.current">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="Border.month.due TextBlock">
+      <Setter Property="Foreground" Value="#101318" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,Auto,*">
+    <Grid Classes="pagehead" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,0,0,16">
+      <StackPanel>
+        <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
+        <TextBlock Text="Сигурните плащания и колко да заделяш всеки месец, за да не ти дойде тежко на падежа." Classes="muted" TextWrapping="Wrap" Margin="0,0,16,0" />
+      </StackPanel>
+      <Border Classes="tool1" Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="4" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Button Classes="ghost" Command="{Binding PreviousMonthCommand}"><mi:MaterialIcon Kind="ChevronLeft" Width="20" Height="20" /></Button>
+          <TextBlock Text="{Binding State.MonthTitle}" FontWeight="SemiBold" MinWidth="140" TextAlignment="Center" VerticalAlignment="Center" />
+          <Button Classes="ghost" Command="{Binding NextMonthCommand}"><mi:MaterialIcon Kind="ChevronRight" Width="20" Height="20" /></Button>
+        </StackPanel>
+      </Border>
+      <Button Classes="primary tool2" Command="{Binding AddCommand}" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+          <TextBlock Text="Нова копчинка" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <!-- On a phone the figures scroll away with the list instead of keeping half the screen -->
+    <ScrollViewer Grid.Row="1" Grid.RowSpan="2" Classes="pagebody">
+      <Grid RowDefinitions="Auto,*">
+        <c:AdaptiveColumns Margin="0,0,0,16">
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Заделяш този месец" Classes="muted" />
+              <TextBlock Text="{Binding SetAsideThisMonth}" Classes="big income" />
+            </StackPanel>
+          </Border>
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Месечни сметки" Classes="muted" />
+              <TextBlock Text="{Binding BillsThisMonth}" Classes="big" />
+            </StackPanel>
+          </Border>
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Падежи този месец" Classes="muted" />
+              <TextBlock Text="{Binding DueThisMonth}" Classes="big expense" />
+            </StackPanel>
+          </Border>
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Общо за година" Classes="muted" />
+              <TextBlock Text="{Binding AnnualTotal}" Classes="big" />
+            </StackPanel>
+          </Border>
+        </c:AdaptiveColumns>
+
+        <ScrollViewer Grid.Row="1" Classes="pagelist" Padding="0,0,8,0">
+          <StackPanel Spacing="16">
+            <!-- Periodic -->
+            <Border Classes="card" Padding="8">
+              <StackPanel>
+                <TextBlock Text="Периодични плащания" Classes="h2" Margin="10,6,10,8" />
+                <ItemsControl ItemsSource="{Binding Periodic}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="p:FundRow">
+                      <Button Classes="row" Command="{Binding EditCommand}">
+                        <Panel>
+                        <Grid Classes="wideonly" ColumnDefinitions="Auto,220,Auto,*,Auto">
+                          <Border Width="40" Height="40" CornerRadius="20" Background="{Binding Color, Converter={StaticResource Hex}, ConverterParameter=0.18}">
+                            <mi:MaterialIcon Kind="{Binding Icon}" Width="20" Height="20" Foreground="{Binding Color, Converter={StaticResource Hex}}" />
+                          </Border>
+                          <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Schedule}" Classes="muted" />
+                          </StackPanel>
+                          <ItemsControl Grid.Column="2" ItemsSource="{Binding Months}" VerticalAlignment="Center">
+                            <ItemsControl.ItemsPanel>
+                              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="p:MonthCell">
+                                <Border Classes="month" Classes.due="{Binding IsDue}" Classes.current="{Binding IsCurrent}">
+                                  <TextBlock Text="{Binding Letter}" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                          <StackPanel Grid.Column="3" Margin="16,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding NextDue}" Classes="muted" />
+                            <TextBlock Text="{Binding Amount, StringFormat='{}{0} на плащане'}" FontSize="12" />
+                          </StackPanel>
+                          <StackPanel Grid.Column="4" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding SetAsideNow}" Classes="amount income" FontSize="15" />
+                            <TextBlock Text="заделяш" Classes="muted" HorizontalAlignment="Right" />
+                          </StackPanel>
+                        </Grid>
+                        <!-- Phone: name and what to set aside on top, the months and the next payment under them -->
+                        <Grid Classes="phoneonly" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto">
+                          <Border Width="36" Height="36" CornerRadius="18" Background="{Binding Color, Converter={StaticResource Hex}, ConverterParameter=0.18}">
+                            <mi:MaterialIcon Kind="{Binding Icon}" Width="18" Height="18" Foreground="{Binding Color, Converter={StaticResource Hex}}" />
+                          </Border>
+                          <StackPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Schedule}" Classes="muted" TextTrimming="CharacterEllipsis" />
+                          </StackPanel>
+                          <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding SetAsideNow}" Classes="amount income" FontSize="15" />
+                            <TextBlock Text="заделяш" Classes="muted" HorizontalAlignment="Right" />
+                          </StackPanel>
+                          <Panel Grid.Row="1" Grid.ColumnSpan="3">
+                            <ItemsControl ItemsSource="{Binding Months}" Margin="0,8,0,0">
+                              <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                              </ItemsControl.ItemsPanel>
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="p:MonthCell">
+                                  <Border Classes="month" Classes.due="{Binding IsDue}" Classes.current="{Binding IsCurrent}">
+                                    <TextBlock Text="{Binding Letter}" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                  </Border>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </Panel>
+                          <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Classes="muted" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap">
+                            <Run Text="{Binding NextDue}" /><Run Text=" · " /><Run Text="{Binding Amount, StringFormat='{}{0} на плащане'}" />
+                          </TextBlock>
+                        </Grid>
+                        </Panel>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+            <!-- Monthly bills -->
+            <Border Classes="card" Padding="8">
+              <StackPanel>
+                <TextBlock Text="Месечни сметки и абонаменти" Classes="h2" Margin="10,6,10,8" />
+                <ItemsControl ItemsSource="{Binding Monthly}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="p:FundRow">
+                      <Button Classes="row" Command="{Binding EditCommand}" Width="290">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                          <Border Width="36" Height="36" CornerRadius="18" Background="{Binding Color, Converter={StaticResource Hex}, ConverterParameter=0.18}">
+                            <mi:MaterialIcon Kind="{Binding Icon}" Width="18" Height="18" Foreground="{Binding Color, Converter={StaticResource Hex}}" />
+                          </Border>
+                          <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="10,0" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="2" Text="{Binding Amount}" Classes="amount" VerticalAlignment="Center" />
+                        </Grid>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+            <!-- Year overview like the original spreadsheet -->
+            <Border Classes="card">
+              <StackPanel>
+                <TextBlock Text="Година по месеци" Classes="h2" Margin="0,0,0,10" />
+                <ItemsControl Classes="year" ItemsSource="{Binding Totals}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="p:MonthTotal">
+                      <Border Classes="total" Classes.current="{Binding IsCurrent}" Margin="3" Padding="6,8" CornerRadius="10" Background="{DynamicResource Surface2Brush}">
+                        <StackPanel Spacing="4">
+                          <TextBlock Text="{Binding Month}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                          <TextBlock Text="{Binding SetAside}" FontSize="11" Foreground="{DynamicResource IncomeBrush}" HorizontalAlignment="Center" />
+                          <TextBlock Text="{Binding Total}" FontSize="11" HorizontalAlignment="Center" />
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <WrapPanel Margin="4,8,0,0">
+                  <TextBlock Text="синьо = заделяне за периодичните" Classes="muted" Margin="0,0,16,2" />
+                  <TextBlock Text="бяло = общо излиза за месеца (сметки + заделяне)" Classes="muted" TextWrapping="Wrap" />
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

@@ -1,0 +1,25 @@
+# The relay on the existing Hetzner server, like the other sites there: its own Postgres, ports only on 127.0.0.1,
+# reached through the host's nginx (TLS by certbot). The server holds sealed batches only — no keys, no data.
+services:
+  relay:
+    image: familyfinance-relay:latest
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__Relay: "Host=db;Database=relay;Username=relay;Password=${RELAY_DB_PASSWORD}"
+      Relay__Provider: PostgreSql
+      Relay__ContactEmail: ${RELAY_CONTACT_EMAIL:-}
+    ports:
+      - "127.0.0.1:8090:8080"
+    depends_on:
+      - db
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: relay
+      POSTGRES_USER: relay
+      POSTGRES_PASSWORD: ${RELAY_DB_PASSWORD}
+    volumes:
+      - relay-db:/var/lib/postgresql/data
+volumes:
+  relay-db:

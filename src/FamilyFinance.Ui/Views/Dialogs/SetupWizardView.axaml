@@ -1,0 +1,163 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.SetupWizardView"
+             x:DataType="d:SetupWizardViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.head">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+      <StackPanel>
+        <TextBlock Text="{Binding Title}" Classes="h1" />
+        <TextBlock Text="{Binding StepTitle}" Classes="muted" />
+      </StackPanel>
+      <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}" VerticalAlignment="Top"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+    </Grid>
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0" Spacing="8">
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+        <Button Content="Назад" Command="{Binding BackCommand}" IsVisible="{Binding CanGoBack}" />
+        <Button Grid.Column="2" Content="Отказ" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+        <Button Grid.Column="3" Classes="primary" Content="Напред" Command="{Binding NextCommand}" IsVisible="{Binding !IsLastStep}" IsDefault="True" />
+        <Button Grid.Column="3" Classes="primary" Content="Запази" Command="{Binding SaveCommand}" IsVisible="{Binding IsLastStep}" />
+      </Grid>
+    </StackPanel>
+
+    <ScrollViewer MaxHeight="560">
+      <Panel>
+        <!-- 1. Family -->
+        <StackPanel Spacing="6" IsVisible="{Binding IsFamilyStep}">
+          <StackPanel Spacing="4" Margin="0,0,0,8" IsVisible="{Binding CanChooseBaseCurrency}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock Text="Основна валута" VerticalAlignment="Center" FontWeight="SemiBold" />
+              <TextBox Text="{Binding BaseCurrency}" MaxLength="3" Width="90" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                       Text="В нея се смятат всички отчети (EUR, BGN, USD…). Сменя се само преди първата транзакция." />
+          </StackPanel>
+          <TextBlock TextWrapping="Wrap" Text="Кой е в домакинството. Всяка сметка и всеки разход може да е на някого или „общ“ — така бюджетът се гледа за всички или поотделно." />
+          <Grid ColumnDefinitions="*,150,40" Margin="0,8,0,0">
+            <TextBlock Text="Име" Classes="head" />
+            <TextBlock Grid.Column="1" Text="Кой е" Classes="head" Margin="8,0,0,0" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Members}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="d:WizardMember">
+                <Grid ColumnDefinitions="*,150,40" Margin="0,2">
+                  <TextBox Text="{Binding Name}" IsEnabled="{Binding IsNew}" PlaceholderText="име" />
+                  <ComboBox Grid.Column="1" ItemsSource="{x:Static d:SetupWizardViewModel.Roles}" SelectedItem="{Binding Role}" IsEnabled="{Binding IsNew}" HorizontalAlignment="Stretch" Margin="8,0,0,0" />
+                  <Button Grid.Column="2" Classes="ghost" IsVisible="{Binding IsNew}" ToolTip.Tip="Махни"
+                          Command="{Binding $parent[ItemsControl].((d:SetupWizardViewModel)DataContext).RemoveMemberCommand}" CommandParameter="{Binding}">
+                    <mi:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" />
+                  </Button>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Classes="ghost" Command="{Binding AddMemberCommand}" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Spacing="6"><mi:MaterialIcon Kind="Plus" Width="18" Height="18" /><TextBlock Text="Още член" /></StackPanel>
+          </Button>
+        </StackPanel>
+
+        <!-- 2. Accounts -->
+        <StackPanel Spacing="6" IsVisible="{Binding IsAccountsStep}">
+          <TextBlock TextWrapping="Wrap" Text="Банкови сметки, карти, пари в брой, спестявания, кредити. Салдото е колко има днес (за кредит — колко дължиш, с минус). За сметки, които вече са в приложението, празно салдо значи „без промяна“." />
+          <Grid Classes="wideonly" ColumnDefinitions="*,190,70,160,120,40" Margin="0,8,0,0">
+            <TextBlock Text="Име" Classes="head" />
+            <TextBlock Grid.Column="1" Text="Вид" Classes="head" Margin="8,0,0,0" />
+            <TextBlock Grid.Column="2" Text="Валута" Classes="head" Margin="8,0,0,0" />
+            <TextBlock Grid.Column="3" Text="Чия е" Classes="head" Margin="8,0,0,0" />
+            <TextBlock Grid.Column="4" Text="Салдо днес" Classes="head" Margin="8,0,0,0" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Accounts}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="d:WizardAccount">
+                <Panel>
+                <Grid Classes="wideonly" ColumnDefinitions="*,190,70,160,120,40" Margin="0,2">
+                  <TextBox Text="{Binding Name}" IsEnabled="{Binding IsNew}" PlaceholderText="напр. ДСК, Revolut" />
+                  <ComboBox Grid.Column="1" ItemsSource="{x:Static d:SetupWizardViewModel.AccountTypes}" SelectedItem="{Binding Type}" IsEnabled="{Binding IsNew}" HorizontalAlignment="Stretch" Margin="8,0,0,0">
+                    <ComboBox.ItemTemplate><DataTemplate x:DataType="d:TypeOption"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <TextBox Grid.Column="2" Text="{Binding Currency}" MaxLength="3" IsEnabled="{Binding IsNew}" Margin="8,0,0,0" />
+                  <ComboBox Grid.Column="3" ItemsSource="{Binding $parent[ItemsControl].((d:SetupWizardViewModel)DataContext).Owners}" SelectedItem="{Binding Owner}" IsEnabled="{Binding IsNew}" HorizontalAlignment="Stretch" Margin="8,0,0,0">
+                    <ComboBox.ItemTemplate><DataTemplate x:DataType="d:OwnerOption"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <TextBox Grid.Column="4" Text="{Binding Balance}" PlaceholderText="0,00" TextAlignment="Right" Margin="8,0,0,0" />
+                  <Button Grid.Column="5" Classes="ghost" IsVisible="{Binding IsNew}" ToolTip.Tip="Махни"
+                          Command="{Binding $parent[ItemsControl].((d:SetupWizardViewModel)DataContext).RemoveAccountCommand}" CommandParameter="{Binding}">
+                    <mi:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" />
+                  </Button>
+                </Grid>
+                <!-- Phone: the same account as a small card of three rows -->
+                <Border Classes="phoneonly" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="8" Margin="0,0,0,6">
+                  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="6">
+                    <TextBox Text="{Binding Name}" IsEnabled="{Binding IsNew}" PlaceholderText="име, напр. ДСК, Revolut" />
+                    <Button Grid.Column="1" Classes="ghost" IsVisible="{Binding IsNew}" ToolTip.Tip="Махни"
+                            Command="{Binding $parent[ItemsControl].((d:SetupWizardViewModel)DataContext).RemoveAccountCommand}" CommandParameter="{Binding}">
+                      <mi:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" />
+                    </Button>
+                    <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="*,70" ColumnSpacing="6">
+                      <ComboBox ItemsSource="{x:Static d:SetupWizardViewModel.AccountTypes}" SelectedItem="{Binding Type}" IsEnabled="{Binding IsNew}" HorizontalAlignment="Stretch" ToolTip.Tip="Вид">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="d:TypeOption"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+                      </ComboBox>
+                      <TextBox Grid.Column="1" Text="{Binding Currency}" MaxLength="3" IsEnabled="{Binding IsNew}" ToolTip.Tip="Валута" />
+                    </Grid>
+                    <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnDefinitions="*,120" ColumnSpacing="6">
+                      <ComboBox ItemsSource="{Binding $parent[ItemsControl].((d:SetupWizardViewModel)DataContext).Owners}" SelectedItem="{Binding Owner}" IsEnabled="{Binding IsNew}" HorizontalAlignment="Stretch" ToolTip.Tip="Чия е">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="d:OwnerOption"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
+                      </ComboBox>
+                      <TextBox Grid.Column="1" Text="{Binding Balance}" PlaceholderText="салдо днес" TextAlignment="Right" />
+                    </Grid>
+                  </Grid>
+                </Border>
+                </Panel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Classes="ghost" Command="{Binding AddAccountCommand}" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Spacing="6"><mi:MaterialIcon Kind="Plus" Width="18" Height="18" /><TextBlock Text="Още сметка" /></StackPanel>
+          </Button>
+        </StackPanel>
+
+        <!-- 3. Categories -->
+        <StackPanel Spacing="6" IsVisible="{Binding IsCategoriesStep}">
+          <TextBlock TextWrapping="Wrap" Text="Начален набор: редовете от бюджета на Стойне („Умни пари“), така месечният бюджет се попълва от първия ден. Всяка може да се преименува, раздели на подкатегории или махне по-късно." />
+          <Grid ColumnDefinitions="*,24,*" Margin="0,8,0,0">
+            <StackPanel>
+              <TextBlock Text="Приходи" Classes="h2" FontSize="15" Margin="0,0,0,4" />
+              <ItemsControl ItemsSource="{Binding IncomeCategories}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="d:WizardCategory"><CheckBox Content="{Binding Name}" IsChecked="{Binding IsChosen}" IsEnabled="{Binding CanChoose}" /></DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Text="Разходи" Classes="h2" FontSize="15" Margin="0,0,0,4" />
+              <ItemsControl ItemsSource="{Binding ExpenseCategories}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="d:WizardCategory"><CheckBox Content="{Binding Name}" IsChecked="{Binding IsChosen}" IsEnabled="{Binding CanChoose}" /></DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+
+        <!-- 4. Done -->
+        <StackPanel Spacing="10" IsVisible="{Binding IsDoneStep}">
+          <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" />
+          <TextBlock TextWrapping="Wrap" Text="После, когато ти потрябват:" Classes="muted" />
+          <TextBlock TextWrapping="Wrap" Text="• Настройки → „Внеси файл“: извлечение от банката (.csv / .xlsx), Money Manager, Interactive Brokers." />
+          <TextBlock TextWrapping="Wrap" Text="• Копчинки: годишните разходи (застраховки, данъци, подаръци), разделени на месеци." />
+          <TextBlock TextWrapping="Wrap" Text="• Заплата, Пенсия, Застраховки, Инвестиции — всяка страница си има бутон за добавяне." />
+          <TextBlock TextWrapping="Wrap" Text="Тази настройка може да се пусне пак от Настройки → Семейство, за да добавиш още членове, сметки или категории." Classes="muted" />
+        </StackPanel>
+      </Panel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

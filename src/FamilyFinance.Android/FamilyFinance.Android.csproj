@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Android app: the shared UI (FamilyFinance.Ui) full screen, with keys kept in the Android Keystore. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <ApplicationId>bg.svara.familyfinance</ApplicationId>
+    <ApplicationTitle>Семейни финанси</ApplicationTitle>
+    <ApplicationVersion Condition="'$(ApplicationVersion)' == ''">1</ApplicationVersion>
+    <ApplicationDisplayVersion Condition="'$(ApplicationDisplayVersion)' == ''">1.0.0</ApplicationDisplayVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+  </PropertyGroup>
+
+  <!-- Every assembly compiled ahead of time, so the phone does not compile at each start: ~2 s to the first screen
+       instead of ~3.5 s, and a day of use with no error in the diary (07.12.2026), after which it became the only APK.
+       Trimming is switched on only because Android allows AOT only with it: every assembly is kept whole
+       (KeepEveryAssembly below), because EF Core and the view models use reflection, and the runtime switches
+       trimming turns off are turned back on. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <RunAOTCompilation>true</RunAOTCompilation>
+    <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
+  </PropertyGroup>
+
+  <Target Name="KeepEveryAssembly" AfterTargets="PrepareForILLink" Condition="'$(Configuration)' == 'Release'">
+    <ItemGroup>
+      <TrimmerRootAssembly Include="@(ManagedAssemblyToLink->'%(Filename)')" RootMode="All" Exclude="@(TrimmerRootAssembly)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Signed with the project's own key when CI provides it, so a new APK installs over the old one. -->
+  <PropertyGroup Condition="'$(AndroidSigningKeyStore)' != ''">
+    <AndroidKeyStore>true</AndroidKeyStore>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" Version="12.*" />
+    <PackageReference Include="Xamarin.AndroidX.Core.SplashScreen" Version="1.2.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FamilyFinance.Ui\FamilyFinance.Ui.csproj" />
+  </ItemGroup>
+
+</Project>

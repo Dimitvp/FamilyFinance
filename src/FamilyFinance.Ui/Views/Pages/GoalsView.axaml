@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             x:Class="FamilyFinance.Ui.Views.Pages.GoalsView"
+             x:DataType="p:GoalsPageViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.pace"><Setter Property="Foreground" Value="{DynamicResource IncomeBrush}" /></Style>
+    <Style Selector="TextBlock.pace.behind"><Setter Property="Foreground" Value="{DynamicResource ExpenseBrush}" /></Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,*">
+    <Grid Classes="pagehead" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,16">
+      <StackPanel>
+        <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
+        <TextBlock Text="Мечтите, превърнати в цели: конкретна сума, срок, реалистични и в синхрон с ценностите ви." Classes="muted" TextWrapping="Wrap" />
+      </StackPanel>
+      <Button Classes="primary tool1" Command="{Binding AddCommand}" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+          <TextBlock Text="Нова цел" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <ScrollViewer Grid.Row="1" Padding="0,0,8,0">
+      <StackPanel Spacing="16">
+        <Border Classes="card" IsVisible="{Binding !HasGoals}">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Още нямате цели" Classes="h2" />
+            <TextBlock Text="„Умни пари“ предлага: запишете Топ 3 краткосрочни (до 3 години) и Топ 3 дългосрочни (над 10 години) цели. За всяка — колко пари трябват, до кога и защо е важна за вас." Classes="muted" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <c:AdaptiveColumns IsVisible="{Binding HasGoals}">
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Целите искат на месец" Classes="muted" />
+              <TextBlock Text="{Binding Needed}" Classes="big" />
+            </StackPanel>
+          </Border>
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Обикновено остават на месец" Classes="muted" />
+              <TextBlock Text="{Binding LeftOver}" Classes="big" Classes.income="{Binding IsRealistic}" Classes.expense="{Binding !IsRealistic}" />
+              <TextBlock Text="{Binding Realism}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </c:AdaptiveColumns>
+
+        <ItemsControl ItemsSource="{Binding Sections}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="p:GoalSection">
+              <Border Classes="card" Margin="0,0,0,16">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="{Binding Title}" Classes="h2" />
+                  <TextBlock Text="{Binding Hint}" Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasHint}" />
+                  <ItemsControl ItemsSource="{Binding Goals}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="p:GoalCard">
+                        <StackPanel Spacing="4" Margin="0,0,0,14">
+                          <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel>
+                              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                              <TextBlock Text="{Binding Why}" Classes="muted" FontStyle="Italic" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasWhy}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Top">
+                              <Button Classes="ghost" Command="{Binding ToggleAchievedCommand}" ToolTip.Tip="{Binding ToggleAchievedText}">
+                                <mi:MaterialIcon Kind="FlagCheckered" Width="18" Height="18" />
+                              </Button>
+                              <Button Classes="ghost" Command="{Binding EditCommand}" ToolTip.Tip="Промени">
+                                <mi:MaterialIcon Kind="PencilOutline" Width="18" Height="18" />
+                              </Button>
+                            </StackPanel>
+                          </Grid>
+                          <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{Binding Amounts}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                            <TextBlock Grid.Column="1" Text="{Binding Deadline}" Classes="muted" FontSize="12" Margin="8,0,0,0" />
+                          </Grid>
+                          <ProgressBar Classes="grow" Value="{Binding Percent}" Maximum="100" Height="8" CornerRadius="4" />
+                          <TextBlock Text="{Binding PlanText}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Pace}" FontSize="12" TextWrapping="Wrap" Classes="pace" Classes.behind="{Binding IsBehind}" IsVisible="{Binding HasPace}" />
+                          <TextBlock Text="{Binding FundedFrom}" Classes="muted" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding HasFundedFrom}" />
+                          <TextBlock Text="{Binding Shared}" Classes="expense" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding HasShared}" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

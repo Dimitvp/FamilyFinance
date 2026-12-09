@@ -1,0 +1,116 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             x:Class="FamilyFinance.Ui.Views.Pages.TaxesView"
+             x:DataType="p:TaxesPageViewModel">
+  <Grid RowDefinitions="Auto,*">
+    <Grid Classes="pagehead" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,16">
+      <StackPanel>
+        <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
+        <TextBlock Text="Продажби на ETF и акции, дивиденти от чужбина и наеми за годишната декларация. Ориентир, не данъчен съвет." Classes="muted" TextWrapping="Wrap" />
+      </StackPanel>
+      <ComboBox Classes="tool1" ItemsSource="{Binding Years}" SelectedItem="{Binding Year}" MinWidth="100" VerticalAlignment="Center" />
+    </Grid>
+
+    <ScrollViewer Grid.Row="1" Padding="0,0,8,0">
+      <StackPanel Spacing="16">
+        <Border Classes="card">
+          <StackPanel Spacing="4">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Данък за плащане (ориентир)" Classes="h2" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding TotalTax}" Classes="big expense" />
+            </Grid>
+            <TextBlock Text="{Binding Deadline}" Classes="muted" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Warning}" Classes="expense" TextWrapping="Wrap" IsVisible="{Binding Warning, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Продажби на ETF и акции — Приложение № 5" Classes="h2" TextWrapping="Wrap" />
+            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                       Text="Продажба на регулиран пазар в ЕС/ЕИП не се облага (чл. 13, ал. 1, т. 3 ЗДДФЛ), но се декларира. За останалите (САЩ, Лондон, Швейцария): печалбите минус загубите през годината, минус 10 % разходи, облагат се с 10 % (чл. 33, ал. 3). Пазарът се взима от символа на цената (SXR8.DE → Xetra) — провери в потвърждението от брокера къде е изпълнена сделката. Цената на придобиване е средно претеглената, без брокерски такси." />
+            <TextBlock Text="Няма продажби през тази година." Classes="muted" IsVisible="{Binding !HasSales}" />
+            <ItemsControl ItemsSource="{Binding Sales}" IsVisible="{Binding HasSales}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:SaleLine">
+                  <Grid ColumnDefinitions="90,*,Auto" Margin="0,4">
+                    <TextBlock Text="{Binding Date}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="{Binding Symbol}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Details}" Classes="muted" FontSize="11" />
+                      <TextBlock Text="{Binding Prices}" Classes="muted" FontSize="11" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                      <TextBlock Text="{Binding Result}" FontWeight="SemiBold" TextAlignment="Right" Classes.income="{Binding IsProfit}" Classes.expense="{Binding !IsProfit}" />
+                      <TextBlock Text="{Binding Market}" Classes="muted" FontSize="11" TextAlignment="Right" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <c:AdaptiveColumns IsVisible="{Binding HasSales}">
+              <Border Classes="stat"><StackPanel><TextBlock Text="Необлагаем резултат (ЕС)" Classes="muted" /><TextBlock Text="{Binding Exempt}" Classes="big" /></StackPanel></Border>
+              <Border Classes="stat"><StackPanel><TextBlock Text="Данък върху облагаемите" Classes="muted" /><TextBlock Text="{Binding SalesTax}" Classes="big expense" /><TextBlock Text="{Binding TaxableSummary}" Classes="muted" FontSize="11" TextWrapping="Wrap" /></StackPanel></Border>
+            </c:AdaptiveColumns>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Дивиденти от чужбина — Приложение № 8" Classes="h2" TextWrapping="Wrap" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding DividendDue}" Classes="big expense" />
+            </Grid>
+            <TextBlock Text="{Binding DividendSummary}" Classes="muted" TextWrapping="Wrap" />
+            <TextBlock Text="5 % върху брутото минус удържания в чужбина данък, за всеки дивидент поотделно. Подробно — на страница „Дивиденти“." Classes="muted" FontSize="12" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Наеми" Classes="h2" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding RentTax}" Classes="big expense" />
+            </Grid>
+            <TextBlock Text="Няма имот под наем с избрана категория за наема (Имоти → Промени)." Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !HasRents}" />
+            <ItemsControl ItemsSource="{Binding Rents}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:RentLine">
+                  <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,3">
+                    <TextBlock Text="{Binding Property}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding Rent}" Classes="muted" Margin="12,0" />
+                    <TextBlock Grid.Column="2" Text="{Binding Tax}" FontWeight="SemiBold" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="10 % върху наема след 10 % признати разходи (чл. 31 ЗДДФЛ). Внесеният през годината авансов данък (чл. 44) се приспада в декларацията — тук не е отчетен." Classes="muted" FontSize="12" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card">
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Лихви" Classes="h2" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding InterestTotal}" Classes="big income" />
+            </Grid>
+            <TextBlock Text="Няма лихви. Приходите в категория с „Ред в бюджета на Стойне“ = „Лихви“ (Категории → редактирай категорията) се събират тук." Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !HasInterest}" />
+            <ItemsControl ItemsSource="{Binding Interest}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:RentLine">
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                    <TextBlock Text="{Binding Property}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding Rent}" FontWeight="SemiBold" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="Лихвите по влогове в банки в ЕС/ЕИП не се облагат (чл. 13, ал. 1 ЗДДФЛ, от 01.04.2022). Лихва от друг източник — напр. по пари при брокер, който не е банка, или от банка извън ЕС — може да е облагаема: тук не е сметнат данък, провери я отделно." Classes="muted" FontSize="12" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

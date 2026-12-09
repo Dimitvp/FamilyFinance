@@ -1,0 +1,153 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.InsurancePolicyEditorView"
+             x:DataType="d:InsurancePolicyEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,8,0,4" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+      <TextBlock Text="{Binding Title}" Classes="h1" />
+      <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+    </Grid>
+    <StackPanel DockPanel.Dock="Bottom">
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap" Margin="0,10,0,0"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,14,0,0">
+        <Button Classes="danger" Command="{Binding DeleteCommand}" IsVisible="{Binding IsEditing}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="Delete" Width="18" Height="18" />
+            <TextBlock Text="Изтрий" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="2" Content="Отказ" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+        <Button Grid.Column="3" Classes="primary" Content="Запази" Command="{Binding SaveCommand}" IsDefault="True" />
+      </Grid>
+    </StackPanel>
+    <ScrollViewer MaxHeight="640">
+      <StackPanel Margin="0,0,10,0">
+        <c:AdaptiveColumns MinColumnWidth="120" Spacing="12">
+          <StackPanel>
+            <TextBlock Text="Застраховател" Classes="label" />
+            <TextBox Text="{Binding Insurer}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Полица №" Classes="label" />
+            <TextBox Text="{Binding Number}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Чия е" Classes="label" />
+            <ComboBox ItemsSource="{Binding Owners}" SelectedItem="{Binding Owner}" HorizontalAlignment="Stretch" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Застрахователна сума" Classes="label" />
+            <TextBox Text="{Binding SumInsured}" />
+          </StackPanel>
+        </c:AdaptiveColumns>
+        <c:AdaptiveColumns MinColumnWidth="120" Spacing="12">
+          <StackPanel>
+            <TextBlock Text="Начало" Classes="label" />
+            <TextBox Text="{Binding Start}" PlaceholderText="01.03.2021" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Срок, години" Classes="label" />
+            <TextBox Text="{Binding TermYears}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Вноска" Classes="label" />
+            <TextBox Text="{Binding Instalment}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Вноски на година" Classes="label" />
+            <TextBox Text="{Binding InstalmentsPerYear}" />
+          </StackPanel>
+        </c:AdaptiveColumns>
+
+        <TextBlock Text="Извлечение — дялове и цени" Classes="h2" Margin="0,16,0,0" />
+        <Grid ColumnDefinitions="*,10,*">
+          <StackPanel>
+            <TextBlock Text="Към дата" Classes="label" />
+            <TextBox Text="{Binding ValuationDate}" />
+          </StackPanel>
+          <StackPanel Grid.Column="2">
+            <TextBlock Text="Сума в сметката (неинвестирана)" Classes="label" />
+            <TextBox Text="{Binding Cash}" />
+          </StackPanel>
+        </Grid>
+        <Grid Classes="wideonly" ColumnDefinitions="*,150,110,110,32" Margin="0,10,0,4">
+          <TextBlock Text="Фонд" Classes="muted" FontSize="11" />
+          <TextBlock Grid.Column="1" Text="ISIN" Classes="muted" FontSize="11" />
+          <TextBlock Grid.Column="2" Text="Дялове" Classes="muted" FontSize="11" />
+          <TextBlock Grid.Column="3" Text="Цена на дял" Classes="muted" FontSize="11" />
+        </Grid>
+        <ItemsControl ItemsSource="{Binding Funds}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="d:FundHoldingRow">
+              <Panel>
+              <Grid Classes="wideonly" ColumnDefinitions="*,150,110,110,32" Margin="0,0,0,4">
+                <TextBox Text="{Binding Fund}" Margin="0,0,6,0" />
+                <TextBox Grid.Column="1" Text="{Binding Isin}" Margin="0,0,6,0" />
+                <TextBox Grid.Column="2" Text="{Binding Units}" Margin="0,0,6,0" />
+                <TextBox Grid.Column="3" Text="{Binding Price}" Margin="0,0,6,0" />
+                <Button Grid.Column="4" Classes="ghost" Command="{Binding RemoveCommand}" Padding="4"><mi:MaterialIcon Kind="Close" Width="16" Height="16" /></Button>
+              </Grid>
+              <!-- Phone: one fund as a small card — its name, then ISIN, units and price -->
+              <Border Classes="phoneonly" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="8" Margin="0,6,0,0">
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="6">
+                  <TextBox Text="{Binding Fund}" PlaceholderText="Фонд" />
+                  <Button Grid.Column="1" Classes="ghost" Command="{Binding RemoveCommand}" Padding="4"><mi:MaterialIcon Kind="Close" Width="16" Height="16" /></Button>
+                  <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="1.4*,*,*" ColumnSpacing="6">
+                    <TextBox Text="{Binding Isin}" PlaceholderText="ISIN" />
+                    <TextBox Grid.Column="1" Text="{Binding Units}" PlaceholderText="Дялове" />
+                    <TextBox Grid.Column="2" Text="{Binding Price}" PlaceholderText="Цена на дял" />
+                  </Grid>
+                </Grid>
+              </Border>
+              </Panel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Classes="ghost" Command="{Binding AddFundCommand}" Content="+ фонд" FontSize="12" HorizontalAlignment="Left" />
+
+        <TextBlock Text="Такси — от общите условия (Приложение № 1)" Classes="h2" Margin="0,16,0,0" />
+        <c:AdaptiveColumns MinColumnWidth="120" Spacing="12">
+          <StackPanel>
+            <TextBlock Text="Годишна такса" Classes="label" />
+            <TextBox Text="{Binding YearlyFixedFee}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Адм. такса в първите години, %" Classes="label" />
+            <TextBox Text="{Binding AdminFeeEarly}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="…брой първи години" Classes="label" />
+            <TextBox Text="{Binding EarlyYears}" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Адм. такса след това, %" Classes="label" />
+            <TextBox Text="{Binding AdminFeeLate}" />
+          </StackPanel>
+        </c:AdaptiveColumns>
+        <Grid ColumnDefinitions="2*,10,*">
+          <StackPanel>
+            <TextBlock Text="Откупна такса по години, % (през ;)" Classes="label" />
+            <TextBox Text="{Binding SurrenderFees}" />
+          </StackPanel>
+          <StackPanel Grid.Column="2">
+            <TextBlock Text="Такса при откуп след това, %" Classes="label" />
+            <TextBox Text="{Binding SurrenderAdmin}" />
+          </StackPanel>
+        </Grid>
+        <TextBlock Text="Рискова таблица по години (през ;)" Classes="label" />
+        <TextBox Text="{Binding RiskRates}" TextWrapping="Wrap" AcceptsReturn="False" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

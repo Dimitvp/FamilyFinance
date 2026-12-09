@@ -1,0 +1,315 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             xmlns:q="using:FamilyFinance.Application.Queries"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.TransactionEditorView"
+             x:DataType="d:TransactionEditorViewModel">
+  <UserControl.Styles>
+    <!-- Photos and documents: a column on the right, or a strip under the form on a phone -->
+    <Style Selector="DockPanel#Attachments">
+      <Setter Property="DockPanel.Dock" Value="Right" />
+      <Setter Property="Width" Value="252" />
+      <Setter Property="Margin" Value="16,8,0,0" />
+    </Style>
+    <Style Selector="Grid.compact DockPanel#Attachments">
+      <Setter Property="DockPanel.Dock" Value="Bottom" />
+      <Setter Property="Width" Value="NaN" />
+      <Setter Property="MaxHeight" Value="180" />
+      <Setter Property="Margin" Value="0,12,0,0" />
+    </Style>
+    <Style Selector="Grid.compact WrapPanel#SecondaryActions">
+      <Setter Property="Grid.ColumnSpan" Value="3" />
+    </Style>
+    <Style Selector="Grid.compact Button#CancelButton, Grid.compact Button#SaveButton">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Margin" Value="8,10,0,0" />
+    </Style>
+    <!-- Phone: the tiles open from the category field; the empty-attachments line goes, the buttons say enough -->
+    <Style Selector="Button#CategoryField">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Grid.compact Button#CategoryField">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="Grid.compact ItemsControl#CategoryTiles:not(.picking)">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Grid.compact TextBlock#NoAttachments">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Button.tile">
+      <Setter Property="Width" Value="100" />
+      <Setter Property="Height" Value="82" />
+      <Setter Property="Margin" Value="0,0,6,6" />
+      <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Grid.compact Button.tile">
+      <Setter Property="Width" Value="94" />
+      <Setter Property="Height" Value="76" />
+    </Style>
+    <Style Selector="Button.tile.selected">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,10,0,4" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+      <TextBlock Text="{Binding Title}" Classes="h1" />
+      <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+    </Grid>
+
+    <Border DockPanel.Dock="Top" Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="4" HorizontalAlignment="Left">
+      <WrapPanel>
+        <RadioButton Classes="segment" GroupName="kind" Content="Разход" IsChecked="{Binding IsExpense}" />
+        <RadioButton Classes="segment" GroupName="kind" Content="Приход" IsChecked="{Binding IsIncome}" />
+        <RadioButton Classes="segment" GroupName="kind" Content="Трансфер" IsChecked="{Binding IsTransferSelected}" />
+        <RadioButton Classes="segment" GroupName="kind" Content="Възстановяване" IsChecked="{Binding IsRefund}"
+                     ToolTip.Tip="Върнати пари за вече платен разход (рефънд, върната стока, чужд дял от сметка). Намаляват разхода в категорията, не са приход." />
+      </WrapPanel>
+    </Border>
+
+    <!-- Actions: one row; on a phone delete and split go on a row of their own above cancel and save -->
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" Margin="0,16,0,0">
+      <WrapPanel x:Name="SecondaryActions" VerticalAlignment="Center">
+        <Button Classes="danger" Command="{Binding DeleteCommand}" IsVisible="{Binding IsEditing}" Margin="0,0,8,0">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="Delete" Width="18" Height="18" />
+            <TextBlock Text="Изтрий" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ghost" Command="{Binding SplitCommand}" IsVisible="{Binding CanSplit}"
+                ToolTip.Tip="Една бележка в няколко категории (храна + дрехи + домакински)">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="CallSplit" Width="18" Height="18" />
+            <TextBlock Text="Раздели по категории" />
+          </StackPanel>
+        </Button>
+      </WrapPanel>
+      <Button x:Name="CancelButton" Grid.Column="1" Content="Отказ" Command="{Binding CancelCommand}" Margin="8,0,8,0" />
+      <Button x:Name="SaveButton" Grid.Column="2" Classes="primary" Content="Запази" Command="{Binding SaveCommand}" IsDefault="True" />
+    </Grid>
+    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
+               IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Margin="0,10,0,0" />
+
+    <!-- Photos of the receipt and other documents, always in view next to the form. -->
+    <DockPanel x:Name="Attachments">
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+        <TextBlock Text="Снимки и документи" Classes="label" Margin="0" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal">
+          <Button Classes="ghost" Command="{Binding TakePhotoCommand}" IsVisible="{Binding CanTakePhoto}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <mi:MaterialIcon Kind="Camera" Width="16" Height="16" />
+              <TextBlock Text="Снимай" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ghost" Command="{Binding AddPhotosCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <mi:MaterialIcon Kind="Paperclip" Width="16" Height="16" />
+              <TextBlock Text="Прикачи" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+      <Panel DockPanel.Dock="Top" IsVisible="{Binding !HasPhotos}">
+        <TextBlock x:Name="NoAttachments" Text="Няма прикачени файлове." Classes="muted" FontSize="12" />
+      </Panel>
+      <ScrollViewer Padding="0,0,8,0">
+        <ItemsControl ItemsSource="{Binding Photos}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="d:PhotoItem">
+              <Grid Width="236" Margin="0,0,0,10">
+                <Button Classes="ghost" Padding="0" Command="{Binding OpenCommand}" ToolTip.Tip="{Binding Name}" HorizontalAlignment="Stretch">
+                  <StackPanel Spacing="2">
+                    <Border MinHeight="120" MaxHeight="360" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource Surface2Brush}">
+                      <Panel>
+                        <LayoutTransformControl VerticalAlignment="Top">
+                          <LayoutTransformControl.LayoutTransform>
+                            <RotateTransform Angle="{Binding Rotation}" />
+                          </LayoutTransformControl.LayoutTransform>
+                          <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
+                        </LayoutTransformControl>
+                        <mi:MaterialIcon Kind="FileDocumentOutline" Width="36" Height="36" Foreground="{DynamicResource MutedBrush}"
+                                         IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}" />
+                      </Panel>
+                    </Border>
+                    <TextBlock Text="{Binding Caption}" FontSize="10" Classes="muted" TextAlignment="Center" />
+                    <TextBlock Text="{Binding MissingText}" FontSize="10" Classes="muted" TextWrapping="Wrap" TextAlignment="Center" IsVisible="{Binding IsMissing}" />
+                  </StackPanel>
+                </Button>
+                <StackPanel Orientation="Horizontal" Spacing="4" Margin="4" HorizontalAlignment="Right" VerticalAlignment="Top">
+                  <Button Classes="ghost" Padding="4" Background="#99000000"
+                          Command="{Binding RotateCommand}" IsVisible="{Binding CanRotate}" ToolTip.Tip="Завърти (запомня се)">
+                    <mi:MaterialIcon Kind="RotateRight" Width="14" Height="14" />
+                  </Button>
+                  <Button Classes="ghost" Padding="4" Background="#99000000"
+                          Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}" ToolTip.Tip="Махни">
+                    <mi:MaterialIcon Kind="Close" Width="14" Height="14" />
+                  </Button>
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
+
+    <ScrollViewer Margin="0,8,0,0" Padding="0,0,8,0">
+      <StackPanel>
+        <Grid ColumnDefinitions="*,12,64,12,*">
+          <StackPanel>
+            <TextBlock Text="Сума" Classes="label" />
+            <TextBox x:Name="AmountBox" Text="{Binding Amount}" FontSize="22" FontWeight="Bold" PlaceholderText="0.00"
+                     TextInputOptions.ContentType="Number" TextInputOptions.ReturnKeyType="Next" KeyDown="OnAmountKeyDown" />
+          </StackPanel>
+          <StackPanel Grid.Column="2">
+            <TextBlock Text="Час" Classes="label" />
+            <TextBox Text="{Binding Time}" FontSize="16" />
+          </StackPanel>
+          <StackPanel Grid.Column="4">
+            <TextBlock Text="Дата" Classes="label" />
+            <CalendarDatePicker SelectedDate="{Binding Date, Converter={x:Static d:DateConverters.OffsetToDate}}" HorizontalAlignment="Stretch" FontSize="16" />
+          </StackPanel>
+        </Grid>
+
+        <Grid ColumnDefinitions="*,12,*">
+          <StackPanel>
+            <TextBlock Text="{Binding IsTransfer, Converter={x:Static d:DateConverters.FromLabel}}" Classes="label" />
+            <ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding Account}" HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="q:AccountOption">
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <StackPanel Grid.Column="2">
+            <TextBlock Text="Чие е" Classes="label" />
+            <ComboBox ItemsSource="{Binding Owners}" SelectedItem="{Binding Owner}" HorizontalAlignment="Stretch" />
+          </StackPanel>
+        </Grid>
+
+        <StackPanel IsVisible="{Binding IsForeignAccount}">
+          <TextBlock Text="{Binding BaseAmountLabel}" Classes="label" TextWrapping="Wrap" />
+          <TextBox Text="{Binding AmountInBase}" PlaceholderText="{Binding EuroEstimate}" />
+        </StackPanel>
+
+        <StackPanel IsVisible="{Binding CanPayAbroad}" Margin="0,8,0,0">
+          <CheckBox Content="Платено в друга валута (в чужбина)" IsChecked="{Binding PaidAbroad}" />
+          <StackPanel IsVisible="{Binding PaidAbroad}" Spacing="4">
+            <Grid ColumnDefinitions="*,8,100">
+              <TextBox Text="{Binding PaidAmount}" PlaceholderText="колко пише на бележката, напр. 120" />
+              <ComboBox Grid.Column="2" ItemsSource="{Binding PaidCurrencies}" SelectedItem="{Binding PaidCurrency}" HorizontalAlignment="Stretch" />
+            </Grid>
+            <TextBlock Text="{Binding PaidNote}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel IsVisible="{Binding IsTransfer}">
+          <TextBlock Text="Към сметка" Classes="label" />
+          <ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding TargetAccount}" HorizontalAlignment="Stretch">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="q:AccountOption">
+                <TextBlock Text="{Binding Name}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <StackPanel IsVisible="{Binding NeedsTargetAmount}">
+            <TextBlock Text="Получена сума във валутата на сметката получател" Classes="label" />
+            <TextBox Text="{Binding TargetAmount}" PlaceholderText="напр. 518" />
+          </StackPanel>
+          <TextBlock Text="Такса (по желание)" Classes="label" />
+          <TextBox Text="{Binding Fee}" PlaceholderText="напр. 1,50" />
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                     Text="Отчита се като разход в „Такси“ от сметката, от която превеждаш. Следващият превод между същите сметки я предлага сам." />
+
+          <!-- Optional: the purchase (or sale) this money paid for, so one entry also updates „Инвестиции“ -->
+          <Border IsVisible="{Binding Trade.IsOffered}" Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="12" Margin="0,12,0,0">
+            <StackPanel Spacing="4">
+              <CheckBox IsChecked="{Binding Trade.IsEnabled}" Content="{Binding Trade.Heading}" FontWeight="SemiBold" />
+              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !Trade.IsEnabled}"
+                         Text="По желание: дяловете се записват и в „Инвестиции“, без втори запис там." />
+              <StackPanel Spacing="4" IsVisible="{Binding Trade.IsEnabled}">
+                <TextBlock Text="Инструмент" Classes="label" />
+                <ComboBox ItemsSource="{Binding Trade.Instruments}" SelectedItem="{Binding Trade.Instrument}" HorizontalAlignment="Stretch" />
+                <c:AdaptiveColumns MinColumnWidth="120" Spacing="12">
+                  <StackPanel>
+                    <TextBlock Text="Брой" Classes="label" />
+                    <TextBox Text="{Binding Trade.Quantity}" PlaceholderText="0,2039" ToolTip.Tip="Може дробно" />
+                  </StackPanel>
+                  <StackPanel>
+                    <TextBlock Text="Цена за дял" Classes="label" />
+                    <TextBox Text="{Binding Trade.Price}" PlaceholderText="от сумата" />
+                  </StackPanel>
+                  <StackPanel>
+                    <TextBlock Text="Такса брокер" Classes="label" />
+                    <TextBox Text="{Binding Trade.Fees}" PlaceholderText="0" />
+                  </StackPanel>
+                </c:AdaptiveColumns>
+                <TextBlock Text="{Binding Trade.Summary}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0" />
+                <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                           Text="Цената се смята от сумата, докато не напишеш точната от брокера. „Такса брокер“ влиза в цената на дяловете; ако таксата вече е в полето „Такса“ отгоре, тук остави 0." />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <StackPanel IsVisible="{Binding NeedsCategory}">
+          <TextBlock Text="Категория" Classes="label" />
+          <Button x:Name="CategoryField" Command="{Binding ToggleCategoriesCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                  Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,10">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border Width="28" Height="28" CornerRadius="14" Margin="0,0,10,0" IsVisible="{Binding Category, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      Background="{Binding Category.Color, Converter={StaticResource Hex}, ConverterParameter=0.2, FallbackValue=Transparent}">
+                <mi:MaterialIcon Kind="{Binding Category.Icon, FallbackValue=Shape}" Width="16" Height="16"
+                                 Foreground="{Binding Category.Color, Converter={StaticResource Hex}, FallbackValue=Gray}" />
+              </Border>
+              <TextBlock Grid.Column="1" Text="{Binding CategoryLabel}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              <mi:MaterialIcon Grid.Column="2" Kind="ChevronDown" Width="18" Height="18" Foreground="{DynamicResource MutedBrush}" />
+            </Grid>
+          </Button>
+          <ItemsControl x:Name="CategoryTiles" Classes.picking="{Binding IsPickingCategory}" ItemsSource="{Binding Categories}" Margin="0,6,0,0">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="d:CategoryTile">
+                <Button Classes="tile" Classes.selected="{Binding IsSelected}" Command="{Binding PickCommand}">
+                  <StackPanel Spacing="4">
+                    <Border Width="34" Height="34" CornerRadius="17" HorizontalAlignment="Center"
+                            Background="{Binding Color, Converter={StaticResource Hex}, ConverterParameter=0.2}">
+                      <mi:MaterialIcon Kind="{Binding Icon}" Width="18" Height="18" Foreground="{Binding Color, Converter={StaticResource Hex}}" />
+                    </Border>
+                    <TextBlock Text="{Binding Name}" FontSize="11" TextAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="88" />
+                    <TextBlock Text="{Binding Parent}" FontSize="9" Foreground="{DynamicResource MutedBrush}" TextAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="88" IsVisible="{Binding HasParent}" />
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <TextBlock Text="Бележка" Classes="label" />
+        <AutoCompleteBox x:Name="NoteBox" Text="{Binding Note}" AsyncPopulator="{Binding NotePopulator}" SelectedItem="{Binding ChosenNote}"
+                         FilterMode="None" MinimumPrefixLength="1" MaxDropDownHeight="260"
+                         PlaceholderText="напр. Фантастико, бира от Домко…" HorizontalAlignment="Stretch"
+                         ToolTip.Tip="Предлага бележки, които вече си писал; избраната попълва и обичайната ѝ категория" />
+        <TextBlock Text="Описание" Classes="label" />
+        <TextBox x:Name="DescriptionBox" Text="{Binding Description}" AcceptsReturn="True" Height="60" TextWrapping="Wrap" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

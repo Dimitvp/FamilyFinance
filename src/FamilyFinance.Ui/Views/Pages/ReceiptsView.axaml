@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             x:Class="FamilyFinance.Ui.Views.Pages.ReceiptsView"
+             x:DataType="p:ReceiptsPageViewModel">
+  <Grid RowDefinitions="Auto,*">
+    <Grid Classes="pagehead" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,0,0,16">
+      <StackPanel>
+        <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
+        <TextBlock Text="{Binding Summary}" Classes="muted" />
+      </StackPanel>
+      <Border Classes="tool1" Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="4" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Button Classes="ghost" Command="{Binding PreviousMonthCommand}"><mi:MaterialIcon Kind="ChevronLeft" Width="20" Height="20" /></Button>
+          <TextBlock Text="{Binding State.MonthTitle}" FontWeight="SemiBold" MinWidth="140" TextAlignment="Center" VerticalAlignment="Center" />
+          <Button Classes="ghost" Command="{Binding NextMonthCommand}"><mi:MaterialIcon Kind="ChevronRight" Width="20" Height="20" /></Button>
+        </StackPanel>
+      </Border>
+      <Button Classes="primary tool2" Command="{Binding AddCommand}" VerticalAlignment="Center" ToolTip.Tip="Въведи касова бележка на ръка">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+          <TextBlock Text="Нова бележка" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <ScrollViewer Grid.Row="1" Padding="0,0,8,0">
+      <Border Classes="card" Padding="8" IsVisible="{Binding !IsEmpty}" VerticalAlignment="Top">
+        <ItemsControl ItemsSource="{Binding Receipts}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="p:ReceiptRow">
+              <Button Classes="row" Command="{Binding OpenCommand}">
+                <Grid ColumnDefinitions="56,*,Auto">
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Day}" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock TextTrimming="CharacterEllipsis">
+                      <Run Text="{Binding Merchant}" FontWeight="SemiBold" />
+                      <Run Text="{Binding Store}" Foreground="{DynamicResource MutedBrush}" />
+                    </TextBlock>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <TextBlock Text="{Binding When}" Classes="muted" />
+                      <TextBlock Text="·" Classes="muted" />
+                      <TextBlock Text="{Binding Items}" Classes="muted" />
+                      <mi:MaterialIcon Kind="LinkVariant" Width="14" Height="14" Foreground="{DynamicResource IncomeBrush}" IsVisible="{Binding IsLinked}"
+                                       ToolTip.Tip="Свързана с транзакция" />
+                    </StackPanel>
+                  </StackPanel>
+                  <TextBlock Grid.Column="2" Text="{Binding Total}" Classes="amount expense" FontSize="15" VerticalAlignment="Center" Margin="8,0,0,0" />
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+    </ScrollViewer>
+
+    <StackPanel Grid.Row="1" IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+      <mi:MaterialIcon Kind="ReceiptTextOutline" Width="56" Height="56" Foreground="{DynamicResource MutedBrush}" />
+      <TextBlock Text="Няма бележки за този месец" HorizontalAlignment="Center" Classes="h2" />
+      <TextBlock Text="Добави я с „Нова бележка“ или внеси „Касови бележки.json“ от Настройки." Classes="muted" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+    </StackPanel>
+  </Grid>
+</UserControl>

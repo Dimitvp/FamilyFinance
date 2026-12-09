@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FamilyFinance.Application/FamilyFinance.Application.csproj" />
+    <Project Path="src/FamilyFinance.Ui/FamilyFinance.Ui.csproj" />
+    <Project Path="src/FamilyFinance.Desktop/FamilyFinance.Desktop.csproj" />
+    <Project Path="src/FamilyFinance.Domain/FamilyFinance.Domain.csproj" />
+    <Project Path="src/FamilyFinance.Infrastructure/FamilyFinance.Infrastructure.csproj" />
+    <Project Path="src/FamilyFinance.Relay/FamilyFinance.Relay.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FamilyFinance.Application.Tests/FamilyFinance.Application.Tests.csproj" />
+    <Project Path="tests/FamilyFinance.Domain.Tests/FamilyFinance.Domain.Tests.csproj" />
+    <Project Path="tests/FamilyFinance.Infrastructure.Tests/FamilyFinance.Infrastructure.Tests.csproj" />
+    <Project Path="tests/FamilyFinance.Relay.Tests/FamilyFinance.Relay.Tests.csproj" />
+  </Folder>
+</Solution>

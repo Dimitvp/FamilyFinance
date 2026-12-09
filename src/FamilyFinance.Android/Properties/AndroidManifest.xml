@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:installLocation="internalOnly">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <!-- No Android backup: the data is encrypted with a key that never leaves this phone, so a copy could not be opened anyway. -->
+  <application android:label="Семейни финанси" android:icon="@drawable/icon" android:allowBackup="false" android:fullBackupContent="false">
+    <!-- The camera app writes the receipt photo into our cache through this (AndroidCamera.cs). -->
+    <provider android:name="bg.svara.familyfinance.CameraFileProvider" android:authorities="bg.svara.familyfinance.camera"
+              android:exported="false" android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/camera_paths" />
+    </provider>
+  </application>
+</manifest>

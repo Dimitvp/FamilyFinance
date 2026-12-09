@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.PolicyStatementEditorView"
+             x:DataType="d:PolicyStatementEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,10,0,4" />
+    </Style>
+  </UserControl.Styles>
+  <!-- Scrolls when taller than the screen (a phone); otherwise just its content -->
+  <ScrollViewer Padding="0,0,8,0">
+    <DockPanel>
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+        <StackPanel>
+          <TextBlock Text="{Binding Title}" Classes="h1" />
+          <TextBlock Text="От годишната справка: „Състояние на личната сметка към …“" Classes="muted" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}" VerticalAlignment="Top"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+      </Grid>
+      <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
+        <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+          <Button Classes="ghost" Command="{Binding AddFundCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+              <TextBlock Text="Още фонд" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="2" Content="Отказ" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+          <Button Grid.Column="3" Classes="primary" Content="Запази" Command="{Binding SaveCommand}" IsDefault="True" />
+        </Grid>
+      </StackPanel>
+      <StackPanel>
+        <Grid ColumnDefinitions="*,12,*">
+          <StackPanel>
+            <TextBlock Text="Към дата" Classes="label" />
+            <TextBox Text="{Binding AsOf}" PlaceholderText="27.02.2027" />
+          </StackPanel>
+          <StackPanel Grid.Column="2">
+            <TextBlock Text="Суми, които изчакват инвестиция" Classes="label" />
+            <TextBox Text="{Binding Cash}" PlaceholderText="напр. 1612,34" />
+          </StackPanel>
+        </Grid>
+        <TextBlock Text="Фондове — брой дялове и стойност на дял" Classes="label" Margin="0,14,0,4" />
+        <ItemsControl ItemsSource="{Binding Funds}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="d:StatementFundRow">
+              <Grid ColumnDefinitions="*,8,120,8,120" Margin="0,2">
+                <TextBox Text="{Binding Name}" PlaceholderText="име на фонда" />
+                <TextBox Grid.Column="2" Text="{Binding Units}" PlaceholderText="дялове" TextAlignment="Right" />
+                <TextBox Grid.Column="4" Text="{Binding Price}" PlaceholderText="цена на дял" TextAlignment="Right" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Text="Внесени премии общо до тази дата" Classes="label" Margin="0,14,0,4" />
+        <TextBox Text="{Binding PaidIn}" Width="200" HorizontalAlignment="Left" />
+        <TextBlock Text="{Binding PaidInHint}" Classes="muted" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
+      </StackPanel>
+    </DockPanel>
+  </ScrollViewer>
+</UserControl>

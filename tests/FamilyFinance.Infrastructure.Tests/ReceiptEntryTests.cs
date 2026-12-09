@@ -1,0 +1,207 @@
+using FamilyFinance.Application.Currencies;
+using FamilyFinance.Application.Receipts;
+using FamilyFinance.Domain.Accounts;
+using FamilyFinance.Domain.Common;
+using FamilyFinance.Domain.Household;
+using FamilyFinance.Domain.Inflation;
+using FamilyFinance.Domain.Merchants;
+using FamilyFinance.Domain.Receipts;
+using FamilyFinance.Domain.Transactions;
+using FamilyFinance.Infrastructure.Persistence;
+using FamilyFinance.Infrastructure.Queries;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace FamilyFinance.Infrastructure.Tests;
+
+/// <summary>Receipts typed in by hand: an invented shop, a card and two expenses.</summary>
+public sealed class ReceiptEntryTests : IAsyncLifetime
+{
+    private static readonly TimeZoneInfo Utc = TimeZoneInfo.Utc;
+    private static readonly DateTimeOffset Noon = new(2026, 11, 10, 12, 0, 0, TimeSpan.Zero);
+    private readonly SqliteConnection _connection = new("Data Source=:memory:");
+    private FinanceDbContext _db = null!;
+    private Account _card = null!;
+    private Category _food = null!;
+    private readonly KeyOnlyAttachments _photos = new();
+
+    public async Task InitializeAsync()
+    {
+        await _connection.OpenAsync();
+        _db = new FinanceDbContext(new DbContextOptionsBuilder<FinanceDbContext>().UseSqlite(_connection).Options);
+        await _db.Database.EnsureCreatedAsync();
+        _card = new Account(Guid.NewGuid(), "Card", AccountType.Card, Currency.Eur, Ownership.Shared, Money.Eur(0m));
+        _food = new Category(Guid.NewGuid(), "Food", CategoryKind.Expense);
+        _db.AddRange(_card, _food);
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _db.DisposeAsync();
+        await _connection.DisposeAsync();
+    }
+
+    private ReceiptEntryService Service() => new(
+        new ReceiptRepository(_db), new ProductRepository(_db), new MerchantRepository(_db), new TransactionRepository(_db), new BaseCurrency(), _photos, _db);
+
+    private EfReceiptQueries Queries() => new(_db, Utc, new PersonalInflationCalculator(), new BaseCurrency());
+
+    private async Task<Transaction> ExpenseAsync(DateTimeOffset at, decimal amount, Ownership owner)
+    {
+        var expense = Transaction.Expense(Guid.NewGuid(), at, Money.Eur(amount), _card.Id, _food.Id, owner, "покупка");
+        _db.Add(expense);
+        await _db.SaveChangesAsync();
+        return expense;
+    }
+
+    private static ReceiptInput Input(IReadOnlyList<Guid> payments, string store = "Магазин Ябълка", decimal? total = null, Guid? owner = null) => new(
+        store, Noon, total, owner,
+        [
+            new ReceiptLineInput("Мляко 1 л", 2m, QuantityUnit.Piece, 1.80m),
+            new ReceiptLineInput("Домати", 0.75m, QuantityUnit.Kilogram, 3.20m),
+        ],
+        payments);
+
+    [Fact]
+    public async Task Save_New_AddsLinesAsProducts_LinksThePayment_AndTakesItsOwner()
+    {
+        var member = Guid.NewGuid();
+        var payment = await ExpenseAsync(Noon.AddMinutes(5), 6.00m, Ownership.Of(member));
+
+        var id = await Service().SaveAsync(null, Input([payment.Id]), CancellationToken.None);
+
+        var receipt = await _db.Receipts.Include(r => r.Lines).SingleAsync(r => r.Id == id);
+        Assert.Equal(6.00m, receipt.Total.Amount); // 2 × 1.80 + 0.75 × 3.20 = 3.60 + 2.40
+        Assert.True(receipt.IsBalanced);
+        Assert.Equal(Ownership.Of(member), receipt.Owner);
+        Assert.Equal(2, receipt.Lines.Count);
+        Assert.All(receipt.Lines, l => Assert.NotNull(l.ProductId));
+        var milk = await _db.Products.SingleAsync(p => p.Name == "Мляко 1 л");
+        Assert.Equal(QuantityUnit.Litre, milk.ComparableUnit);
+        var tomatoes = await _db.Products.SingleAsync(p => p.Name == "Домати");
+        Assert.Equal(QuantityUnit.Kilogram, tomatoes.ComparableUnit);
+        Assert.Equal(id, (await _db.Transactions.SingleAsync(t => t.Id == payment.Id)).ReceiptId);
+        Assert.NotNull(receipt.MerchantId);
+    }
+
+    [Fact]
+    public async Task Get_ReturnsWhatWasTyped()
+    {
+        var id = await Service().SaveAsync(null, Input([], total: 5.50m), CancellationToken.None);
+
+        var input = await Service().GetAsync(id, CancellationToken.None);
+
+        Assert.Equal("Магазин Ябълка", input.Store);
+        Assert.Equal(5.50m, input.Total);
+        Assert.Equal(["Мляко 1 л", "Домати"], input.Lines.Select(l => l.Product));
+        Assert.Equal(0.75m, input.Lines[1].Quantity);
+        Assert.Equal(QuantityUnit.Kilogram, input.Lines[1].Unit);
+        Assert.All(input.Lines, l => Assert.Null(l.LineTotal));
+    }
+
+    [Fact]
+    public async Task Save_Existing_RewritesLines_AndMovesThePayment()
+    {
+        var first = await ExpenseAsync(Noon, 6.00m, Ownership.Shared);
+        var second = await ExpenseAsync(Noon.AddHours(1), 4.00m, Ownership.Shared);
+        var service = Service();
+        var id = await service.SaveAsync(null, Input([first.Id]), CancellationToken.None);
+
+        var corrected = Input([second.Id]) with
+        {
+            Lines = [new ReceiptLineInput("Хляб 500 г", 1m, QuantityUnit.Piece, 4.50m, LineTotal: 4.00m)],
+        };
+        await service.SaveAsync(id, corrected, CancellationToken.None);
+
+        var receipt = await _db.Receipts.Include(r => r.Lines).SingleAsync(r => r.Id == id);
+        var line = Assert.Single(receipt.Lines);
+        Assert.Equal("Хляб 500 г", line.RawName);
+        Assert.Equal(4.00m, line.LineTotal.Amount);
+        Assert.Equal(4.00m, receipt.Total.Amount);
+        Assert.Equal(1, await _db.Set<ReceiptLine>().CountAsync());
+        Assert.Null((await _db.Transactions.SingleAsync(t => t.Id == first.Id)).ReceiptId);
+        Assert.Equal(id, (await _db.Transactions.SingleAsync(t => t.Id == second.Id)).ReceiptId);
+    }
+
+    [Fact]
+    public async Task Save_UsesTheKnownMerchant_WhenTheStoreNameContainsItsAlias()
+    {
+        var chain = new Merchant(Guid.NewGuid(), "Верига Круша");
+        chain.AddAlias("Круша", MerchantAliasSource.Receipt);
+        _db.Add(chain);
+        await _db.SaveChangesAsync();
+
+        var id = await Service().SaveAsync(null, Input([], store: "Круша Център"), CancellationToken.None);
+
+        Assert.Equal(chain.Id, (await _db.Receipts.SingleAsync(r => r.Id == id)).MerchantId);
+        Assert.Equal(1, await _db.Merchants.CountAsync());
+    }
+
+    [Fact]
+    public async Task Save_WithoutPayment_IsTheChosenMembers()
+    {
+        var member = Guid.NewGuid();
+
+        var id = await Service().SaveAsync(null, Input([], owner: member), CancellationToken.None);
+
+        Assert.Equal(Ownership.Of(member), (await _db.Receipts.SingleAsync(r => r.Id == id)).Owner);
+    }
+
+    [Theory]
+    [InlineData("", 1, 1)]
+    [InlineData("Магазин", 0, 1)]
+    [InlineData("Магазин", 1, 0)]
+    public async Task Save_RejectsAMissingStore_QuantityOrTotal(string store, int quantity, int price)
+    {
+        var input = new ReceiptInput(store, Noon, null, null, [new ReceiptLineInput("Мляко", quantity, QuantityUnit.Piece, price)], []);
+
+        await Assert.ThrowsAsync<DomainException>(() => Service().SaveAsync(null, input, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Save_KeepsThePhotoItWasReadFrom()
+    {
+        var id = await Service().SaveAsync(null, Input([]) with { NewPhotos = ["/снимки/бележка.jpg"] }, CancellationToken.None);
+
+        var receipt = await _db.Receipts.SingleAsync(r => r.Id == id);
+        Assert.Equal(["key-бележка.jpg"], receipt.Images);
+    }
+
+    [Fact]
+    public async Task PaymentChoices_AreNearbyExpenses_NotPayingAnotherReceipt()
+    {
+        var near = await ExpenseAsync(Noon.AddDays(1), 6.00m, Ownership.Shared);
+        var far = await ExpenseAsync(Noon.AddDays(9), 6.00m, Ownership.Shared);
+        var taken = await ExpenseAsync(Noon, 3.00m, Ownership.Shared);
+        await Service().SaveAsync(null, Input([taken.Id]), CancellationToken.None);
+        var mine = await ExpenseAsync(Noon.AddHours(2), 6.00m, Ownership.Shared);
+        var id = await Service().SaveAsync(null, Input([mine.Id], store: "Друг магазин"), CancellationToken.None);
+
+        var choices = await Queries().PaymentChoicesAsync(new DateOnly(2026, 11, 10), id, 3, CancellationToken.None);
+
+        Assert.Equal([mine.Id, near.Id], choices.Select(c => c.Id));
+        Assert.True(choices[0].IsLinked);
+        Assert.False(choices[1].IsLinked);
+        Assert.DoesNotContain(choices, c => c.Id == far.Id || c.Id == taken.Id);
+    }
+
+    /// <summary>Stores nothing; the key is made from the file name so the test can see which photo was kept.</summary>
+    private sealed class KeyOnlyAttachments : FamilyFinance.Application.Abstractions.IAttachmentStore
+    {
+        public Task<string> AddAsync(string sourcePath, CancellationToken cancellationToken) =>
+            Task.FromResult("key-" + Path.GetFileName(sourcePath));
+
+        public Task<bool> AddKeepingNameAsync(string sourcePath, CancellationToken cancellationToken) => Task.FromResult(true);
+
+        public Task SaveAsync(string key, Stream content, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public bool Exists(string key) => true;
+
+        public string? PathOf(string key) => null;
+
+        public void Delete(string key)
+        {
+        }
+    }
+}

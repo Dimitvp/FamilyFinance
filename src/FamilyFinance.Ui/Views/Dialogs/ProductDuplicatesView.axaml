@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             xmlns:r="using:FamilyFinance.Application.Receipts"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.ProductDuplicatesView"
+             x:DataType="d:ProductDuplicatesViewModel">
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+      <TextBlock Text="{Binding Title}" Classes="h1" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+    </Grid>
+    <TextBlock DockPanel.Dock="Top" Text="{Binding Summary}" Classes="muted" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Text="При сливане покупките, имената от бележките и връзките с магазините отиват към избраното име." Classes="muted" FontSize="12" TextWrapping="Wrap" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Button Content="Затвори" Command="{Binding CancelCommand}" />
+        <Button Classes="primary" Content="Слей всички" Command="{Binding MergeAllCommand}" />
+      </StackPanel>
+    </StackPanel>
+    <ScrollViewer>
+      <ItemsControl ItemsSource="{Binding Groups}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="d:DuplicateGroupRow">
+            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="10,8" Margin="0,0,0,6">
+              <Panel>
+              <Grid Classes="wideonly" ColumnDefinitions="*,280,Auto,Auto">
+                <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding Products}" SelectedItem="{Binding Keep}" HorizontalAlignment="Stretch" ToolTip.Tip="Името, което остава">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="r:DuplicateProduct"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Grid.Column="2" Classes="ghost" Content="Слей" Command="{Binding MergeCommand}" Margin="6,0,0,0" />
+                <Button Grid.Column="3" Classes="ghost" Content="Не са" Command="{Binding SkipCommand}" ToolTip.Tip="Различни продукти — скрий предложението" />
+              </Grid>
+              <!-- Phone: the group on top, which name stays and the buttons under it -->
+              <Grid Classes="phoneonly" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" RowSpacing="6">
+                <TextBlock Grid.ColumnSpan="3" Text="{Binding Detail}" TextWrapping="Wrap" />
+                <ComboBox Grid.Row="1" ItemsSource="{Binding Products}" SelectedItem="{Binding Keep}" HorizontalAlignment="Stretch" ToolTip.Tip="Името, което остава">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="r:DuplicateProduct"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Grid.Row="1" Grid.Column="1" Classes="ghost" Content="Слей" Command="{Binding MergeCommand}" Margin="6,0,0,0" />
+                <Button Grid.Row="1" Grid.Column="2" Classes="ghost" Content="Не са" Command="{Binding SkipCommand}" ToolTip.Tip="Различни продукти — скрий предложението" />
+              </Grid>
+              </Panel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

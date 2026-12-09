@@ -1,0 +1,177 @@
+using FamilyFinance.Application.Queries;
+using FamilyFinance.Application.Receipts;
+using FamilyFinance.Domain.Accounts;
+using FamilyFinance.Domain.Common;
+using FamilyFinance.Domain.Household;
+using FamilyFinance.Domain.Inflation;
+using FamilyFinance.Domain.Receipts;
+using FamilyFinance.Domain.Transactions;
+using FamilyFinance.Infrastructure.Persistence;
+using FamilyFinance.Infrastructure.Queries;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace FamilyFinance.Infrastructure.Tests;
+
+/// <summary>Invented receipts: two shops, five common products, two months.</summary>
+public sealed class ReceiptImportTests : IAsyncLifetime
+{
+    private static readonly TimeZoneInfo Utc = TimeZoneInfo.Utc;
+    private readonly SqliteConnection _connection = new("Data Source=:memory:");
+    private FinanceDbContext _db = null!;
+
+    public async Task InitializeAsync()
+    {
+        await _connection.OpenAsync();
+        _db = new FinanceDbContext(new DbContextOptionsBuilder<FinanceDbContext>().UseSqlite(_connection).Options);
+        await _db.Database.EnsureCreatedAsync();
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _db.DisposeAsync();
+        await _connection.DisposeAsync();
+    }
+
+    private ReceiptImportService Importer() => new(
+        new ReceiptRepository(_db), new ProductRepository(_db), new MerchantRepository(_db), new TransactionRepository(_db),
+        new AccountRepository(_db), new MemberRepository(_db), Utc, _db);
+
+    private EfReceiptQueries Queries() => new(_db, Utc, new PersonalInflationCalculator(), new FamilyFinance.Application.Currencies.BaseCurrency());
+
+    private static ReceiptData Receipt(string file, string shop, int month, decimal milk, decimal bread, decimal water, DateTime? paidAt = null) => new(
+        file, shop.ToLowerInvariant(), shop, new DateOnly(2026, month, 10), "12:00:00", "EUR", (milk + bread + water) * 2, false,
+        paidAt is { } at ? [new PaymentData(at, (milk + bread + water) * 2, "Card")] : [],
+        [
+            new("МЛЯКО 1Л", "Мляко Верея 1 л", "мляко", 1, "бр", milk, milk),
+            new("ХЛЯБ", "Хляб Добруджа 500 г", "хляб", 2, "бр", bread / 2, bread),
+            new("ВОДА", "Вода Девин 1.5 л", "напитки", 1, "бр", water, water),
+            new("ЯЙЦА", "Яйца 10 бр", "яйца", 1, "бр", milk, milk),
+            new("СИРЕНЕ", "Сирене 400 г", "млечни", 1, "бр", bread + water, bread + water),
+        ]);
+
+    [Fact]
+    public async Task Import_LinksPayments_IsIdempotent_AndFeedsPricesStoresAndInflation()
+    {
+        var card = new Account(Guid.NewGuid(), "Card", AccountType.Card, Currency.Eur, Ownership.Shared, Money.Eur(0m));
+        var food = new Category(Guid.NewGuid(), "Food", CategoryKind.Expense);
+        _db.AddRange(card, food);
+        var paidAt = new DateTime(2026, 5, 10, 12, 30, 15);
+        var expense = Transaction.Expense(Guid.NewGuid(), new DateTimeOffset(paidAt, TimeSpan.Zero), Money.Eur(8.00m), card.Id, food.Id, Ownership.Shared, "Lidl");
+        _db.Add(expense);
+        await _db.SaveChangesAsync();
+
+        var data = new ReceiptsData(
+            [new("lidl", "Lidl", "Лидл ЕООД", "131071587", ["Lidl"]), new("shop", "Shop", null, null, ["Shop"])],
+            [
+                Receipt("a.jpg", "Lidl", 5, 1.00m, 2.00m, 1.00m, paidAt),
+                Receipt("b.jpg", "Shop", 5, 1.20m, 2.40m, 1.20m),
+                Receipt("c.jpg", "Lidl", 6, 1.10m, 2.20m, 1.10m),
+                Receipt("d.jpg", "Shop", 6, 1.32m, 2.64m, 1.32m),
+            ]);
+
+        var first = await Importer().ImportAsync(data, default);
+        var second = await Importer().ImportAsync(data, default);
+
+        Assert.Equal((4, 0, 1, 5, 2), (first.Added, first.Skipped, first.LinkedPayments, first.NewProducts, first.NewMerchants));
+        Assert.Equal((0, 4), (second.Added, second.Skipped));
+        _db.ChangeTracker.Clear();
+        Assert.NotNull((await _db.Transactions.SingleAsync()).ReceiptId);
+
+        var products = await Queries().ProductsAsync(OwnerFilter.Everyone, default);
+        var bread = products.Single(p => p.Name.StartsWith("Хляб", StringComparison.Ordinal));
+        Assert.Equal(QuantityUnit.Kilogram, bread.Unit);
+        Assert.Equal(2.00m, bread.MinPrice); // 1.00 per 500 g loaf = 2.00 per kg
+        Assert.Equal("Lidl", bread.MinMerchant);
+
+        var stores = await Queries().MerchantIndexAsync(OwnerFilter.Everyone, default);
+        Assert.Equal("Lidl", stores[0].Merchant);
+        Assert.True(stores[0].Index < 100m && stores[1].Index > 100m);
+
+        var index = await Queries().PersonalInflationAsync(OwnerFilter.Everyone, default);
+        Assert.Equal(2, index.Count);
+        Assert.Equal(10.00m, index[1].MonthOverMonthChangePercent); // every price +10 %
+
+        var receipts = await Queries().ListAsync(2026, 5, OwnerFilter.Everyone, default);
+        Assert.Equal(2, receipts.Count);
+        var detail = await Queries().GetAsync(receipts.Single(r => r.IsLinked).Id, default);
+        Assert.Single(detail!.Payments);
+        Assert.Equal(5, detail.Lines.Count);
+    }
+
+    [Fact]
+    public async Task RenameProducts_MovesTheLineToAnotherProduct()
+    {
+        await Importer().ImportAsync(new ReceiptsData([], [Receipt("a.jpg", "Lidl", 5, 1m, 2m, 1m)]), default);
+        var receipt = await _db.Receipts.Include(r => r.Lines).SingleAsync();
+        var milkLine = receipt.Lines.Single(l => l.RawName == "МЛЯКО 1Л");
+
+        await new ReceiptService(new ReceiptRepository(_db), new ProductRepository(_db), _db)
+            .RenameProductsAsync(receipt.Id, new Dictionary<Guid, string> { [milkLine.Id] = "Прясно мляко Верея 3% 1 л" }, default);
+
+        var detail = await Queries().GetAsync(receipt.Id, default);
+        Assert.Equal("Прясно мляко Верея 3% 1 л", detail!.Lines.Single(l => l.Id == milkLine.Id).ProductName);
+        Assert.Equal(6, await _db.Products.CountAsync());
+    }
+
+    private ProductService Products() => new(new ProductRepository(_db), new ReceiptRepository(_db), Queries(), _db);
+
+    private async Task<Guid> ProductIdAsync(string name) => (await _db.Products.SingleAsync(p => p.Name == name)).Id;
+
+    [Fact]
+    public async Task SaveProduct_RenamesAndResizes_SoPricesFollow()
+    {
+        await Importer().ImportAsync(new ReceiptsData([], [Receipt("a.jpg", "Lidl", 5, 1m, 2m, 1m)]), default);
+        var eggs = await ProductIdAsync("Яйца 10 бр");
+
+        var id = await Products().SaveAsync(eggs, new ProductChange("Яйца L Мизия 10 бр", "яйца", new ProductSize(QuantityUnit.Piece, 10m)), new Dictionary<Guid, string>(), default);
+
+        Assert.Equal(eggs, id);
+        var details = await Products().GetAsync(eggs, default);
+        Assert.Equal("Яйца L Мизия 10 бр", details.Name);
+        Assert.Equal(new ProductSize(QuantityUnit.Piece, 10m), details.Size);
+        Assert.Equal(1.00m, (await Queries().ProductHistoryAsync(eggs, OwnerFilter.Everyone, default))!.Points.Single().PricePerUnit); // a piece price is per package
+        var water = await ProductIdAsync("Вода Девин 1.5 л");
+        await Products().SaveAsync(water, new ProductChange("Вода Девин 1.5 л", "напитки", new ProductSize(QuantityUnit.Litre, 0.5m)), new Dictionary<Guid, string>(), default);
+        Assert.Equal(2.00m, (await Queries().ProductHistoryAsync(water, OwnerFilter.Everyone, default))!.Points.Single().PricePerUnit);
+    }
+
+    [Fact]
+    public async Task SaveProduct_WithAnExistingName_MergesTheTwo()
+    {
+        await Importer().ImportAsync(new ReceiptsData([], [Receipt("a.jpg", "Lidl", 5, 1m, 2m, 1m), Receipt("b.jpg", "Billa", 6, 1.2m, 2m, 1m)]), default);
+        var milk = await ProductIdAsync("Мляко Верея 1 л");
+        var eggs = await ProductIdAsync("Яйца 10 бр");
+
+        var id = await Products().SaveAsync(eggs, new ProductChange("мляко верея 1 л", "мляко", new ProductSize(QuantityUnit.Litre, 1m)), new Dictionary<Guid, string>(), default);
+
+        Assert.Equal(milk, id);
+        Assert.False(await _db.Products.AnyAsync(p => p.Id == eggs));
+        Assert.Equal(4, (await Products().GetAsync(milk, default)).Purchases.Count);
+        Assert.Contains("Яйца 10 бр", (await _db.Products.SingleAsync(p => p.Id == milk)).Aliases);
+    }
+
+    [Fact]
+    public async Task SaveProduct_SplitsPurchases_AndDropsAnEmptyProduct()
+    {
+        await Importer().ImportAsync(new ReceiptsData([], [Receipt("a.jpg", "Lidl", 5, 1m, 2m, 1m), Receipt("b.jpg", "Billa", 6, 1.2m, 2m, 1m)]), default);
+        var water = await ProductIdAsync("Вода Девин 1.5 л");
+        var points = (await Products().GetAsync(water, default)).Purchases;
+        var billa = points.Single(p => p.Merchant == "Billa").LineId;
+
+        await Products().SaveAsync(water, new ProductChange("Вода Девин 1.5 л", "напитки", new ProductSize(QuantityUnit.Litre, 1.5m)),
+            new Dictionary<Guid, string> { [billa] = "Вода Банкя 1.5 л" }, default);
+
+        Assert.Single((await Products().GetAsync(water, default)).Purchases);
+        var bankya = await ProductIdAsync("Вода Банкя 1.5 л");
+        Assert.Equal("напитки", (await Products().GetAsync(bankya, default)).Category);
+
+        var lidl = points.Single(p => p.Merchant == "Lidl").LineId;
+        var left = await Products().SaveAsync(water, new ProductChange("Вода Девин 1.5 л", "напитки", new ProductSize(QuantityUnit.Litre, 1.5m)),
+            new Dictionary<Guid, string> { [lidl] = "Вода Банкя 1.5 л" }, default);
+
+        Assert.Null(left);
+        Assert.False(await _db.Products.AnyAsync(p => p.Id == water));
+        Assert.Equal(2, (await Products().GetAsync(bankya, default)).Purchases.Count);
+    }
+}

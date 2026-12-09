@@ -1,0 +1,172 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             x:Class="FamilyFinance.Ui.Views.Pages.MonthlyReviewView"
+             x:DataType="p:MonthlyReviewPageViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.mark">
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="Button.mark.kept">
+      <Setter Property="Background" Value="{DynamicResource IncomeSoftBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource IncomeBrush}" />
+    </Style>
+    <Style Selector="Button.mark.broken">
+      <Setter Property="Background" Value="{DynamicResource ExpenseSoftBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource ExpenseBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,*">
+    <Grid Classes="pagehead" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,16">
+      <StackPanel>
+        <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
+        <TextBlock Text="В края на месеца: какво показват числата, какво се получи, какво да промениш и спазени ли са личните ти принципи." Classes="muted" TextWrapping="Wrap" />
+      </StackPanel>
+      <Border Classes="tool1" Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="4" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Button Classes="ghost" Command="{Binding PreviousMonthCommand}"><mi:MaterialIcon Kind="ChevronLeft" Width="20" Height="20" /></Button>
+          <TextBlock Text="{Binding State.MonthTitle}" FontWeight="SemiBold" MinWidth="140" TextAlignment="Center" VerticalAlignment="Center" />
+          <Button Classes="ghost" Command="{Binding NextMonthCommand}"><mi:MaterialIcon Kind="ChevronRight" Width="20" Height="20" /></Button>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <ScrollViewer Grid.Row="1" Padding="0,0,8,0">
+      <StackPanel Spacing="16">
+        <!-- The month's numbers -->
+        <Border Classes="card" IsVisible="{Binding !HasData}">
+          <TextBlock Text="За този месец няма записани приходи или разходи." Classes="muted" TextWrapping="Wrap" />
+        </Border>
+        <c:AdaptiveColumns IsVisible="{Binding HasData}">
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Приходи" Classes="muted" />
+              <TextBlock Text="{Binding Income}" Classes="big income" />
+            </StackPanel>
+          </Border>
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Разходи" Classes="muted" />
+              <TextBlock Text="{Binding Spending}" Classes="big expense" />
+              <TextBlock Text="{Binding LoanPayments}" Classes="muted" FontSize="11" IsVisible="{Binding LoanPayments, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <TextBlock Text="{Binding SpendingComparison}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Остават" Classes="muted" />
+              <TextBlock Text="{Binding LeftOver}" Classes="big" Classes.income="{Binding IsInTheBlack}" Classes.expense="{Binding !IsInTheBlack}" />
+              <TextBlock Text="{Binding SavingsRate}" Classes="muted" FontSize="11" />
+            </StackPanel>
+          </Border>
+        </c:AdaptiveColumns>
+
+        <Border Classes="card" IsVisible="{Binding HasChanges}">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Спрямо миналия месец" Classes="h2" />
+            <ItemsControl ItemsSource="{Binding SpentMore}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:ChangeRow">
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Category}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="11" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding Change}" Classes="expense" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ItemsControl ItemsSource="{Binding SpentLess}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:ChangeRow">
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Category}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="11" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding Change}" Classes="income" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- Notes -->
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Бележки за месеца" Classes="h2" />
+            <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Padding="10,8" IsVisible="{Binding LastToChange, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <StackPanel Spacing="2">
+                <TextBlock Text="Миналия път реши да промениш:" Classes="muted" FontSize="11" />
+                <TextBlock Text="{Binding LastToChange}" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+            <TextBlock Text="Какво се получи" Classes="muted" />
+            <TextBox Text="{Binding WentWell}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70" PlaceholderText="напр. спазихме бюджета за храна, внесохме в аварийния фонд" />
+            <TextBlock Text="Какво да променя" Classes="muted" />
+            <TextBox Text="{Binding ToChange}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70" PlaceholderText="напр. по-малко поръчки за храна, да спра неизползван абонамент" />
+            <WrapPanel>
+              <Button Classes="primary" Command="{Binding SaveNotesCommand}" IsEnabled="{Binding CanSaveNotes}" Margin="0,0,8,8">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <mi:MaterialIcon Kind="ContentSave" Width="18" Height="18" />
+                  <TextBlock Text="Запази бележките" />
+                </StackPanel>
+              </Button>
+              <Button Command="{Binding CopyForAiCommand}" Margin="0,0,8,8" ToolTip.Tip="Числата, бележките и принципите като текст — за AI чат по твой избор">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <mi:MaterialIcon Kind="ContentCopy" Width="18" Height="18" />
+                  <TextBlock Text="Копирай обобщение за AI" />
+                </StackPanel>
+              </Button>
+            </WrapPanel>
+            <TextBlock Text="{Binding Message}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+        </Border>
+
+        <!-- Principles -->
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Лични принципи" Classes="h2" />
+            <TextBlock Text="Правила, които сте си поставили („не купувам на изплащане“, „първо спестявам, после харча“). Отбележи за месеца дали са спазени; второ натискане маха отметката." Classes="muted" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding Principles}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:PrincipleRow">
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,6">
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                      <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding History}" Classes="muted" FontSize="11" IsVisible="{Binding HasHistory}" />
+                      <TextBlock Text="вече не се следи" Classes="muted" FontSize="11" IsVisible="{Binding IsRetired}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                      <Button Classes="mark" Classes.kept="{Binding IsKept}" Command="{Binding KeptCommand}" ToolTip.Tip="Спазен">
+                        <mi:MaterialIcon Kind="Check" Width="18" Height="18" />
+                      </Button>
+                      <Button Classes="mark" Classes.broken="{Binding IsBroken}" Command="{Binding BrokenCommand}" ToolTip.Tip="Нарушен">
+                        <mi:MaterialIcon Kind="Close" Width="18" Height="18" />
+                      </Button>
+                      <Button Classes="ghost" Command="{Binding RetireCommand}" IsVisible="{Binding !IsRetired}" ToolTip.Tip="Спри да го следиш (остава в старите месеци)">
+                        <mi:MaterialIcon Kind="ArchiveOutline" Width="18" Height="18" />
+                      </Button>
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBox Text="{Binding NewPrinciple}" PlaceholderText="Нов принцип" />
+              <Button Grid.Column="1" Classes="primary" Command="{Binding AddPrincipleCommand}" Margin="8,0,0,0">
+                <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+              </Button>
+            </Grid>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.IncomeSourceEditorView"
+             x:DataType="d:IncomeSourceEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,10,0,4" />
+    </Style>
+  </UserControl.Styles>
+  <!-- Scrolls when taller than the screen (a phone); otherwise just its content -->
+  <ScrollViewer Padding="0,0,8,0">
+    <StackPanel>
+      <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+        <TextBlock Text="{Binding Title}" Classes="h1" />
+        <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+      </Grid>
+      <Grid ColumnDefinitions="*,12,*">
+        <StackPanel>
+          <TextBlock Text="Име" Classes="label" />
+          <TextBox Text="{Binding Name}" PlaceholderText="напр. Заплата" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="Чий е" Classes="label" />
+          <ComboBox ItemsSource="{Binding Owners}" SelectedItem="{Binding Owner}" HorizontalAlignment="Stretch" />
+        </StackPanel>
+      </Grid>
+      <Grid ColumnDefinitions="*,12,*">
+        <StackPanel>
+          <TextBlock Text="Нето на месец" Classes="label" />
+          <TextBox Text="{Binding Net}" FontSize="18" FontWeight="SemiBold" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="Бруто на месец (ако го знаеш)" Classes="label" />
+          <TextBox Text="{Binding Gross}" PlaceholderText="празно = оценка" />
+        </StackPanel>
+      </Grid>
+      <TextBlock Text="Без бруто приложението прави оценка по ставките от твоите фишове (осигуровки 13,78 % и данък 10 %). Оценката приема, че няма други удръжки и придобивки." Classes="muted" TextWrapping="Wrap" Margin="0,10,0,0" />
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap" Margin="0,10,0,0"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,18,0,0">
+        <Button Classes="danger" Command="{Binding DeleteCommand}" IsVisible="{Binding IsEditing}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="Delete" Width="18" Height="18" />
+            <TextBlock Text="Изтрий" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="2" Content="Отказ" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+        <Button Grid.Column="3" Classes="primary" Content="Запази" Command="{Binding SaveCommand}" IsDefault="True" />
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

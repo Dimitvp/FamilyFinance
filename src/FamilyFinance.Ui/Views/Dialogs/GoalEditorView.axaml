@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.GoalEditorView"
+             x:DataType="d:GoalEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,10,0,4" />
+    </Style>
+  </UserControl.Styles>
+  <!-- Scrolls when taller than the screen (a phone); otherwise just its content -->
+  <ScrollViewer Padding="0,0,8,0">
+    <StackPanel>
+      <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+        <TextBlock Text="{Binding Title}" Classes="h1" />
+        <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+      </Grid>
+      <TextBlock Text="По „Умни пари“: конкретна сума, със срок, реалистична и в синхрон с ценностите ти." Classes="muted" TextWrapping="Wrap" />
+
+      <TextBlock Text="Цел" Classes="label" />
+      <TextBox Text="{Binding Name}" PlaceholderText="напр. първоначална вноска за жилище, авариен фонд, образование за детето" />
+
+      <TextBlock Text="Защо е важна за мен" Classes="label" />
+      <TextBox Text="{Binding Why}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="54" PlaceholderText="ценността зад целта — напр. сигурност за семейството" />
+
+      <Grid ColumnDefinitions="*,12,*">
+        <StackPanel>
+          <TextBlock Classes="label">
+            <Run Text="Сума, " /><Run Text="{Binding Currency}" />
+          </TextBlock>
+          <TextBox Text="{Binding Target}" FontSize="18" FontWeight="SemiBold" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="До кога" Classes="label" />
+          <CalendarDatePicker SelectedDate="{Binding By}" HorizontalAlignment="Stretch" />
+        </StackPanel>
+      </Grid>
+
+      <Grid ColumnDefinitions="*,12,*">
+        <StackPanel>
+          <TextBlock Text="Чия е" Classes="label" />
+          <ComboBox ItemsSource="{Binding Owners}" SelectedItem="{Binding Owner}" HorizontalAlignment="Stretch" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="Очаквана доходност, % годишно" Classes="label" />
+          <TextBox Text="{Binding ExpectedReturn}" PlaceholderText="само ако парите са инвестирани" />
+        </StackPanel>
+      </Grid>
+
+      <TextBlock Text="Пълни се от сметките" Classes="label" />
+      <ItemsControl ItemsSource="{Binding Accounts}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="d:AccountToggle">
+            <ToggleButton Content="{Binding Name}" IsChecked="{Binding IsSelected}" Margin="0,0,6,6" CornerRadius="10" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <TextBlock Text="Събрано другаде (извън сметките в приложението)" Classes="label" />
+      <TextBox Text="{Binding SavedElsewhere}" PlaceholderText="0" />
+
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap" Margin="0,10,0,0"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,18,0,0">
+        <Button Classes="danger" Command="{Binding DeleteCommand}" IsVisible="{Binding IsEditing}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="Delete" Width="18" Height="18" />
+            <TextBlock Text="Изтрий" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="2" Content="Отказ" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+        <Button Grid.Column="3" Classes="primary" Content="Запази" Command="{Binding SaveCommand}" IsDefault="True" />
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

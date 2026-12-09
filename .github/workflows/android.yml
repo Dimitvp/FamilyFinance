@@ -1,0 +1,94 @@
+# The Android app as an APK to install on a phone directly (no Google Play yet).
+# On every merge into main, for pull requests (as a check), and on demand. The APK is kept as a run artifact and on the "android" pre-release.
+# Signed with the project's key (secrets ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD) so that a new APK
+# installs over the old one and keeps the data; without them it is signed with a throwaway key.
+name: Android
+
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', '.github/workflows/android.yml']
+  pull_request:
+    paths: ['src/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: '21'
+
+      - name: Android workload
+        run: dotnet workload install android
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/familyfinance.keystore"
+            {
+              echo "SIGNING=-p:AndroidSigningKeyStore=$RUNNER_TEMP/familyfinance.keystore -p:AndroidSigningKeyAlias=familyfinance -p:AndroidSigningKeyPass=env:KEYSTORE_PASSWORD -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD"
+            } >> "$GITHUB_ENV"
+          else
+            echo "::warning::No ANDROID_KEYSTORE_B64 secret: the APK is signed with a throwaway key and will not install over an earlier one."
+          fi
+
+      # Numbers continue after the private repository's last build (1.0.97), so a new APK installs over an old one.
+      - name: Version
+        run: echo "BUILD=$(( ${{ github.run_number }} + 200 ))" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: >
+          dotnet publish src/FamilyFinance.Android -c Release -f net10.0-android
+          -p:ApplicationVersion=$BUILD -p:ApplicationDisplayVersion=1.0.$BUILD
+          -p:AndroidSdkDirectory="$ANDROID_HOME" $SIGNING -o out
+
+      # Compiled ahead of time (see FamilyFinance.Android.csproj): the one APK since the trial of 07.12.2026.
+      - name: Name the APK
+        run: |
+          apk=$(ls out/*-Signed.apk | head -1)
+          mv "$apk" "out/FamilyFinance-1.0.$BUILD.apk"
+          ls -la out/*.apk
+
+      # The APK to install is on the "android" pre-release (releases do not count against Actions storage).
+      # The run's copy is only for trying a pull request's build: kept a day, and a full storage never fails the build.
+      - uses: actions/upload-artifact@v7
+        if: github.ref != 'refs/heads/main'
+        continue-on-error: true
+        with:
+          name: FamilyFinance-android
+          path: out/FamilyFinance-*.apk
+          retention-days: 1
+
+      - name: Publish on the "android" pre-release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android >/dev/null 2>&1 || gh release create android --prerelease --title "Android (APK)" --notes "The latest Android build. Install the APK on the phone; a newer one installs over it."
+          gh release upload android out/FamilyFinance-*.apk --clobber
+          # Only the newest APK stays (the old "-fast" ones go too), so there is no doubt which to install.
+          keep=$(cd out && ls FamilyFinance-*.apk)
+          gh release view android --json assets --jq ".assets[].name" | grep -vxF "$keep" | while read -r old; do gh release delete-asset android "$old" --yes; done

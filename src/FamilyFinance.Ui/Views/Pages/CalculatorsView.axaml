@@ -1,0 +1,139 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             x:Class="FamilyFinance.Ui.Views.Pages.CalculatorsView"
+             x:DataType="p:CalculatorsPageViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Opacity" Value="0.75" />
+      <Setter Property="Margin" Value="0,0,0,2" />
+    </Style>
+    <Style Selector="TextBlock.error">
+      <Setter Property="Foreground" Value="{DynamicResource ExpenseBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </UserControl.Styles>
+
+  <ScrollViewer Padding="0,0,8,0">
+    <StackPanel Spacing="16">
+      <StackPanel Classes="pagehead">
+        <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
+        <TextBlock Text="Бързи сметки по формулите от „Умни пари“. Числата не се записват." Classes="muted" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <!-- Compound interest -->
+      <Border Classes="card" DataContext="{Binding Growth}">
+        <StackPanel Spacing="10" x:DataType="p:CompoundGrowthCard">
+          <TextBlock Text="Сложна лихва" Classes="h2" />
+          <TextBlock Text="Колко ще стане сума, към която добавяш всеки месец (DCA). Доходността се олихвява месечно." Classes="muted" TextWrapping="Wrap" />
+          <c:AdaptiveColumns>
+            <StackPanel><TextBlock Text="Начална сума" Classes="muted label" /><TextBox Text="{Binding Start}" /></StackPanel>
+            <StackPanel><TextBlock Text="Всеки месец" Classes="muted label" /><TextBox Text="{Binding Monthly}" /></StackPanel>
+            <StackPanel><TextBlock Text="Доходност, % годишно" Classes="muted label" /><TextBox Text="{Binding Rate}" /></StackPanel>
+            <StackPanel><TextBlock Text="Години" Classes="muted label" /><TextBox Text="{Binding Years}" /></StackPanel>
+          </c:AdaptiveColumns>
+          <TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding !HasResult}" />
+          <StackPanel Spacing="10" IsVisible="{Binding HasResult}">
+            <c:AdaptiveColumns>
+              <Border Classes="stat"><StackPanel><TextBlock Text="Ще имаш" Classes="muted" /><TextBlock Text="{Binding FinalValue}" Classes="big income" /></StackPanel></Border>
+              <Border Classes="stat"><StackPanel><TextBlock Text="От тях вложени" Classes="muted" /><TextBlock Text="{Binding Contributed}" Classes="big" /></StackPanel></Border>
+              <Border Classes="stat"><StackPanel><TextBlock Text="Доход от лихвата" Classes="muted" /><TextBlock Text="{Binding Growth}" Classes="big income" /></StackPanel></Border>
+            </c:AdaptiveColumns>
+            <Grid ColumnDefinitions="80,*,*">
+              <TextBlock Text="След" Classes="muted" />
+              <TextBlock Grid.Column="1" Text="Вложени" Classes="muted" TextAlignment="Right" />
+              <TextBlock Grid.Column="2" Text="Стойност" Classes="muted" TextAlignment="Right" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Milestones}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:GrowthRow">
+                  <Grid ColumnDefinitions="80,*,*" Margin="0,2">
+                    <TextBlock Text="{Binding Year}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Contributed}" TextAlignment="Right" />
+                    <TextBlock Grid.Column="2" Text="{Binding Value}" TextAlignment="Right" FontWeight="SemiBold" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Loan -->
+      <Border Classes="card" DataContext="{Binding Loan}">
+        <StackPanel Spacing="10" x:DataType="p:LoanCard">
+          <TextBlock Text="Кредит" Classes="h2" />
+          <TextBlock Text="Месечна вноска при равни (анюитетни) вноски и колко лихва ще платиш общо." Classes="muted" TextWrapping="Wrap" />
+          <c:AdaptiveColumns>
+            <StackPanel><TextBlock Text="Сума на кредита" Classes="muted label" /><TextBox Text="{Binding Principal}" /></StackPanel>
+            <StackPanel><TextBlock Text="Лихва, % годишно" Classes="muted label" /><TextBox Text="{Binding Rate}" /></StackPanel>
+            <StackPanel><TextBlock Text="Срок, години" Classes="muted label" /><TextBox Text="{Binding Years}" /></StackPanel>
+          </c:AdaptiveColumns>
+          <TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding !HasResult}" />
+          <c:AdaptiveColumns IsVisible="{Binding HasResult}">
+            <Border Classes="stat"><StackPanel><TextBlock Text="Вноска на месец" Classes="muted" /><TextBlock Text="{Binding Payment}" Classes="big" /></StackPanel></Border>
+            <Border Classes="stat"><StackPanel><TextBlock Text="Лихва общо" Classes="muted" /><TextBlock Text="{Binding Interest}" Classes="big expense" /></StackPanel></Border>
+            <Border Classes="stat"><StackPanel><TextBlock Text="Платено общо" Classes="muted" /><TextBlock Text="{Binding TotalPaid}" Classes="big" /></StackPanel></Border>
+          </c:AdaptiveColumns>
+        </StackPanel>
+      </Border>
+
+      <!-- Rental property -->
+      <Border Classes="card" DataContext="{Binding Rental}">
+        <StackPanel Spacing="10" x:DataType="p:RentalCard">
+          <TextBlock Text="Имот под наем" Classes="h2" />
+          <TextBlock Text="Нетна доходност = (наем за година − разходи за година) ÷ цена. Разходите: данък сгради, такса смет, застраховка, ремонти, празни месеци, данък върху наема." Classes="muted" TextWrapping="Wrap" />
+          <c:AdaptiveColumns>
+            <StackPanel><TextBlock Text="Цена на имота" Classes="muted label" /><TextBox Text="{Binding Price}" /></StackPanel>
+            <StackPanel><TextBlock Text="Наем на месец" Classes="muted label" /><TextBox Text="{Binding Rent}" /></StackPanel>
+            <StackPanel><TextBlock Text="Разходи за година" Classes="muted label" /><TextBox Text="{Binding Costs}" /></StackPanel>
+          </c:AdaptiveColumns>
+          <TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding !HasResult}" />
+          <StackPanel Spacing="8" IsVisible="{Binding HasResult}">
+            <c:AdaptiveColumns>
+              <Border Classes="stat"><StackPanel><TextBlock Text="Брутна доходност" Classes="muted" /><TextBlock Text="{Binding GrossYield}" Classes="big" /></StackPanel></Border>
+              <Border Classes="stat"><StackPanel><TextBlock Text="Нетна доходност" Classes="muted" /><TextBlock Text="{Binding NetYield}" Classes="big" Classes.income="{Binding IsGood}" Classes.expense="{Binding !IsGood}" /></StackPanel></Border>
+              <Border Classes="stat"><StackPanel><TextBlock Text="Изплаща се за" Classes="muted" /><TextBlock Text="{Binding Payback}" Classes="big" /></StackPanel></Border>
+            </c:AdaptiveColumns>
+            <TextBlock Text="{Binding Verdict}" Classes="muted" TextWrapping="Wrap" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Annualised return -->
+      <Border Classes="card" DataContext="{Binding AnnualReturn}">
+        <StackPanel Spacing="10" x:DataType="p:AnnualReturnCard">
+          <TextBlock Text="Годишна доходност" Classes="h2" />
+          <TextBlock Text="Печалба за няколко дни, превърната в % годишно: (печалба × 365 ÷ (вложени × дни)) × 100 — за сравнение с депозит." Classes="muted" TextWrapping="Wrap" />
+          <c:AdaptiveColumns>
+            <StackPanel><TextBlock Text="Вложени" Classes="muted label" /><TextBox Text="{Binding Invested}" /></StackPanel>
+            <StackPanel><TextBlock Text="Печалба" Classes="muted label" /><TextBox Text="{Binding Profit}" /></StackPanel>
+            <StackPanel><TextBlock Text="Дни" Classes="muted label" /><TextBox Text="{Binding Days}" /></StackPanel>
+          </c:AdaptiveColumns>
+          <TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding !HasResult}" />
+          <Border Classes="stat" IsVisible="{Binding HasResult}" HorizontalAlignment="Left">
+            <StackPanel><TextBlock Text="Годишно" Classes="muted" /><TextBlock Text="{Binding Yearly}" Classes="big" /></StackPanel>
+          </Border>
+        </StackPanel>
+      </Border>
+      <!-- Withdrawal rate -->
+      <Border Classes="card" DataContext="{Binding Withdrawal}">
+        <StackPanel Spacing="10" x:DataType="p:WithdrawalCard">
+          <TextBlock Text="Процент на теглене" Classes="h2" />
+          <TextBlock Text="Колко капитал е нужен, за да живееш от инвестициите. 4 % годишно е популярното правило (проучването „Тринити“, данни от САЩ за 30 години) — ориентир, не гаранция; не е от „Умни пари“." Classes="muted" TextWrapping="Wrap" />
+          <c:AdaptiveColumns>
+            <StackPanel><TextBlock Text="Желан доход на месец" Classes="muted label" /><TextBox Text="{Binding WantedIncome}" /></StackPanel>
+            <StackPanel><TextBlock Text="Имам капитал" Classes="muted label" /><TextBox Text="{Binding Capital}" /></StackPanel>
+            <StackPanel><TextBlock Text="Теглене, % годишно" Classes="muted label" /><TextBox Text="{Binding Rate}" /></StackPanel>
+          </c:AdaptiveColumns>
+          <TextBlock Text="{Binding Error}" Classes="error" IsVisible="{Binding !HasResult}" />
+          <c:AdaptiveColumns IsVisible="{Binding HasResult}">
+            <Border Classes="stat"><StackPanel><TextBlock Text="Нужен капитал" Classes="muted" /><TextBlock Text="{Binding CapitalNeeded}" Classes="big" /></StackPanel></Border>
+            <Border Classes="stat"><StackPanel><TextBlock Text="Капиталът ти дава на месец" Classes="muted" /><TextBlock Text="{Binding IncomeFromCapital}" Classes="big income" /></StackPanel></Border>
+          </c:AdaptiveColumns>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

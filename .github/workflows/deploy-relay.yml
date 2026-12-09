@@ -1,0 +1,35 @@
+# Deploys the relay to the Hetzner server. Manual only, and only once these secrets exist in the repository:
+#   RELAY_SSH_HOST, RELAY_SSH_USER, RELAY_SSH_KEY (a deploy key allowed only for this), RELAY_DB_PASSWORD.
+# Optional: RELAY_CONTACT_EMAIL, the address shown on https://<relay>/privacy (Google Play links there).
+name: Deploy relay
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Build image
+        run: docker build -f src/FamilyFinance.Relay/Dockerfile -t familyfinance-relay:latest . && docker save familyfinance-relay:latest | gzip > relay.tar.gz
+
+      - name: Copy to the server and restart
+        env:
+          SSH_KEY: ${{ secrets.RELAY_SSH_KEY }}
+          HOST: ${{ secrets.RELAY_SSH_HOST }}
+          USER: ${{ secrets.RELAY_SSH_USER }}
+          RELAY_DB_PASSWORD: ${{ secrets.RELAY_DB_PASSWORD }}
+          RELAY_CONTACT_EMAIL: ${{ secrets.RELAY_CONTACT_EMAIL }}
+        run: |
+          install -m 600 /dev/null key && printf '%s\n' "$SSH_KEY" > key
+          ssh -i key -o StrictHostKeyChecking=accept-new "$USER@$HOST" 'mkdir -p /opt/familyfinance-relay'
+          scp -i key relay.tar.gz deploy/relay/docker-compose.prod.yml "$USER@$HOST:/opt/familyfinance-relay/"
+          # The password goes through stdin into a root-only .env, never into a command line.
+          printf 'RELAY_DB_PASSWORD=%s\nRELAY_CONTACT_EMAIL=%s\n' "$RELAY_DB_PASSWORD" "$RELAY_CONTACT_EMAIL" | ssh -i key "$USER@$HOST" 'umask 077 && cat > /opt/familyfinance-relay/.env'
+          ssh -i key "$USER@$HOST" 'cd /opt/familyfinance-relay && gunzip -c relay.tar.gz | docker load && docker compose -f docker-compose.prod.yml up -d && rm relay.tar.gz'
+
+          rm key

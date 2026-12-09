@@ -1,0 +1,132 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             xmlns:ex="using:FamilyFinance.Application.Export"
+             x:Class="FamilyFinance.Ui.Views.Pages.DividendsView"
+             x:DataType="p:DividendsPageViewModel">
+  <UserControl.Styles>
+    <!-- The payments keep their columns on a wide window (sideways if narrow); on a phone each payment is a small card -->
+    <Style Selector="StackPanel.paytable"><Setter Property="MinWidth" Value="560" /></Style>
+    <Style Selector="Grid.compact StackPanel.paytable"><Setter Property="MinWidth" Value="0" /></Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,*">
+    <Grid Classes="pagehead" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,0,0,16">
+      <StackPanel>
+        <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
+        <TextBlock Text="Получени дивиденти, удържан данък в чужбина и колко остава да се доплати в България." Classes="muted" TextWrapping="Wrap" />
+      </StackPanel>
+      <ComboBox Classes="tool1" ItemsSource="{Binding Years}" SelectedItem="{Binding Year}" MinWidth="100" VerticalAlignment="Center" />
+      <Button Classes="primary tool2" Command="{Binding AddCommand}" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+          <TextBlock Text="Дивидент" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <ScrollViewer Grid.Row="1" Padding="0,0,8,0">
+      <StackPanel Spacing="16">
+        <Border Classes="card" IsVisible="{Binding !HasDividends}">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Няма дивиденти за тази година" Classes="h2" />
+            <TextBlock Text="Дивидентите от IBKR и Trading 212 влизат заедно със сделките при „Внос от брокер“ в Инвестиции. За Revolut и други — бутон „Дивидент“." Classes="muted" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <c:AdaptiveColumns IsVisible="{Binding HasDividends}">
+          <Border Classes="stat"><StackPanel><TextBlock Text="Бруто" Classes="muted" /><TextBlock Text="{Binding Gross}" Classes="big income" /></StackPanel></Border>
+          <Border Classes="stat"><StackPanel><TextBlock Text="Удържан в чужбина" Classes="muted" /><TextBlock Text="{Binding Withheld}" Classes="big expense" /></StackPanel></Border>
+          <Border Classes="stat"><StackPanel><TextBlock Text="Нетно" Classes="muted" /><TextBlock Text="{Binding Net}" Classes="big" /></StackPanel></Border>
+          <Border Classes="stat"><StackPanel><TextBlock Text="За доплащане в БГ" Classes="muted" /><TextBlock Text="{Binding Due}" Classes="big expense" /></StackPanel></Border>
+        </c:AdaptiveColumns>
+
+        <Border Classes="card" IsVisible="{Binding HasDividends}">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Данък" Classes="h2" />
+            <TextBlock Text="{Binding TaxNote}" Classes="muted" TextWrapping="Wrap" />
+            <TextBlock Text="Има дивиденти в друга валута: превалутирани са по курса в приложението. За декларацията ползвай курса на БНБ/ЕЦБ към датата на всяко плащане." Classes="expense" TextWrapping="Wrap" IsVisible="{Binding ConvertedAtTodaysRate}" />
+            <TextBlock Text="{Binding MissingRates}" Classes="expense" TextWrapping="Wrap" IsVisible="{Binding MissingRates, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card" IsVisible="{Binding HasDividends}">
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,Auto,Auto">
+              <TextBlock Text="Плащания" Classes="h2" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Classes="ghost" Command="{Binding ExportCommand}" CommandParameter="{x:Static ex:ExportFormat.Excel}" Content="Excel" />
+              <Button Grid.Column="2" Classes="ghost" Command="{Binding ExportCommand}" CommandParameter="{x:Static ex:ExportFormat.Csv}" Content="CSV" />
+            </Grid>
+            <TextBlock Text="{Binding Message}" Classes="muted" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <ScrollViewer Classes="sideways">
+              <StackPanel Classes="paytable">
+                <Grid Classes="wideonly" ColumnDefinitions="90,*,110,110,110,36" Margin="0,0,0,4">
+                  <TextBlock Text="Дата" Classes="muted" />
+                  <TextBlock Grid.Column="1" Text="Символ" Classes="muted" />
+                  <TextBlock Grid.Column="2" Text="Бруто" Classes="muted" TextAlignment="Right" />
+                  <TextBlock Grid.Column="3" Text="Удържан" Classes="muted" TextAlignment="Right" />
+                  <TextBlock Grid.Column="4" Text="Доплащане" Classes="muted" TextAlignment="Right" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Rows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="p:DividendLine">
+                      <Panel>
+                      <Grid Classes="wideonly" ColumnDefinitions="90,*,110,110,110,36" Margin="0,3">
+                        <TextBlock Text="{Binding Date}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Symbol}" FontWeight="SemiBold" />
+                          <TextBlock Text="{Binding Details}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{Binding Gross}" TextAlignment="Right" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="{Binding Withheld}" TextAlignment="Right" VerticalAlignment="Center" Classes="muted" />
+                        <TextBlock Grid.Column="4" Text="{Binding Due}" TextAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold" />
+                        <Button Grid.Column="5" Classes="ghost" Padding="4" Command="{Binding DeleteCommand}" ToolTip.Tip="Изтрий" HorizontalAlignment="Right">
+                          <mi:MaterialIcon Kind="DeleteOutline" Width="16" Height="16" />
+                        </Button>
+                      </Grid>
+                      <Grid Classes="phoneonly" ColumnDefinitions="*,Auto,Auto" Margin="0,4">
+                        <StackPanel VerticalAlignment="Center">
+                          <TextBlock FontWeight="SemiBold"><Run Text="{Binding Symbol}" /><Run Text="  " /><Run Text="{Binding Date}" FontWeight="Normal" /></TextBlock>
+                          <TextBlock Text="{Binding Details}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Classes="muted" FontSize="11"><Run Text="удържан " /><Run Text="{Binding Withheld}" /><Run Text=" · доплащане " /><Run Text="{Binding Due}" /></TextBlock>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding Gross}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="8,0,0,0" />
+                        <Button Grid.Column="2" Classes="ghost" Padding="4" Command="{Binding DeleteCommand}" ToolTip.Tip="Изтрий" VerticalAlignment="Center">
+                          <mi:MaterialIcon Kind="DeleteOutline" Width="16" Height="16" />
+                        </Button>
+                      </Grid>
+                      </Panel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </ScrollViewer>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card" IsVisible="{Binding HasDividends}">
+          <StackPanel Spacing="8">
+            <TextBlock Text="По актив" Classes="h2" />
+            <ItemsControl ItemsSource="{Binding BySymbol}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:SymbolLine">
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Symbol}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Payments}" Classes="muted" FontSize="11" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                      <TextBlock Text="{Binding Gross}" TextAlignment="Right" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Net, StringFormat='нетно {0}'}" Classes="muted" FontSize="11" TextAlignment="Right" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

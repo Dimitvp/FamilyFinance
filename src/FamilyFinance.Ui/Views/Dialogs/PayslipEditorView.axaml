@@ -1,0 +1,144 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.PayslipEditorView"
+             x:DataType="d:PayslipEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,10,0,4" />
+    </Style>
+    <Style Selector="TextBlock.head">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="11" />
+    </Style>
+    <Style Selector="Grid.line TextBox, Grid.line ComboBox">
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Grid.wideline > TextBox, Grid.wideline > ComboBox"><Setter Property="Margin" Value="0,0,6,0" /></Style>
+    <!-- A line is a row of a table on a wide screen, a small card of three rows on a phone -->
+    <Style Selector="Border.phoneline"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Grid.compact Border.phoneline"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="Grid.compact Grid.wideline"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Grid.compact Grid#LinesHead"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Grid.compact ScrollViewer#LinesScroll"><Setter Property="MaxHeight" Value="Infinity" /></Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+      <TextBlock Text="{Binding Title}" Classes="h1" />
+      <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+    </Grid>
+
+    <!-- Side by side on a wide screen; two per row on a phone -->
+    <c:AdaptiveColumns DockPanel.Dock="Top" Weights="2,1,1,1.3" MinColumnWidth="140" Spacing="10">
+      <StackPanel>
+        <TextBlock Text="Работодател" Classes="label" />
+        <TextBox Text="{Binding Employer}" />
+      </StackPanel>
+      <StackPanel>
+        <TextBlock Text="Година" Classes="label" />
+        <TextBox Text="{Binding Year}" />
+      </StackPanel>
+      <StackPanel>
+        <TextBlock Text="Месец" Classes="label" />
+        <ComboBox ItemsSource="{Binding MonthChoices}" SelectedItem="{Binding Month}" HorizontalAlignment="Stretch" />
+      </StackPanel>
+      <StackPanel>
+        <TextBlock Text="Чий е" Classes="label" />
+        <ComboBox ItemsSource="{Binding Owners}" SelectedItem="{Binding Owner}" HorizontalAlignment="Stretch" />
+      </StackPanel>
+    </c:AdaptiveColumns>
+
+    <c:AdaptiveColumns DockPanel.Dock="Top" MinColumnWidth="140" Spacing="10">
+      <StackPanel>
+        <TextBlock Text="Основна заплата" Classes="label" />
+        <TextBox Text="{Binding BaseSalary}" />
+      </StackPanel>
+      <StackPanel>
+        <TextBlock Text="Осигурителен доход" Classes="label" />
+        <TextBox Text="{Binding InsurableIncome}" />
+      </StackPanel>
+      <StackPanel>
+        <TextBlock Text="Сума за получаване (от фиша)" Classes="label" TextWrapping="Wrap" />
+        <TextBox Text="{Binding StatedNet}" FontWeight="SemiBold" />
+      </StackPanel>
+    </c:AdaptiveColumns>
+
+    <StackPanel DockPanel.Dock="Bottom">
+      <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,8" Margin="0,10,0,0">
+        <TextBlock Text="{Binding Totals}" Classes.income="{Binding TotalsMatch}" Classes.expense="{Binding !TotalsMatch}" TextWrapping="Wrap" />
+      </Border>
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,14,0,0">
+        <Button Classes="danger" Command="{Binding DeleteCommand}" IsVisible="{Binding IsEditing}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="Delete" Width="18" Height="18" />
+            <TextBlock Text="Изтрий" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="2" Content="Отказ" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+        <Button Grid.Column="3" Classes="primary" Content="Запази" Command="{Binding SaveCommand}" IsDefault="True" />
+      </Grid>
+    </StackPanel>
+
+    <!-- The lines take what is left of the dialog and scroll there -->
+    <DockPanel Margin="0,14,0,0">
+      <Grid x:Name="LinesHead" DockPanel.Dock="Top" ColumnDefinitions="55,*,140,200,90,60,60,32" Margin="0,0,0,4">
+        <TextBlock Text="Код" Classes="head" />
+        <TextBlock Grid.Column="1" Text="Перо" Classes="head" />
+        <TextBlock Grid.Column="2" Text="Вид" Classes="head" />
+        <TextBlock Grid.Column="3" Text="За какво" Classes="head" />
+        <TextBlock Grid.Column="4" Text="Сума" Classes="head" />
+        <TextBlock Grid.Column="5" Text="%" Classes="head" />
+        <TextBlock Grid.Column="6" Text="Мярка" Classes="head" />
+      </Grid>
+      <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+        <Button Classes="ghost" Command="{Binding AddLineCommand}" CommandParameter="Earning" Content="+ начисление" FontSize="12" Margin="0,0,8,4" />
+        <Button Classes="ghost" Command="{Binding AddLineCommand}" CommandParameter="Deduction" Content="+ удръжка" FontSize="12" Margin="0,0,8,4" />
+        <Button Classes="ghost" Command="{Binding AddLineCommand}" CommandParameter="EmployerContribution" Content="+ осигуровка работодател" FontSize="12" Margin="0,0,8,4" />
+        <Button Classes="ghost" Command="{Binding AddLineCommand}" CommandParameter="Benefit" Content="+ в натура" FontSize="12" Margin="0,0,8,4" />
+      </WrapPanel>
+      <ScrollViewer x:Name="LinesScroll" MaxHeight="330">
+        <ItemsControl ItemsSource="{Binding Lines}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="d:PayslipLineRow">
+              <Grid Classes="line">
+              <Grid Classes="wideline" ColumnDefinitions="55,*,140,200,90,60,60,32" Margin="0,0,0,4">
+                <TextBox Text="{Binding Code}" />
+                <TextBox Grid.Column="1" Text="{Binding Name}" />
+                <ComboBox Grid.Column="2" ItemsSource="{x:Static d:PayslipLineRow.KindChoices}" SelectedItem="{Binding Kind}" HorizontalAlignment="Stretch" />
+                <ComboBox Grid.Column="3" ItemsSource="{x:Static d:PayslipLineRow.PurposeChoices}" SelectedItem="{Binding Purpose}" HorizontalAlignment="Stretch" />
+                <TextBox Grid.Column="4" Text="{Binding Amount}" TextAlignment="Right" />
+                <TextBox Grid.Column="5" Text="{Binding Rate}" />
+                <TextBox Grid.Column="6" Text="{Binding Quantity}" />
+                <Button Grid.Column="7" Classes="ghost" Command="{Binding RemoveCommand}" Padding="4"><mi:MaterialIcon Kind="Close" Width="16" Height="16" /></Button>
+              </Grid>
+              <Border Classes="phoneline" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="8" Margin="0,0,0,6">
+                <Grid ColumnDefinitions="64,*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="6">
+                  <TextBox Text="{Binding Code}" PlaceholderText="Код" />
+                  <TextBox Grid.Column="1" Text="{Binding Name}" PlaceholderText="Перо" />
+                  <Button Grid.Column="2" Classes="ghost" Command="{Binding RemoveCommand}" Padding="4"><mi:MaterialIcon Kind="Close" Width="16" Height="16" /></Button>
+                  <Grid Grid.Row="1" Grid.ColumnSpan="3" ColumnDefinitions="*,*" ColumnSpacing="6">
+                    <ComboBox ItemsSource="{x:Static d:PayslipLineRow.KindChoices}" SelectedItem="{Binding Kind}" HorizontalAlignment="Stretch" ToolTip.Tip="Вид" />
+                    <ComboBox Grid.Column="1" ItemsSource="{x:Static d:PayslipLineRow.PurposeChoices}" SelectedItem="{Binding Purpose}" HorizontalAlignment="Stretch" ToolTip.Tip="За какво" />
+                  </Grid>
+                  <Grid Grid.Row="2" Grid.ColumnSpan="3" ColumnDefinitions="*,70,70" ColumnSpacing="6">
+                    <TextBox Text="{Binding Amount}" TextAlignment="Right" PlaceholderText="Сума" FontWeight="SemiBold" />
+                    <TextBox Grid.Column="1" Text="{Binding Rate}" PlaceholderText="%" />
+                    <TextBox Grid.Column="2" Text="{Binding Quantity}" PlaceholderText="мярка" />
+                  </Grid>
+                </Grid>
+              </Border>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
+  </DockPanel>
+</UserControl>

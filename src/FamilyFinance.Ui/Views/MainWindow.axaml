@@ -1,0 +1,5 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FamilyFinance.Ui.Views.MainWindow"
+        Title="Семейни финанси"
+        Width="1240" Height="820" MinWidth="360" MinHeight="560" />

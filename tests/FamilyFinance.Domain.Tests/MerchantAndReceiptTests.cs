@@ -1,0 +1,59 @@
+using FamilyFinance.Domain.Common;
+using FamilyFinance.Domain.Household;
+using FamilyFinance.Domain.Merchants;
+using FamilyFinance.Domain.Receipts;
+using FamilyFinance.Domain.Transactions;
+
+namespace FamilyFinance.Domain.Tests;
+
+public sealed class MerchantAndReceiptTests
+{
+    [Fact]
+    public void Merchant_IsKnownByAnyOfItsNames()
+    {
+        var shop = new Merchant(Guid.NewGuid(), "Патрончето", "Веницвет 22 ЕООД", "207073412");
+        shop.AddAlias("VETCLINIC 7", MerchantAliasSource.BankStatement);
+        shop.AddAlias("Магазин хранителни стоки (Веницвет 22)", MerchantAliasSource.Receipt);
+
+        Assert.True(shop.IsKnownAs("411111***0000#VETCLINIC 7 Sofiya"));
+        Assert.True(shop.IsKnownAs("ЕИК 207073412"));
+        Assert.True(shop.IsKnownAs("патрончето"));
+        Assert.False(shop.IsKnownAs("FANTASTICO GROUP LTD"));
+    }
+
+    [Fact]
+    public void Merchant_DuplicateAlias_IsIgnored()
+    {
+        var shop = new Merchant(Guid.NewGuid(), "Лидл");
+        shop.AddAlias("LIDL BULGARIA", MerchantAliasSource.BankStatement);
+        shop.AddAlias("lidl bulgaria", MerchantAliasSource.BankStatement);
+
+        Assert.Single(shop.Aliases);
+    }
+
+    [Fact]
+    public void Receipt_PaidFromTwoAccounts_IsLinkedToBothExpenses()
+    {
+        // Lidl 10.11: 112.61 paid as 75.00 meal vouchers + 37.61 card.
+        var receipt = new Receipt(Guid.NewGuid(), "Lidl", DateTimeOffset.Now, Money.Eur(112.61m), Ownership.Shared);
+        receipt.AttachImage("7e0206b1.jpg");
+        receipt.AttachImage("56efce12.jpg");
+        var vouchers = Transaction.Expense(Guid.NewGuid(), DateTimeOffset.Now, Money.Eur(75m), Guid.NewGuid(), Guid.NewGuid(), Ownership.Shared);
+        var card = Transaction.Expense(Guid.NewGuid(), DateTimeOffset.Now, Money.Eur(37.61m), Guid.NewGuid(), Guid.NewGuid(), Ownership.Shared);
+
+        vouchers.AttachReceipt(receipt.Id);
+        card.AttachReceipt(receipt.Id);
+
+        Assert.Equal(receipt.Total, vouchers.Amount + card.Amount);
+        Assert.Equal(2, receipt.Images.Count);
+    }
+
+    [Fact]
+    public void Transaction_ForeignCardPayment_ExposesBankRate()
+    {
+        var dinner = Transaction.Expense(Guid.NewGuid(), DateTimeOffset.Now, Money.Eur(39.09m), Guid.NewGuid(), Guid.NewGuid(), Ownership.Shared);
+        dinner.RecordOriginalAmount(new Money(208m, Currency.Ron));
+
+        Assert.Equal(5.321054m, dinner.ExchangeRate);
+    }
+}

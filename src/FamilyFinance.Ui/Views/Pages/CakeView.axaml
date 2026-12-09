@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             x:Class="FamilyFinance.Ui.Views.Pages.CakeView"
+             x:DataType="p:CakePageViewModel">
+  <ScrollViewer Padding="0,0,8,0">
+    <StackPanel Spacing="16">
+      <StackPanel Classes="pagehead">
+        <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
+        <TextBlock Text="Структурата на Стойне: три блата (инвестиционни имоти, злато, широки индексни ETF), глазура от тематични ETF и черешки (акции, крипто — до 5 % на позиция). Жилището, в което живееш, не е част от тортата." Classes="muted" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <Border Classes="card" IsVisible="{Binding !HasCake}">
+        <TextBlock Text="Още няма инвестиции, злато или имоти под наем, от които да се направи тортата." Classes="muted" TextWrapping="Wrap" />
+      </Border>
+
+      <Border Classes="card" IsVisible="{Binding HasCake}">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Цялата торта" Classes="h2" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding Total}" Classes="big" />
+          </Grid>
+          <TextBlock Text="{Binding Warning}" Classes="expense" TextWrapping="Wrap" IsVisible="{Binding Warning, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <ItemsControl ItemsSource="{Binding Slices}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="p:SliceRow">
+                <StackPanel Spacing="4" Margin="0,0,0,14">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Grid.Column="1" Text="{Binding Percent}" FontWeight="SemiBold" Margin="8,0,0,0" />
+                  </Grid>
+                  <ProgressBar Classes="grow" Value="{Binding Bar}" Maximum="100" Height="8" CornerRadius="4" />
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Value}" Classes="muted" FontSize="12" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="{Binding Target}" Classes="muted" FontSize="12" />
+                      <TextBlock Text="{Binding Off}" FontSize="12" Classes.expense="{Binding IsOver}" Classes.income="{Binding !IsOver}" />
+                    </StackPanel>
+                  </Grid>
+                  <ItemsControl ItemsSource="{Binding Pieces}" Margin="12,2,0,0">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="p:PieceRow">
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                          <StackPanel>
+                            <TextBlock Text="{Binding Name}" FontSize="13" />
+                            <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Value}" Classes="muted" FontSize="11" />
+                          </StackPanel>
+                          <ComboBox Grid.Column="1" ItemsSource="{Binding Options}" SelectedItem="{Binding Layer}" IsVisible="{Binding CanMove}"
+                                    MinWidth="150" MaxWidth="220" VerticalAlignment="Center" ToolTip.Tip="В кой слой е" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                     Text="ETF-ите влизат в блат 3 по подразбиране — тематичните (полупроводници, отбрана, киберсигурност…) премести в глазурата от падащото меню. Стойността е по последната известна цена." />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Целеви дялове, %" Classes="h2" />
+          <TextBlock Text="Колко от тортата искаш да е във всеки слой (общо 100 %) и най-много колко в една черешка." Classes="muted" TextWrapping="Wrap" />
+          <c:AdaptiveColumns>
+            <StackPanel><TextBlock Text="Имоти" Classes="muted" /><TextBox Text="{Binding RealEstate}" /></StackPanel>
+            <StackPanel><TextBlock Text="Злато" Classes="muted" /><TextBox Text="{Binding Gold}" /></StackPanel>
+            <StackPanel><TextBlock Text="Индексни ETF" Classes="muted" /><TextBox Text="{Binding BroadIndex}" /></StackPanel>
+            <StackPanel><TextBlock Text="Глазура" Classes="muted" /><TextBox Text="{Binding Glaze}" /></StackPanel>
+            <StackPanel><TextBlock Text="Черешки" Classes="muted" /><TextBox Text="{Binding Cherry}" /></StackPanel>
+            <StackPanel><TextBlock Text="Макс. в 1 черешка" Classes="muted" /><TextBox Text="{Binding MaxCherry}" /></StackPanel>
+          </c:AdaptiveColumns>
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Button Classes="primary" Content="Запази дяловете" Command="{Binding SaveTargetsCommand}" />
+            <TextBlock Text="{Binding TargetsMessage}" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

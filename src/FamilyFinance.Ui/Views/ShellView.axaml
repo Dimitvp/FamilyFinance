@@ -1,0 +1,310 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:vm="using:FamilyFinance.Ui.ViewModels"
+             xmlns:pvm="using:FamilyFinance.Ui.ViewModels.Pages"
+             xmlns:dvm="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             xmlns:pages="using:FamilyFinance.Ui.Views.Pages"
+             xmlns:dialogs="using:FamilyFinance.Ui.Views.Dialogs"
+             x:Class="FamilyFinance.Ui.Views.ShellView"
+             x:DataType="vm:ShellViewModel">
+
+  <UserControl.DataTemplates>
+    <DataTemplate x:DataType="pvm:TransactionsPageViewModel"><pages:TransactionsView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:StatisticsPageViewModel"><pages:StatisticsView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:AccountsPageViewModel"><pages:AccountsView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:CategoriesPageViewModel"><pages:CategoriesView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:InvestmentsPageViewModel"><pages:InvestmentsView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:ReportsPageViewModel"><pages:ReportsView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:SinkingFundsPageViewModel"><pages:SinkingFundsView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:SettingsPageViewModel"><pages:SettingsView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:TransactionEditorViewModel"><dialogs:TransactionEditorView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:AccountEditorViewModel"><dialogs:AccountEditorView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:CategoryEditorViewModel"><dialogs:CategoryEditorView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:MemberEditorViewModel"><dialogs:MemberEditorView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:PriceSourceEditorViewModel"><dialogs:PriceSourceEditorView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:IncomeReviewViewModel"><dialogs:IncomeReviewView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:TradeEditorViewModel"><dialogs:TradeEditorView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:BrokerImportViewModel"><dialogs:BrokerImportView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:StatementImportViewModel"><dialogs:StatementImportView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:SplitEditorViewModel"><dialogs:SplitEditorView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:AssetEditorViewModel"><dialogs:AssetEditorView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:ProductEditorViewModel"><dialogs:ProductEditorView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:AccountDeleteViewModel"><dialogs:AccountDeleteView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:SetupWizardViewModel"><dialogs:SetupWizardView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:ColumnMappingViewModel"><dialogs:ColumnMappingView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:PolicyStatementEditorViewModel"><dialogs:PolicyStatementEditorView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:ProductDuplicatesViewModel"><dialogs:ProductDuplicatesView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:SinkingFundEditorViewModel"><dialogs:SinkingFundEditorView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:GoalEditorViewModel"><dialogs:GoalEditorView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:DividendEditorViewModel"><dialogs:DividendEditorView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:PayslipEditorViewModel"><dialogs:PayslipEditorView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:IncomeSourceEditorViewModel"><dialogs:IncomeSourceEditorView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:PensionEditorViewModel"><dialogs:PensionEditorView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:InsurancePolicyEditorViewModel"><dialogs:InsurancePolicyEditorView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:InsurancePageViewModel"><pages:InsuranceView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:ReceiptsPageViewModel"><pages:ReceiptsView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:PricesPageViewModel"><pages:PricesView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:ShoppingPageViewModel"><pages:ShoppingView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:ShoppingListPageViewModel"><pages:ShoppingListView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:ReceiptDetailViewModel"><dialogs:ReceiptDetailView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:ReceiptEditorViewModel"><dialogs:ReceiptEditorView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:PensionPageViewModel"><pages:PensionView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:CalculatorsPageViewModel"><pages:CalculatorsView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:MonthlyReviewPageViewModel"><pages:MonthlyReviewView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:GoalsPageViewModel"><pages:GoalsView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:DividendsPageViewModel"><pages:DividendsView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:PropertiesPageViewModel"><pages:PropertiesView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:TaxesPageViewModel"><pages:TaxesView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:CakePageViewModel"><pages:CakeView /></DataTemplate>
+    <DataTemplate x:DataType="pvm:PayrollPageViewModel"><pages:PayrollView /></DataTemplate>
+  </UserControl.DataTemplates>
+
+  <UserControl.Styles>
+    <Style Selector="DockPanel#Page"><Setter Property="Margin" Value="256,0,0,0" /></Style>
+    <Style Selector="Grid.compact DockPanel#Page"><Setter Property="Margin" Value="0" /></Style>
+    <Style Selector="ContentControl#PageContent"><Setter Property="Margin" Value="28,22,28,18" /></Style>
+    <Style Selector="Grid.compact ContentControl#PageContent"><Setter Property="Margin" Value="10,10,10,6" /></Style>
+    <Style Selector="Button.bottomNav">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="Padding" Value="4,6" />
+      <Setter Property="CornerRadius" Value="10" />
+    </Style>
+    <Style Selector="Button.bottomNav.selected"><Setter Property="Foreground" Value="{DynamicResource AccentBrush}" /></Style>
+    <Style Selector="Button.bottomNav.selected /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" /></Style>
+    <Style Selector="Button.scrim:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#990A0C10" /></Style>
+    <Style Selector="Grid.compact Border.dialogcard"><Setter Property="Padding" Value="14" /><Setter Property="Margin" Value="8" /></Style>
+    <!-- Dialog titles wrap instead of losing their end; field labels end in "…" rather than being cut mid-letter -->
+    <Style Selector="Grid.compact Border.dialogcard TextBlock.h1"><Setter Property="FontSize" Value="20" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
+    <Style Selector="Grid.compact Border.dialogcard TextBlock.label"><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <!-- Phone rules every page shares: the top bar already names the page, figures get smaller,
+         and anything marked wideonly (decoration, long button labels) steps aside -->
+    <!-- Page headers ("pagehead" grids): the tools marked tool1 / tool2 sit right of the title on a
+         wide window and drop under it, one per row, on a phone -->
+    <Style Selector="Grid.pagehead > :is(Control).tool1"><Setter Property="Grid.Column" Value="1" /></Style>
+    <Style Selector="Grid.pagehead > :is(Control).tool2"><Setter Property="Grid.Column" Value="2" /><Setter Property="Margin" Value="12,0,0,0" /></Style>
+    <Style Selector="Grid.compact Grid.pagehead > :is(Control).tool1">
+      <Setter Property="Grid.Column" Value="0" /><Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Margin" Value="0,10,0,0" /><Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Grid.compact Grid.pagehead > :is(Control).tool2">
+      <Setter Property="Grid.Column" Value="0" /><Setter Property="Grid.Row" Value="2" />
+      <Setter Property="Margin" Value="0,10,0,0" /><Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <!-- Rows of icon, text and action ("actionrow" grids): the action marked "action" sits on the
+         right on a wide window and goes under the text on a phone -->
+    <Style Selector="Grid.actionrow > :is(Control).action"><Setter Property="Grid.Column" Value="2" /></Style>
+    <Style Selector="Grid.compact Grid.actionrow > :is(Control).action">
+      <Setter Property="Grid.Column" Value="1" /><Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Margin" Value="14,10,0,0" /><Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <!-- Subtitles under page titles and card titles wrap rather than run under the buttons -->
+    <Style Selector="Grid.compact Grid.pagehead TextBlock.muted"><Setter Property="TextWrapping" Value="Wrap" /></Style>
+    <Style Selector="Grid.compact TextBlock.h2"><Setter Property="TextWrapping" Value="Wrap" /></Style>
+    <!-- A two-digit year keeps the whole date visible on a phone -->
+    <Style Selector="Grid.compact CalendarDatePicker"><Setter Property="CustomDateFormatString" Value="dd.MM.yy" /></Style>
+    <!-- Summary card labels wrap rather than lose their end -->
+    <Style Selector="Grid.compact :is(Control).stat TextBlock.muted"><Setter Property="TextWrapping" Value="Wrap" /></Style>
+    <Style Selector="Grid.compact TextBlock.pagetitle"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Grid.compact :is(Control).wideonly"><Setter Property="IsVisible" Value="False" /></Style>
+    <!-- A page body (figures above a list): on a wide window the figures stay and only the list scrolls;
+         on a phone the whole body scrolls as one, so the list is not squeezed under the figures -->
+    <Style Selector="ScrollViewer.pagebody"><Setter Property="VerticalScrollBarVisibility" Value="Disabled" /></Style>
+    <Style Selector="Grid.compact ScrollViewer.pagebody"><Setter Property="VerticalScrollBarVisibility" Value="Auto" /></Style>
+    <Style Selector="Grid.compact ScrollViewer.pagelist"><Setter Property="VerticalScrollBarVisibility" Value="Disabled" /></Style>
+    <!-- The phone's own version of something shown differently on a wide window (a card instead of a table row) -->
+    <Style Selector=":is(Control).phoneonly"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Grid.compact :is(Control).phoneonly"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="Grid.compact TextBlock.big"><Setter Property="FontSize" Value="17" /></Style>
+    <Style Selector="Grid.compact Button.stat"><Setter Property="Padding" Value="10,8" /></Style>
+    <Style Selector="Grid.compact Border.stat"><Setter Property="Padding" Value="10,8" /></Style>
+    <Style Selector="Grid.compact Border.card"><Setter Property="Padding" Value="10" /></Style>
+  </UserControl.Styles>
+
+  <Grid x:Name="Root" Classes.compact="{Binding IsCompact}">
+      <!-- Page -->
+      <DockPanel x:Name="Page">
+        <!-- Phone: top bar with the menu and whose budget -->
+        <Border DockPanel.Dock="Top" IsVisible="{Binding IsCompact}" Background="{DynamicResource SidebarBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="6,6,10,6">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Button Classes="ghost" Command="{Binding ToggleDrawerCommand}" ToolTip.Tip="Меню">
+              <mi:MaterialIcon Kind="Menu" Width="24" Height="24" />
+            </Button>
+            <TextBlock Grid.Column="1" Text="{Binding SelectedNav.Title}" FontWeight="SemiBold" FontSize="17" VerticalAlignment="Center" Margin="6,0" TextTrimming="CharacterEllipsis" />
+            <Button x:Name="OwnerButton" Grid.Column="2" Classes="ghost" ToolTip.Tip="Чий бюджет гледаш" Padding="6,4">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="{Binding SelectedOwner.Name}" VerticalAlignment="Center" MaxWidth="110" TextTrimming="CharacterEllipsis" />
+                <Border Width="32" Height="32" CornerRadius="16" Background="{DynamicResource AccentSoftBrush}">
+                  <mi:MaterialIcon Kind="{Binding SelectedOwner.Icon}" Width="18" Height="18" Foreground="{DynamicResource AccentBrush}" />
+                </Border>
+              </StackPanel>
+              <Button.Flyout>
+                <!-- Closes as soon as someone is picked (also the one already picked); a tap outside still closes it -->
+                <Flyout Placement="BottomEdgeAlignedRight">
+                  <StackPanel Width="260" Spacing="4">
+                    <TextBlock Text="Гледаш бюджета на" Classes="muted" FontSize="12" Margin="4,0,0,4" />
+                    <ListBox Classes="nav" ItemsSource="{Binding Owners}" SelectedItem="{Binding SelectedOwner}" Tapped="OnOwnerPicked">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OwnerFilterItem">
+                          <StackPanel Orientation="Horizontal" Spacing="12">
+                            <mi:MaterialIcon Kind="{Binding Icon}" Width="20" Height="20" />
+                            <StackPanel>
+                              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                              <TextBlock Text="{Binding Hint}" Classes="muted" FontSize="11" />
+                            </StackPanel>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </StackPanel>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+          </Grid>
+        </Border>
+
+        <!-- Phone: bottom bar with the pages used most; "Още" opens the menu -->
+        <Border DockPanel.Dock="Bottom" IsVisible="{Binding IsCompact}" Background="{DynamicResource SidebarBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="4,4,4,6">
+          <Grid ColumnDefinitions="*,Auto">
+            <ItemsControl ItemsSource="{Binding BottomNav}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:NavItem">
+                  <Button Classes="bottomNav" Classes.selected="{Binding IsSelected}" HorizontalAlignment="Stretch"
+                          Command="{Binding $parent[UserControl].((vm:ShellViewModel)DataContext).NavigateCommand}" CommandParameter="{Binding}">
+                    <StackPanel Spacing="2" HorizontalAlignment="Center">
+                      <mi:MaterialIcon Kind="{Binding Icon}" Width="22" Height="22" HorizontalAlignment="Center" />
+                      <TextBlock Text="{Binding Title}" FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Grid.Column="1" Classes="bottomNav" Command="{Binding ToggleDrawerCommand}" MinWidth="64">
+              <StackPanel Spacing="2" HorizontalAlignment="Center">
+                <mi:MaterialIcon Kind="DotsHorizontal" Width="22" Height="22" HorizontalAlignment="Center" />
+                <TextBlock Text="Още" FontSize="11" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </Grid>
+        </Border>
+
+        <!-- Start-up notice (e.g. a restore) -->
+        <Border DockPanel.Dock="Top" IsVisible="{Binding HasNotice}" Background="{DynamicResource AccentSoftBrush}" Padding="28,10">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <mi:MaterialIcon Kind="Information" Width="22" Height="22" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+            <SelectableTextBlock Grid.Column="1" Text="{Binding Notice}" TextWrapping="Wrap" Margin="12,0" VerticalAlignment="Center" />
+            <Button Grid.Column="2" Classes="ghost" Command="{Binding DismissNoticeCommand}" ToolTip.Tip="Затвори"><mi:MaterialIcon Kind="Close" Width="18" Height="18" /></Button>
+          </Grid>
+        </Border>
+        <!-- New version banner -->
+        <Border DockPanel.Dock="Top" IsVisible="{Binding Updates.IsUpdateAvailable}" Background="{DynamicResource AccentSoftBrush}" Padding="28,10">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <mi:MaterialIcon Kind="RocketLaunch" Width="22" Height="22" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Updates.AvailableVersion, StringFormat='Има нова версия {0}'}" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding Updates.Notes}" Classes="muted" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis"
+                         IsVisible="{Binding Updates.Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <ProgressBar Width="120" Value="{Binding Updates.Progress}" IsVisible="{Binding Updates.IsBusy}" />
+              <Button Classes="primary" Content="Обнови и рестартирай" Command="{Binding Updates.UpdateCommand}" IsEnabled="{Binding !Updates.IsBusy}" />
+            </StackPanel>
+          </Grid>
+        </Border>
+        <!-- No cross-fade: a kept page view can be shown again at once, and a fade would need it in two places. -->
+        <ContentControl x:Name="PageContent" Content="{Binding CurrentPage}" MaxWidth="1600" HorizontalAlignment="Stretch" />
+      </DockPanel>
+
+    <!-- Phone: the menu slides over the page; tapping beside it closes it -->
+    <Button Classes="scrim" Background="#990A0C10" IsVisible="{Binding IsDrawerOpen}" Command="{Binding CloseDrawerCommand}"
+            HorizontalAlignment="Stretch" VerticalAlignment="Stretch" BorderThickness="0" CornerRadius="0" />
+
+      <!-- Sidebar -->
+      <Border x:Name="Sidebar" Width="256" HorizontalAlignment="Left" IsVisible="{Binding IsSidebarShown}"
+              Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+        <DockPanel Margin="14,18,6,12">
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="6,0,8,14">
+            <Border Width="38" Height="38" CornerRadius="10" ClipToBounds="True">
+              <Image Source="avares://FamilyFinance.Ui/Assets/app-icon.png" Width="38" Height="38" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+              <TextBlock Text="Семейни финанси" FontWeight="Bold" />
+              <TextBlock Text="по „Умни пари“" Classes="muted" />
+            </StackPanel>
+            <Button Grid.Column="2" Classes="navIcon" Classes.selected="{Binding SettingsNav.IsSelected}" VerticalAlignment="Center"
+                    Command="{Binding NavigateCommand}" CommandParameter="{Binding SettingsNav}" ToolTip.Tip="Настройки">
+              <mi:MaterialIcon Kind="Cog" Width="20" Height="20" />
+            </Button>
+          </Grid>
+
+          <!-- Whose money every page shows: always one choice, so it is a switch at the top, not a list in the menu -->
+          <StackPanel DockPanel.Dock="Top" Margin="6,0,8,14" Spacing="4">
+            <TextBlock Text="Гледаш бюджета на" Classes="muted" FontSize="12" />
+            <ComboBox x:Name="OwnerSwitch" ItemsSource="{Binding Owners}" SelectedItem="{Binding SelectedOwner}" HorizontalAlignment="Stretch"
+                      ToolTip.Tip="Всички страници показват парите на избрания човек, общите или на цялото домакинство">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:OwnerFilterItem">
+                  <Grid ColumnDefinitions="Auto,*">
+                    <Border Width="28" Height="28" CornerRadius="14" Background="{DynamicResource AccentSoftBrush}" VerticalAlignment="Center">
+                      <mi:MaterialIcon Kind="{Binding Icon}" Width="16" Height="16" Foreground="{DynamicResource AccentBrush}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Hint}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+            <StackPanel>
+              <ItemsControl ItemsSource="{Binding Groups}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:NavGroup">
+                    <StackPanel Margin="0,0,0,8">
+                      <Button Classes="navGroup" Command="{Binding ToggleCommand}">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock Text="{Binding Title}" LetterSpacing="1" FontSize="12" VerticalAlignment="Center" />
+                          <mi:MaterialIcon Grid.Column="1" Kind="ChevronDown" Width="16" Height="16" IsVisible="{Binding IsExpanded}" />
+                          <mi:MaterialIcon Grid.Column="1" Kind="ChevronRight" Width="16" Height="16" IsVisible="{Binding !IsExpanded}" />
+                        </Grid>
+                      </Button>
+                      <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding IsExpanded}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:NavItem">
+                            <Button Classes="navItem" Classes.selected="{Binding IsSelected}"
+                                    Command="{Binding $parent[UserControl].((vm:ShellViewModel)DataContext).NavigateCommand}" CommandParameter="{Binding}">
+                              <StackPanel Orientation="Horizontal" Spacing="12">
+                                <mi:MaterialIcon Kind="{Binding Icon}" Width="20" Height="20" />
+                                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                              </StackPanel>
+                            </Button>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+
+    <!-- Dialog overlay -->
+    <Border IsVisible="{Binding Dialogs.IsOpen}" Background="#B30A0C10">
+      <Border Classes="card dialogcard" Classes.open="{Binding Dialogs.IsOpen}" MaxWidth="{Binding Dialogs.Current.Width, FallbackValue=620}" MaxHeight="800" HorizontalAlignment="Stretch" Margin="24" VerticalAlignment="Center" Padding="22" BoxShadow="0 20 60 0 #80000000">
+        <ContentControl Content="{Binding Dialogs.Current}" />
+      </Border>
+    </Border>
+  </Grid>
+</UserControl>

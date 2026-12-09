@@ -1,0 +1,105 @@
+# The Android app as an App Bundle (AAB) for Google Play. Manual only (docs/google-play.md).
+# Signed with the same project key as the APK (ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD), which Play uses as
+# the upload key. The AAB is kept on the "play" pre-release. With PLAY_SERVICE_ACCOUNT_JSON it is also sent to the
+# chosen track; the very first upload of a new app has to be made by hand in Play Console.
+# A pull request that changes this file builds the AAB as a check, without uploading.
+name: Google Play
+
+on:
+  pull_request:
+    paths: ['.github/workflows/google-play.yml']
+  workflow_dispatch:
+    inputs:
+      track:
+        description: 'Play track'
+        type: choice
+        options: [internal, alpha]
+        default: internal
+      status:
+        description: 'Release status (draft until the app is set up in Play Console)'
+        type: choice
+        options: [completed, draft]
+        default: completed
+
+permissions:
+  contents: write # the AAB is kept on the "play" pre-release
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    env:
+      HAS_PLAY_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: '21'
+
+      - name: Android workload
+        run: dotnet workload install android
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::Google Play needs the project's signing key (secret ANDROID_KEYSTORE_B64)."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/familyfinance.keystore"
+
+      # Play needs every upload to have a higher version code than the last: minutes since 1 January 2026.
+      - name: Version
+        run: |
+          code=$(( ($(date -u +%s) - 1767225600) / 60 ))
+          echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=1.0.$(( ${{ github.run_number }} + 200 ))" >> "$GITHUB_ENV"
+          echo "Version code $code"
+
+      - name: Build AAB
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: >
+          dotnet publish src/FamilyFinance.Android -c Release -f net10.0-android
+          -p:AndroidPackageFormat=aab
+          -p:ApplicationVersion=$VERSION_CODE -p:ApplicationDisplayVersion=$VERSION_NAME
+          -p:AndroidSdkDirectory="$ANDROID_HOME"
+          -p:AndroidSigningKeyStore="$RUNNER_TEMP/familyfinance.keystore" -p:AndroidSigningKeyAlias=familyfinance
+          -p:AndroidSigningKeyPass=env:KEYSTORE_PASSWORD -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD
+          -o out
+
+      - name: Name the AAB
+        run: |
+          aab=$(ls out/*-Signed.aab | head -1)
+          mv "$aab" "out/FamilyFinance-$VERSION_NAME.aab"
+          ls -la out/*.aab
+
+      # For uploading by hand (the first upload of a new app has to be): the newest AAB on the "play" pre-release.
+      # A release does not count against Actions storage, unlike a run artifact. The repository is private, so is it.
+      - name: Keep on the "play" pre-release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view play >/dev/null 2>&1 || gh release create play --prerelease --title "Google Play (AAB)" --notes "The newest App Bundle, for uploading to Play Console by hand. Not for installing on a phone."
+          gh release upload play out/FamilyFinance-*.aab --clobber
+          keep=$(cd out && ls FamilyFinance-*.aab)
+          gh release view play --json assets --jq ".assets[].name" | grep -vxF "$keep" | while read -r old; do gh release delete-asset play "$old" --yes; done
+
+      - name: Upload to Google Play
+        if: github.event_name == 'workflow_dispatch' && env.HAS_PLAY_ACCOUNT == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: bg.svara.familyfinance
+          releaseFiles: out/FamilyFinance-*.aab
+          tracks: ${{ inputs.track }}
+          status: ${{ inputs.status }}

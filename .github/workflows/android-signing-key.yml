@@ -1,0 +1,37 @@
+# One time, by hand: makes the key the Android APK is signed with and hands it over as a run artifact (kept one day),
+# so it never passes through anyone else. Put the two values from the artifact into the repository secrets
+# ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD, keep the file somewhere safe, and delete the run.
+name: Android signing key
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: '21'
+
+      - name: Make the key
+        run: |
+          umask 077
+          mkdir -p key
+          password=$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-32)
+          keytool -genkeypair -keystore key/familyfinance.p12 -storetype PKCS12 -alias familyfinance \
+            -keyalg RSA -keysize 4096 -validity 36500 -storepass "$password" -keypass "$password" \
+            -dname "CN=FamilyFinance, O=FamilyFinance, C=BG"
+          base64 -w0 key/familyfinance.p12 > key/ANDROID_KEYSTORE_B64.txt
+          printf '%s' "$password" > key/ANDROID_KEYSTORE_PASSWORD.txt
+          rm key/familyfinance.p12
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-signing-key
+          path: key/
+          retention-days: 1

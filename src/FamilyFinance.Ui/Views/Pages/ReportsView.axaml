@@ -1,0 +1,376 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             xmlns:v="using:FamilyFinance.Ui.Visuals"
+             x:Class="FamilyFinance.Ui.Views.Pages.ReportsView"
+             x:DataType="p:ReportsPageViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="BalanceGroupTemplate" x:DataType="p:BalanceGroupRow">
+      <StackPanel Margin="0,6,0,0">
+        <Grid ColumnDefinitions="*,140">
+          <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Name}" FontWeight="SemiBold" />
+          <TextBlock Grid.Column="1" Text="{Binding Total}" Classes="num" FontWeight="SemiBold" />
+        </Grid>
+        <ItemsControl ItemsSource="{Binding Items}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="p:BalanceItemRow">
+              <Grid ColumnDefinitions="*,Auto,140" Margin="16,2,0,2">
+                <!-- The note gives way (ends in "…") before it can run under the amount -->
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
+                  <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Name}" Classes="muted" />
+                  <TextBlock Grid.Column="1" Text="{Binding Note}" Classes="muted" FontSize="11" Opacity="0.7" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </Grid>
+                <Button Grid.Column="1" Classes="ghost" Padding="4" Command="{Binding EditCommand}" IsVisible="{Binding IsEditable}" ToolTip.Tip="Промени оценката">
+                  <mi:MaterialIcon Kind="PencilOutline" Width="14" Height="14" />
+                </Button>
+                <TextBlock Grid.Column="2" Text="{Binding Amount}" Classes="num muted" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate x:Key="BudgetRowTemplate" x:DataType="p:BudgetRowViewModel">
+      <Panel>
+        <Grid Classes="wideonly" ColumnDefinitions="*,130,120,120,120" Margin="0,2">
+          <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Name}" VerticalAlignment="Center" />
+          <TextBox Grid.Column="1" Text="{Binding Planned}" HorizontalContentAlignment="Right" Margin="8,0,0,0" PlaceholderText="—" />
+          <TextBlock Grid.Column="2" Text="{Binding Actual}" Classes="num" />
+          <TextBlock Grid.Column="3" Text="{Binding Difference}" Classes="num diff" Classes.off="{Binding IsOff}" IsVisible="{Binding HasDifference}" />
+          <TextBlock Grid.Column="4" Text="{Binding Suggested}" Classes="muted num" />
+        </Grid>
+        <!-- Phone: the line with its plan on the right, what really happened under it -->
+        <Grid Classes="phoneonly" ColumnDefinitions="*,110" RowDefinitions="Auto,Auto" Margin="0,4">
+          <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Name}" VerticalAlignment="Center" />
+          <TextBox Grid.Column="1" Grid.RowSpan="2" Text="{Binding Planned}" HorizontalContentAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0" PlaceholderText="план" />
+          <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+            <TextBlock Classes="muted" FontSize="12" Text="{Binding Actual, StringFormat='реално {0}'}" />
+            <TextBlock Classes="diff" FontSize="12" Classes.off="{Binding IsOff}" Text="{Binding Difference}" IsVisible="{Binding HasDifference}" />
+            <TextBlock Classes="muted" FontSize="12" Text="{Binding Suggested, StringFormat='ср. {0}'}" IsVisible="{Binding Suggested, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Grid>
+      </Panel>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <UserControl.Styles>
+    <Style Selector="ProgressBar.weak"><Setter Property="Foreground" Value="{DynamicResource ExpenseBrush}" /></Style>
+    <Style Selector="TextBlock.num">
+      <Setter Property="TextAlignment" Value="Right" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.diff">
+      <Setter Property="Foreground" Value="{DynamicResource IncomeBrush}" />
+    </Style>
+    <Style Selector="TextBlock.diff.off">
+      <Setter Property="Foreground" Value="{DynamicResource ExpenseBrush}" />
+    </Style>
+    <!-- The budget and the balance keep their columns on a wide window (scrolling sideways if narrow); on a phone they fit the screen -->
+    <Style Selector="ScrollViewer.fitphone"><Setter Property="HorizontalScrollBarVisibility" Value="Auto" /></Style>
+    <Style Selector="Grid.compact ScrollViewer.fitphone"><Setter Property="HorizontalScrollBarVisibility" Value="Disabled" /></Style>
+    <Style Selector="StackPanel.budgetbody"><Setter Property="MinWidth" Value="640" /></Style>
+    <Style Selector="StackPanel.balancebody"><Setter Property="MinWidth" Value="560" /></Style>
+    <Style Selector="Grid.compact StackPanel.budgetbody, Grid.compact StackPanel.balancebody"><Setter Property="MinWidth" Value="0" /></Style>
+    <!-- On a phone the balance's buttons go under the figures instead of squeezing them -->
+    <Style Selector="StackPanel.balanceactions"><Setter Property="Grid.Column" Value="1" /></Style>
+    <Style Selector="Grid.compact StackPanel.balanceactions">
+      <Setter Property="Grid.Column" Value="0" /><Setter Property="Grid.Row" Value="1" /><Setter Property="Margin" Value="0,12,0,0" />
+    </Style>
+    <Style Selector="TextBlock.total">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,Auto,*">
+    <Grid Classes="pagehead" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,0,0,16">
+      <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" VerticalAlignment="Center" />
+      <Border Classes="tool1" Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="4">
+        <WrapPanel>
+          <RadioButton Classes="segment" GroupName="reportKind" Content="Отчет (ОПР)" IsChecked="{Binding ShowsStatement}" />
+          <RadioButton Classes="segment" GroupName="reportKind" Content="Месечен бюджет" IsChecked="{Binding ShowsBudget}" />
+          <RadioButton Classes="segment" GroupName="reportKind" Content="Личен баланс" IsChecked="{Binding ShowsBalance}" />
+          <RadioButton Classes="segment" GroupName="reportKind" Content="Здраве" IsChecked="{Binding ShowsHealth}" />
+        </WrapPanel>
+      </Border>
+      <Border Classes="tool2" Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="4" IsVisible="{Binding ShowsMonth}">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Button Classes="ghost" Command="{Binding PreviousMonthCommand}"><mi:MaterialIcon Kind="ChevronLeft" Width="20" Height="20" /></Button>
+          <TextBlock Text="{Binding State.MonthTitle}" FontWeight="SemiBold" MinWidth="140" TextAlignment="Center" VerticalAlignment="Center" />
+          <Button Classes="ghost" Command="{Binding NextMonthCommand}"><mi:MaterialIcon Kind="ChevronRight" Width="20" Height="20" /></Button>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- Отчет за приходите и разходите -->
+    <ScrollViewer Grid.Row="2" Padding="0,0,8,0" IsVisible="{Binding ShowsStatement}">
+      <StackPanel Spacing="12" MaxWidth="820" HorizontalAlignment="Left">
+        <Border Classes="card" Padding="18">
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,140,80">
+              <TextBlock Text="Приходи" Classes="h2" />
+              <TextBlock Grid.Column="1" Text="Месечно" Classes="muted num" FontSize="12" />
+              <TextBlock Grid.Column="2" Text="Дял" Classes="muted num" FontSize="12" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Income}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:StatementRow">
+                  <Grid ColumnDefinitions="*,140,80" Margin="0,3">
+                    <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Name}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Amount}" Classes="num" Foreground="{DynamicResource IncomeBrush}" />
+                    <TextBlock Grid.Column="2" Text="{Binding Share}" Classes="muted num" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Grid ColumnDefinitions="*,140,80" Margin="0,6,0,0">
+              <TextBlock Text="Общо приходи" Classes="total" />
+              <TextBlock Grid.Column="1" Text="{Binding TotalIncome}" Classes="num total" Foreground="{DynamicResource IncomeBrush}" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card" Padding="18">
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,140,80">
+              <TextBlock Text="Разходи" Classes="h2" />
+              <TextBlock Grid.Column="1" Text="Месечно" Classes="muted num" FontSize="12" />
+              <TextBlock Grid.Column="2" Text="Дял" Classes="muted num" FontSize="12" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Expenses}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:StatementRow">
+                  <Grid ColumnDefinitions="*,140,80" Margin="0,3">
+                    <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Name}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Amount}" Classes="num" Foreground="{DynamicResource ExpenseBrush}" />
+                    <TextBlock Grid.Column="2" Text="{Binding Share}" Classes="muted num" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Grid ColumnDefinitions="*,140,80" Margin="0,6,0,0">
+              <TextBlock Text="Общо разходи" Classes="total" />
+              <TextBlock Grid.Column="1" Text="{Binding TotalExpenses}" Classes="num total" Foreground="{DynamicResource ExpenseBrush}" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card" Padding="18">
+          <StackPanel Spacing="4">
+            <Grid ColumnDefinitions="*,140,80">
+              <TextBlock Text="Нетен паричен поток" Classes="h2" />
+              <TextBlock Grid.Column="1" Text="{Binding NetCashFlow}" Classes="num diff total" Classes.off="{Binding IsNegative}" FontSize="18" />
+            </Grid>
+            <TextBlock Text="{Binding SavingsRate}" Classes="muted" />
+            <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
+                       Text="Редовете идват от „Ред в бюджета на Стойне“ на категориите (Категории). Данъците и осигуровките се добавят от фиша, чиято нетна сума съвпада с постъплението на заплатата. Вноските по кредити са преводите към сметките-кредити. Взетите заеми не са приход." />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Месечен бюджет -->
+    <ScrollViewer Grid.Row="2" Classes="fitphone" Padding="0,0,8,0" IsVisible="{Binding ShowsBudget}">
+      <StackPanel Classes="budgetbody" Spacing="12" MaxWidth="900" HorizontalAlignment="Left">
+        <TextBlock Text="{Binding BudgetNote}" Classes="muted" TextWrapping="Wrap" />
+        <WrapPanel HorizontalAlignment="Right">
+          <Button Classes="ghost" Content="Изчисти" Command="{Binding ClearBudgetCommand}" Margin="0,0,8,6"
+                  ToolTip.Tip="Маха всички планирани суми за месеца и записва" />
+          <Button Classes="ghost" Content="Попълни от средното" Command="{Binding FillFromAverageCommand}" Margin="0,0,8,6" />
+          <Button Classes="primary" Content="Запази бюджета" Command="{Binding SaveBudgetCommand}" Margin="0,0,0,6" />
+        </WrapPanel>
+        <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}"
+                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <Border Classes="card" Padding="18">
+          <StackPanel Spacing="4">
+            <Grid ColumnDefinitions="*,130,120,120,120">
+              <TextBlock Grid.ColumnSpan="5" Text="Приходи" Classes="h2" />
+              <TextBlock Grid.Column="1" Text="План" Classes="muted num wideonly" FontSize="12" />
+              <TextBlock Grid.Column="2" Text="Реално" Classes="muted num wideonly" FontSize="12" />
+              <TextBlock Grid.Column="3" Text="Разлика" Classes="muted num wideonly" FontSize="12" ToolTip.Tip="+ по-добре от плана (останали пари или повече приход), − по-зле" />
+              <TextBlock Grid.Column="4" Text="Средно 3 мес." Classes="muted num wideonly" FontSize="12" ToolTip.Tip="Средно от предните три месеца — отправна точка за плана" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding BudgetIncome}" ItemTemplate="{StaticResource BudgetRowTemplate}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card" Padding="18">
+          <StackPanel Spacing="4">
+            <Grid ColumnDefinitions="*,130,120,120,120">
+              <TextBlock Grid.ColumnSpan="5" Text="Разходи" Classes="h2" />
+              <TextBlock Grid.Column="1" Text="План" Classes="muted num wideonly" FontSize="12" />
+              <TextBlock Grid.Column="2" Text="Реално" Classes="muted num wideonly" FontSize="12" />
+              <TextBlock Grid.Column="3" Text="Разлика" Classes="muted num wideonly" FontSize="12" ToolTip.Tip="+ по-добре от плана (останали пари или повече приход), − по-зле" />
+              <TextBlock Grid.Column="4" Text="Средно 3 мес." Classes="muted num wideonly" FontSize="12" ToolTip.Tip="Средно от предните три месеца — отправна точка за плана" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding BudgetExpenses}" ItemTemplate="{StaticResource BudgetRowTemplate}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Финансово здраве -->
+    <ScrollViewer Grid.Row="2" Padding="0,0,8,0" IsVisible="{Binding ShowsHealth}">
+      <StackPanel Spacing="12" MaxWidth="820" HorizontalAlignment="Left">
+        <Border Classes="card" Padding="18">
+          <Grid ColumnDefinitions="Auto,*">
+            <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+              <TextBlock Text="{Binding HealthScore}" FontSize="48" FontWeight="Bold" HorizontalAlignment="Center" />
+              <TextBlock Text="от 100" Classes="muted" HorizontalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+              <TextBlock Text="Финансово здраве по „Умни пари“" Classes="h2" />
+              <TextBlock Text="{Binding HealthVerdict}" TextWrapping="Wrap" />
+              <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
+                         Text="Пет части по 20 точки, от последните 6 пълни месеца и днешния баланс. Праговете са прочит на книгата в това приложение, не официален стандарт. Част без данни не се брои." />
+            </StackPanel>
+          </Grid>
+        </Border>
+        <ItemsControl ItemsSource="{Binding HealthParts}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="p:HealthPartRow">
+              <Border Classes="card" Padding="16" Margin="0,0,0,10">
+                <StackPanel Spacing="6">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1" Text="{Binding Points}" Classes="muted" />
+                  </Grid>
+                  <ProgressBar Value="{Binding Percent}" Maximum="100" Height="8" CornerRadius="4" Classes.weak="{Binding IsWeak}" />
+                  <TextBlock Text="{Binding Finding}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Advice}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Личен баланс -->
+    <ScrollViewer Grid.Row="2" Classes="fitphone" Padding="0,0,8,0" IsVisible="{Binding ShowsBalance}">
+      <StackPanel Classes="balancebody" Spacing="12" MaxWidth="820" HorizontalAlignment="Left">
+        <Border Classes="card" Padding="18">
+          <StackPanel>
+          <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Text="Нетна стойност днес" Classes="muted" />
+              <TextBlock Text="{Binding NetWorth}" Classes="big diff" Classes.off="{Binding IsNetWorthNegative}" />
+              <TextBlock Text="{Binding BalanceSummary}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+              <TextBlock Text="Ликвидно нетно състояние" Classes="muted" Margin="0,10,0,0" />
+              <TextBlock Text="{Binding LiquidNetWorth}" FontSize="20" FontWeight="SemiBold" Classes="diff" Classes.off="{Binding IsLiquidNegative}" />
+              <TextBlock Text="{Binding LiquidDetail}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Classes="balanceactions" Spacing="6" VerticalAlignment="Top">
+              <Button Classes="primary" Command="{Binding AddAssetCommand}" HorizontalAlignment="Stretch">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+                  <TextBlock Text="Актив (жилище, кола, злато…)" />
+                </StackPanel>
+              </Button>
+              <Button Classes="ghost" Command="{Binding RefreshGoldCommand}" HorizontalAlignment="Stretch"
+                      ToolTip.Tip="Оценява златото и среброто по цената, на която търговецът (igold, Tavex) би ги изкупил днес">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <mi:MaterialIcon Kind="Gold" Width="18" Height="18" />
+                  <TextBlock Text="Злато по изкупуване" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
+          <TextBlock Text="{Binding GoldStatus}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                     IsVisible="{Binding GoldStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card" Padding="18">
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,140">
+              <TextBlock Text="Финансови активи" Classes="h2" />
+              <TextBlock Grid.Column="1" Text="{Binding FinancialTotal}" Classes="num total" Foreground="{DynamicResource IncomeBrush}" />
+            </Grid>
+            <TextBlock Text="Носят пари: сметки, депозити, инвестиции, застраховка със спестовна част, злато." Classes="muted" FontSize="11" />
+            <ItemsControl ItemsSource="{Binding FinancialAssets}" ItemTemplate="{StaticResource BalanceGroupTemplate}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card" Padding="18">
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,140">
+              <TextBlock Text="Лични активи" Classes="h2" />
+              <TextBlock Grid.Column="1" Text="{Binding PersonalTotal}" Classes="num total" />
+            </Grid>
+            <TextBlock Text="Ползваш ги, не носят пари и губят стойност. Оценка: цената, на която би ги продал за около месец." Classes="muted" FontSize="11" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding PersonalAssets}" ItemTemplate="{StaticResource BalanceGroupTemplate}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card" Padding="18">
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,140">
+              <TextBlock Text="Пасиви" Classes="h2" />
+              <TextBlock Grid.Column="1" Text="{Binding LiabilitiesTotal}" Classes="num total" Foreground="{DynamicResource ExpenseBrush}" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Liabilities}" ItemTemplate="{StaticResource BalanceGroupTemplate}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card" Padding="18">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Кредити" Classes="h2" />
+            <ItemsControl ItemsSource="{Binding Loans}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:LoanRow">
+                  <Panel>
+                  <Grid Classes="wideonly" ColumnDefinitions="*,130,130,200" Margin="0,3">
+                    <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Name}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Remaining}" Classes="num" Foreground="{DynamicResource ExpenseBrush}" />
+                    <TextBlock Grid.Column="2" Text="{Binding Installment}" Classes="muted num" />
+                    <TextBlock Grid.Column="3" Text="{Binding End}" Classes="muted num" />
+                  </Grid>
+                  <!-- Phone: what is left on the right, the installment and the end under the name -->
+                  <Grid Classes="phoneonly" ColumnDefinitions="*,Auto" Margin="0,3">
+                    <StackPanel>
+                      <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                      <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"><Run Text="{Binding Installment}" /><Run Text=" · " /><Run Text="{Binding End}" /></TextBlock>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding Remaining}" Classes="num" Foreground="{DynamicResource ExpenseBrush}" Margin="8,0,0,0" />
+                  </Grid>
+                  </Panel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
+                       Text="Оставащото е салдото на сметката-кредит. Краят е приблизителен: оставащо ÷ последната вноска, без лихвата." />
+          </StackPanel>
+        </Border>
+        <Border Classes="card" Padding="18" IsVisible="{Binding Payoff.IsVisible}">
+          <StackPanel Spacing="8" DataContext="{Binding Payoff}" x:DataType="p:DebtPayoffCard">
+            <TextBlock Text="Кой кредит първо" Classes="h2" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="Допълнително на месец" VerticalAlignment="Center" />
+              <TextBox Text="{Binding ExtraPerMonth}" Width="100" />
+              <TextBlock Text="{x:Static v:Formats.BaseSymbol}" VerticalAlignment="Center" Classes="muted" />
+            </StackPanel>
+            <ItemsControl ItemsSource="{Binding Plans}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:PayoffRow">
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Months}" Classes="muted" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                      <TextBlock Text="{Binding Interest}" HorizontalAlignment="Right" Foreground="{DynamicResource ExpenseBrush}" />
+                      <TextBlock Text="{Binding Saved}" HorizontalAlignment="Right" Foreground="{DynamicResource IncomeBrush}" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding Order}" Classes="muted" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Missing}" Classes="muted" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding Missing, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
+                       Text="Опростено: постоянна лихва върху остатъка всеки месец. Изплатен кредит освобождава вноската си за следващия. Точният погасителен план е при банката; провери и таксата за предсрочно погасяване." />
+          </StackPanel>
+        </Border>
+        <TextBlock Text="{Binding NotIncluded}" Classes="muted" FontSize="11" TextWrapping="Wrap"
+                   IsVisible="{Binding NotIncluded, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+
+</UserControl>

@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.AccountEditorView"
+             x:DataType="d:AccountEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,10,0,4" />
+    </Style>
+  </UserControl.Styles>
+  <!-- Scrolls when taller than the screen (a phone); otherwise just its content -->
+  <ScrollViewer Padding="0,0,8,0">
+    <StackPanel>
+      <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+        <TextBlock Text="{Binding Title}" Classes="h1" />
+        <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+      </Grid>
+
+      <TextBlock Text="Име" Classes="label" />
+      <TextBox Text="{Binding Name}" />
+
+      <Grid ColumnDefinitions="*,12,120">
+        <StackPanel>
+          <TextBlock Text="Вид" Classes="label" />
+          <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" HorizontalAlignment="Stretch" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="Валута" Classes="label" />
+          <TextBox Text="{Binding Currency}" IsEnabled="{Binding !IsEditing}" />
+        </StackPanel>
+      </Grid>
+
+      <TextBlock Text="Чия е" Classes="label" />
+      <ComboBox ItemsSource="{Binding Owners}" SelectedItem="{Binding Owner}" HorizontalAlignment="Stretch" />
+
+      <TextBlock Text="Салдо днес" Classes="label" />
+      <TextBox Text="{Binding CurrentBalance}" FontSize="18" FontWeight="SemiBold" />
+      <TextBlock Text="{Binding BalanceHint}" Classes="muted" TextWrapping="Wrap" Margin="0,4,0,0" />
+
+      <CheckBox Content="Това е аварийният фонд" IsChecked="{Binding IsEmergencyFund}" Margin="0,12,0,0" />
+      <CheckBox Content="Само моя — не се синхронизира към другите членове" IsChecked="{Binding IsPrivate}" Margin="0,8,0,0"
+                ToolTip.Tip="При синхронизация сметката и всички движения, които я засягат (и преводите от или към обща сметка), отиват само на твоите устройства. Затова другите няма да видят тези преводи в общата сметка. Ако досега е била обща, вече изпратеното остава при другите; ако я направиш отново обща, всичко се изпраща на семейството." />
+
+      <StackPanel IsVisible="{Binding IsLoan}" Margin="0,4,0,0">
+        <TextBlock Text="Лихва, % годишно" Classes="label" />
+        <TextBox Text="{Binding InterestRate}" PlaceholderText="напр. 3,25 — от договора" />
+      </StackPanel>
+
+
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap" Margin="0,10,0,0"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,18,0,0">
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsEditing}">
+          <Button Command="{Binding ArchiveCommand}" ToolTip.Tip="Скрива сметката от списъците; историята остава.">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <mi:MaterialIcon Kind="EyeOffOutline" Width="18" Height="18" />
+              <TextBlock Classes="wideonly" Text="Скрий" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ghost" Command="{Binding DeleteCommand}" ToolTip.Tip="Изтрива сметката и записите по нея завинаги — пита преди това.">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <mi:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource ExpenseBrush}" />
+              <TextBlock Classes="wideonly" Text="Изтрий…" Foreground="{DynamicResource ExpenseBrush}" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <Button Grid.Column="2" Content="Отказ" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+        <Button Grid.Column="3" Classes="primary" Content="Запази" Command="{Binding SaveCommand}" IsDefault="True" />
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

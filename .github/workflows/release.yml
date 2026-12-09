@@ -1,0 +1,65 @@
+# After a pull request is merged into main: build the Windows installer and publish it as a GitHub release.
+# The installed app checks these releases on start and offers "Обнови и рестартирай" (Velopack).
+# Full packages only (--delta none): delta generation fails on the Cyrillic app name (zstd cannot open the path).
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', '.github/workflows/release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  PACK_ID: SemeyniFinansi
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: true   # external/PriceTicker: shared live-price providers
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Version
+        shell: bash
+        run: echo "VERSION=1.0.$(( ${{ github.run_number }} + 200 ))" >> "$GITHUB_ENV" # after the private repository's 1.0.113, so installed apps update
+
+      - name: Test
+        run: dotnet test -c Release
+
+      - name: Publish
+        run: dotnet publish src/FamilyFinance.Desktop -c Release -r win-x64 --self-contained -p:Version=${{ env.VERSION }} -o publish
+
+      - name: Release notes (commits since the previous release)
+        shell: bash
+        run: |
+          last=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          if [ -n "$last" ]; then range="$last..HEAD"; else range="-1"; fi
+          git log $range --no-merges --pretty='- %s' > notes.md
+          cat notes.md
+
+      - name: Install vpk
+        run: dotnet tool install -g vpk
+
+      - name: Pack
+        run: >
+          vpk pack --packId ${{ env.PACK_ID }} --packVersion ${{ env.VERSION }} --packDir publish
+          --mainExe FamilyFinance.exe --packTitle "Семейни финанси" --packAuthors Dimitvp
+          --icon src/FamilyFinance.Desktop/Assets/app.ico --releaseNotes notes.md --delta none
+
+      - name: Upload release
+        run: >
+          vpk upload github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }}
+          --publish --releaseName "Семейни финанси ${{ env.VERSION }}" --tag v${{ env.VERSION }}

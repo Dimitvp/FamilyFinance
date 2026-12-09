@@ -1,0 +1,65 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Platform;
+using Avalonia.Threading;
+using FamilyFinance.Desktop.Services;
+using FamilyFinance.Infrastructure.Persistence.Encryption;
+using FamilyFinance.Ui;
+using FamilyFinance.Ui.Services;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FamilyFinance.Desktop;
+
+internal static class Program
+{
+    [STAThread]
+    public static void Main(string[] args)
+    {
+        // Must run first: handles install/update/uninstall hooks of the installer and exits when it is one of them.
+        Velopack.VelopackApp.Build().Run();
+
+        using var instance = SingleInstance.Acquire("FamilyFinance");
+        if (!instance.IsFirst)
+        {
+            instance.ActivateRunningInstance();
+            return;
+        }
+
+        App.Platform = new AppPlatform(
+            OperatingSystem.IsWindows() ? new DpapiKeyProtector() : null,
+            services => services.AddSingleton<IUpdateService, VelopackUpdateService>(),
+            window =>
+            {
+                window.Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://FamilyFinance/Assets/app.ico")));
+                instance.ListenForActivation(() => Dispatcher.UIThread.Post(() => BringToFront(window)));
+            });
+
+        // Dates, numbers and month names in Bulgarian regardless of the Windows display language.
+        var bulgarian = System.Globalization.CultureInfo.GetCultureInfo("bg-BG");
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = bulgarian;
+        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = bulgarian;
+        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    }
+
+    // Also used by the Avalonia designer.
+    public static AppBuilder BuildAvaloniaApp() =>
+        AppBuilder.Configure<App>()
+            .UsePlatformDetect()
+            .WithInterFont()
+            .LogToTrace();
+
+    private static void BringToFront(Window window)
+    {
+        if (window.WindowState == WindowState.Minimized)
+        {
+            window.WindowState = WindowState.Normal;
+        }
+
+        window.Show();
+        window.Activate();
+
+        // Windows refuses focus to a background process; a brief Topmost forces the window above the others.
+        window.Topmost = true;
+        window.Topmost = false;
+    }
+}

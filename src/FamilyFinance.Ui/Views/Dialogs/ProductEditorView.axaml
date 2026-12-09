@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.ProductEditorView"
+             x:DataType="d:ProductEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,10,0,4" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+      <TextBlock Text="{Binding Title}" Classes="h1" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+    </Grid>
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <Button Grid.Column="1" Content="Отказ" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+        <Button Grid.Column="2" Classes="primary" Content="Запази" Command="{Binding SaveCommand}" IsDefault="True" />
+      </Grid>
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Top">
+      <Grid ColumnDefinitions="2*,12,*">
+        <StackPanel>
+          <TextBlock Text="Име (с марката и разфасовката, ако ги знаеш)" Classes="label" />
+          <TextBox Text="{Binding Name}" PlaceholderText="напр. Бира Пиринско кен 0,5 л" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="Категория" Classes="label" />
+          <AutoCompleteBox Text="{Binding Category}" ItemsSource="{Binding Categories}" FilterMode="Contains" MinimumPrefixLength="0" />
+        </StackPanel>
+      </Grid>
+      <TextBlock Text="{Binding MergeNote}" FontSize="12" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
+                 IsVisible="{Binding MergeNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Text="Разфасовка — по нея се сравнява цената за кг, л или брой" Classes="label" />
+      <Grid ColumnDefinitions="110,90,*" ColumnSpacing="8">
+        <TextBox Text="{Binding Amount}" VerticalAlignment="Top" />
+        <ComboBox Grid.Column="1" ItemsSource="{Binding Units}" SelectedItem="{Binding Unit}" HorizontalAlignment="Stretch" VerticalAlignment="Top" />
+        <TextBlock Grid.Column="2" Text="напр. 240 г за кренвирши в опаковка, 500 мл за кен, 1 бр. ако не знаеш" Classes="muted" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
+      </Grid>
+      <TextBlock Text="Покупки — напиши друго име само на тези, които всъщност са друг продукт (ново име създава нов продукт)" Classes="label" Margin="0,16,0,4" />
+    </StackPanel>
+    <ScrollViewer MaxHeight="360">
+      <ItemsControl ItemsSource="{Binding Purchases}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="d:ProductPurchaseRow">
+            <Panel>
+            <Grid Classes="wideonly" ColumnDefinitions="86,*,*" Margin="0,2">
+              <TextBlock Text="{Binding Date}" Classes="muted" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                <TextBlock Text="{Binding RawName}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="muted" FontSize="11"><Run Text="{Binding Merchant}" /><Run Text=" · " /><Run Text="{Binding Paid}" /></TextBlock>
+              </StackPanel>
+              <TextBox Grid.Column="2" Text="{Binding ProductName}" PlaceholderText="този продукт (или напиши друг)" />
+            </Grid>
+            <!-- Phone: the purchase on top, the product it counts as under it -->
+            <StackPanel Classes="phoneonly" Spacing="4" Margin="0,4,0,8">
+              <TextBlock Text="{Binding RawName}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis"><Run Text="{Binding Date}" /><Run Text=" · " /><Run Text="{Binding Merchant}" /><Run Text=" · " /><Run Text="{Binding Paid}" /></TextBlock>
+              <TextBox Text="{Binding ProductName}" PlaceholderText="този продукт (или напиши друг)" />
+            </StackPanel>
+            </Panel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

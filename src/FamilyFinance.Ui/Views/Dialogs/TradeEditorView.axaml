@@ -1,0 +1,116 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.TradeEditorView"
+             x:DataType="d:TradeEditorViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Margin" Value="0,10,0,4" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+      <TextBlock Text="{Binding Title}" Classes="h1" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+    </Grid>
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <TextBlock Text="{Binding Total}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Content="Отказ" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+        <Button Grid.Column="2" Classes="primary" Content="Запази" Command="{Binding SaveCommand}" IsDefault="True" />
+      </Grid>
+    </StackPanel>
+    <ScrollViewer Padding="0,0,8,0">
+      <StackPanel>
+        <Border Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="4" HorizontalAlignment="Left" Margin="0,4,0,0">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton Classes="segment" GroupName="tradeKind" Content="Покупка" IsChecked="{Binding IsBuy}" />
+            <RadioButton Classes="segment" GroupName="tradeKind" Content="Продажба" IsChecked="{Binding IsSale}" />
+          </StackPanel>
+        </Border>
+
+        <Grid ColumnDefinitions="*,12,*">
+          <StackPanel>
+            <TextBlock Text="Сметка (брокер)" Classes="label" />
+            <ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding Account}" HorizontalAlignment="Stretch" IsEnabled="{Binding CanChooseInstrument}" />
+          </StackPanel>
+          <StackPanel Grid.Column="2">
+            <TextBlock Text="Инструмент" Classes="label" />
+            <ComboBox ItemsSource="{Binding Instruments}" SelectedItem="{Binding Instrument}" HorizontalAlignment="Stretch" IsEnabled="{Binding CanChooseInstrument}" />
+          </StackPanel>
+        </Grid>
+
+        <Border Classes="card" Padding="12" Margin="0,10,0,0" IsVisible="{Binding IsNewInstrument}">
+          <StackPanel>
+            <Grid ColumnDefinitions="*,12,2*">
+              <StackPanel>
+                <TextBlock Text="Символ с борсата" Classes="label" Margin="0,0,0,4" />
+                <TextBox Text="{Binding Symbol}" PlaceholderText="SXR8.DE" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="Име" Classes="label" Margin="0,0,0,4" />
+                <TextBox Text="{Binding Name}" PlaceholderText="iShares Core S&amp;P 500" />
+              </StackPanel>
+            </Grid>
+            <c:AdaptiveColumns MinColumnWidth="120" Spacing="12" Weights="2,1,1">
+              <StackPanel>
+                <TextBlock Text="ISIN (по желание)" Classes="label" />
+                <TextBox Text="{Binding Isin}" PlaceholderText="IE00B5BMR087" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Валута" Classes="label" />
+                <TextBox Text="{Binding Currency}" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Вид" Classes="label" />
+                <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" HorizontalAlignment="Stretch" />
+              </StackPanel>
+            </c:AdaptiveColumns>
+            <TextBlock Text="Цена от" Classes="label" />
+            <ComboBox ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}" HorizontalAlignment="Stretch" />
+            <StackPanel IsVisible="{Binding IsBullion}">
+              <TextBlock Text="Страница на продукта при търговеца (по една на ред; взима се по-високото изкупуване)" Classes="label" TextWrapping="Wrap" />
+              <TextBox Text="{Binding PricePages}" AcceptsReturn="True" MinHeight="54" TextWrapping="Wrap"
+                       PlaceholderText="https://igold.bg/...&#x0a;https://tavex.bg/..." />
+              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                         Text="Цената се чете от сайтовете на igold и Tavex. За друг търговец остави празно и избери „Без жива цена“." />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <c:AdaptiveColumns MinColumnWidth="120" Spacing="12">
+          <StackPanel>
+            <TextBlock Text="Дата" Classes="label" />
+            <CalendarDatePicker SelectedDate="{Binding Date, Converter={x:Static d:DateConverters.OffsetToDate}}" HorizontalAlignment="Stretch" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Брой (може дробно)" Classes="label" />
+            <TextBox Text="{Binding Quantity}" PlaceholderText="0.5" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Цена за брой" Classes="label" />
+            <TextBox Text="{Binding Price}" PlaceholderText="0.00" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Такса" Classes="label" />
+            <TextBox Text="{Binding Fees}" />
+          </StackPanel>
+        </c:AdaptiveColumns>
+
+        <!-- Optional: the transfer that brought the money (or took the sale's money), entered and linked with the trade -->
+        <StackPanel IsVisible="{Binding CanLinkTransfer}">
+          <TextBlock Text="{Binding MoneyLabel}" Classes="label" />
+          <ComboBox ItemsSource="{Binding MoneyAccounts}" SelectedItem="{Binding MoneyAccount}" HorizontalAlignment="Stretch" />
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                     Text="С избрана сметка се записва и трансфер за сумата на сделката (с таксата), свързан с нея — виждат се в „Транзакции“ и „Сметки“. Ако парите вече са преведени, остави първия избор." />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

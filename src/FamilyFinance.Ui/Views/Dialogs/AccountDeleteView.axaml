@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.AccountDeleteView"
+             x:DataType="d:AccountDeleteViewModel">
+  <!-- Scrolls when taller than the screen (a phone); otherwise just its content -->
+  <ScrollViewer Padding="0,0,8,0">
+    <StackPanel Spacing="12">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Border Width="44" Height="44" CornerRadius="12" Background="{DynamicResource ExpenseSoftBrush}">
+          <mi:MaterialIcon Kind="AlertOctagonOutline" Width="26" Height="26" Foreground="{DynamicResource ExpenseBrush}" />
+        </Border>
+        <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Title}" Classes="h1" />
+          <TextBlock Text="Това не може да се отмени с бутон." TextWrapping="Wrap" Foreground="{DynamicResource ExpenseBrush}" FontWeight="SemiBold" />
+        </StackPanel>
+        <Button Grid.Column="2" Classes="ghost" Command="{Binding CancelCommand}" VerticalAlignment="Top"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+      </Grid>
+
+      <TextBlock Text="{Binding What}" TextWrapping="Wrap" FontWeight="SemiBold" />
+
+      <StackPanel IsVisible="{Binding HasPartners}" Spacing="4">
+        <TextBlock TextWrapping="Wrap" Text="Изчезват и преводите с тези сметки — техните салда ще се променят:" />
+        <ItemsControl ItemsSource="{Binding Partners}" Margin="12,0,0,0">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding StringFormat='• {0}'}" /></DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="14,10">
+        <StackPanel Spacing="6">
+          <TextBlock TextWrapping="Wrap" Text="Преди изтриването приложението записва архив на всички данни в папка „backups“. Сметката може да се върне само като се възстанови целият архив — тогава се губи и всичко, въведено след изтриването." />
+          <TextBlock TextWrapping="Wrap" Classes="muted" Text="Ако просто не искаш да я виждаш, скрий я: изчезва от списъците, а историята остава." />
+          <Button Content="Скрий сметката вместо това" Command="{Binding HideInsteadCommand}" HorizontalAlignment="Left" />
+        </StackPanel>
+      </Border>
+
+      <TextBlock TextWrapping="Wrap">
+        <Run Text="За да изтриеш, напиши името на сметката: " />
+        <Run Text="{Binding AccountName}" FontWeight="SemiBold" />
+      </TextBlock>
+      <TextBox Text="{Binding TypedName}" PlaceholderText="името на сметката, буква по буква" />
+
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <Button Grid.Column="1" Content="Отказ" Command="{Binding CancelCommand}" Margin="0,0,8,0" IsDefault="True" />
+        <Button Grid.Column="2" Classes="danger" Command="{Binding DeleteCommand}" IsEnabled="{Binding NameMatches}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="DeleteForever" Width="18" Height="18" />
+            <TextBlock Text="Изтрий завинаги" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

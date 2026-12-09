@@ -1,0 +1,181 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             x:Class="FamilyFinance.Ui.Views.Pages.PensionView"
+             x:DataType="p:PensionPageViewModel">
+  <Grid RowDefinitions="Auto,*">
+    <Grid Classes="pagehead" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,16">
+      <StackPanel>
+        <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
+        <TextBlock Text="Държавна пенсия (I стълб) и партидата в УПФ (II стълб) — в днешни пари." Classes="muted" />
+      </StackPanel>
+      <Button Classes="primary tool1" Command="{Binding EditCommand}" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <mi:MaterialIcon Kind="Pencil" Width="18" Height="18" />
+          <TextBlock Text="Данни" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <ScrollViewer Grid.Row="1" Padding="0,0,8,0">
+      <StackPanel Spacing="16">
+        <Border Classes="card" IsVisible="{Binding !HasData}">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Няма данни за пенсия за този избор" Classes="h2" />
+            <TextBlock Text="Зареди „Начални данни.json“ от Настройки или въведи данните от калкулатора на НОИ и от партидата в УПФ с бутона „Данни“." Classes="muted" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <c:AdaptiveColumns IsVisible="{Binding HasData}">
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Държавна, ако спреш днес" Classes="muted" />
+              <TextBlock Text="{Binding TodayPension}" Classes="big" />
+              <TextBlock Text="{Binding TodayDetail}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Осигурителен стаж" Classes="muted" />
+              <TextBlock Text="{Binding ServiceNow}" Classes="big" />
+              <TextBlock Text="{Binding ServiceDetail}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="II стълб, натрупани" Classes="muted" />
+              <TextBlock Text="{Binding PillarBalance}" Classes="big income" />
+              <TextBlock Text="{Binding PillarDetail}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Пенсиониране" Classes="muted" />
+              <TextBlock Text="{Binding Retirement}" Classes="big" />
+              <TextBlock Text="{Binding RetirementDetail}" Classes="muted" FontSize="11" />
+            </StackPanel>
+          </Border>
+        </c:AdaptiveColumns>
+
+        <Border Classes="card" IsVisible="{Binding HasData}">
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Очаквано общо на месец" Classes="h2" TextWrapping="Wrap" Margin="0,0,10,0" />
+              <TextBlock Grid.Column="1" Text="{Binding TotalRange}" Classes="big income" />
+            </Grid>
+            <TextBlock Text="{Binding TotalNote}" Classes="muted" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card" IsVisible="{Binding HasData}">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Доход при пенсиониране — с инвестициите" Classes="h2" />
+            <!-- Five columns: on a narrow window the table scrolls sideways; a phone shows cards instead -->
+            <ScrollViewer Classes="sideways wideonly">
+            <StackPanel MinWidth="600">
+            <Grid ColumnDefinitions="140,*,*,*,*" Margin="0,4,0,0">
+              <TextBlock Text="Доходност" Classes="muted" />
+              <TextBlock Grid.Column="1" Text="Държавна" Classes="muted" TextAlignment="Right" />
+              <TextBlock Grid.Column="2" Text="УПФ" Classes="muted" TextAlignment="Right" />
+              <TextBlock Grid.Column="3" Text="Инвестиции" Classes="muted" TextAlignment="Right" />
+              <TextBlock Grid.Column="4" Text="Общо на месец" Classes="muted" TextAlignment="Right" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding IncomeRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:RetirementIncomeRow">
+                  <Grid ColumnDefinitions="140,*,*,*,*" Margin="0,4">
+                    <TextBlock Text="{Binding Scenario}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding State}" TextAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding Pillar}" TextAlignment="Right" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="3">
+                      <TextBlock Text="{Binding Investments}" TextAlignment="Right" />
+                      <TextBlock Text="{Binding InvestmentsDetail}" Classes="muted" FontSize="11" TextAlignment="Right" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="4" Text="{Binding Total}" Classes="income" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            </StackPanel>
+            </ScrollViewer>
+            <ItemsControl Classes="phoneonly" ItemsSource="{Binding IncomeRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:RetirementIncomeRow">
+                  <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,8" Margin="0,0,0,6">
+                    <StackPanel Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Scenario}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding Total, StringFormat='{}{0} / мес.'}" Classes="income" FontWeight="SemiBold" FontSize="15" />
+                      </Grid>
+                      <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap">
+                        <Run Text="държавна " /><Run Text="{Binding State}" /><Run Text=" · УПФ " /><Run Text="{Binding Pillar}" /><Run Text=" · инвестиции " /><Run Text="{Binding Investments}" />
+                      </TextBlock>
+                      <TextBlock Text="{Binding InvestmentsDetail}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding IncomeNote}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card" IsVisible="{Binding HasData}">
+          <StackPanel Spacing="8">
+            <TextBlock Text="I стълб — държавна пенсия при пенсиониране" Classes="h2" />
+            <ItemsControl ItemsSource="{Binding StateScenarios}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:StateScenarioRow">
+                  <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="14,10" Margin="0,0,0,6">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel>
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding Pension}" Classes="amount" FontSize="18" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding StateNote}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+            <Border Background="{DynamicResource ExpenseSoftBrush}" CornerRadius="10" Padding="14,10" IsVisible="{Binding HasShortfall}">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <mi:MaterialIcon Kind="AlertCircleOutline" Width="20" Height="20" Foreground="{DynamicResource ExpenseBrush}" VerticalAlignment="Top" />
+                <TextBlock Grid.Column="1" Text="{Binding Shortfall}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left" />
+              </Grid>
+            </Border>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card" IsVisible="{Binding HasPillar}">
+          <StackPanel Spacing="8">
+            <TextBlock Text="II стълб — партидата при пенсиониране" Classes="h2" />
+            <TextBlock Text="{Binding PillarContribution}" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding PillarScenarios}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:PillarScenarioRow">
+                  <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="10,8" Margin="0,0,6,0">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding Return}" Classes="muted" TextWrapping="Wrap" />
+                      <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding Balance}" FontSize="18" FontWeight="SemiBold" />
+                      </Viewbox>
+                      <TextBlock Text="{Binding Monthly, StringFormat='≈ {0} на месец'}" Classes="income" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding PillarNote}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

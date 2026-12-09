@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             xmlns:q="using:FamilyFinance.Application.Queries"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.SplitEditorView"
+             x:DataType="d:SplitEditorViewModel">
+  <!-- Scrolls when taller than the screen (a phone); otherwise just its content -->
+  <ScrollViewer Padding="0,0,8,0">
+    <DockPanel>
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+        <StackPanel>
+          <TextBlock Text="{Binding Title}" Classes="h1" />
+          <TextBlock Classes="muted"><Run Text="Плащане: " /><Run Text="{Binding TotalText}" FontWeight="SemiBold" /></TextBlock>
+        </StackPanel>
+        <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}" VerticalAlignment="Top"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+      </Grid>
+      <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
+        <TextBlock Text="{Binding Remaining}" Classes="expense" Classes.income="{Binding IsBalanced}" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                   Text="Всяка част става отделен запис в своята категория — отчетите я броят там. Снимките и бележката остават на първия ред. С един ред разделянето се отменя." />
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+          <Button Classes="ghost" Command="{Binding AddCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+              <TextBlock Text="Още категория" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="2" Content="Отказ" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+          <Button Grid.Column="3" Classes="primary" Content="Запази" Command="{Binding SaveCommand}" IsDefault="True" />
+        </Grid>
+      </StackPanel>
+      <ItemsControl ItemsSource="{Binding Rows}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="d:SplitRowViewModel">
+            <Grid ColumnDefinitions="*,8,120,Auto,Auto" Margin="0,3">
+              <ComboBox ItemsSource="{Binding $parent[UserControl].((d:SplitEditorViewModel)DataContext).Categories}" SelectedItem="{Binding Category}"
+                        HorizontalAlignment="Stretch" PlaceholderText="категория">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="q:CategoryOption"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <TextBox Grid.Column="2" Text="{Binding Amount}" PlaceholderText="сума" TextAlignment="Right" />
+              <Button Grid.Column="3" Classes="ghost" Command="{Binding FillRemainingCommand}" ToolTip.Tip="Сложи тук остатъка" Margin="4,0,0,0">
+                <mi:MaterialIcon Kind="ArrowCollapseLeft" Width="16" Height="16" />
+              </Button>
+              <Button Grid.Column="4" Classes="ghost" Command="{Binding RemoveCommand}" ToolTip.Tip="Махни реда">
+                <mi:MaterialIcon Kind="Delete" Width="16" Height="16" />
+              </Button>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DockPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,179 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             x:Class="FamilyFinance.Ui.Views.Pages.PricesView"
+             x:DataType="p:PricesPageViewModel">
+  <UserControl.Styles>
+    <!-- Wide: the body fits the window and the product list scrolls on its own.
+         Phone: the body scrolls, and the products with their details get a fixed height -->
+    <Style Selector="ScrollViewer#Body"><Setter Property="VerticalScrollBarVisibility" Value="Disabled" /></Style>
+    <Style Selector="Grid.compact ScrollViewer#Body"><Setter Property="VerticalScrollBarVisibility" Value="Auto" /></Style>
+    <Style Selector="Grid.compact c|AdaptiveColumns#Products"><Setter Property="Height" Value="900" /></Style>
+    <!-- Phone: list or details, never both squeezed — picking a product opens its details, „Назад“ returns -->
+    <Style Selector="Grid.compact c|AdaptiveColumns#Products.selected"><Setter Property="Height" Value="NaN" /></Style>
+    <Style Selector="Grid.compact c|AdaptiveColumns#Products.selected Border#ProductList"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Grid.compact c|AdaptiveColumns#Products:not(.selected) Border#ProductDetail"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Button#BackToList"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Grid.compact Button#BackToList"><Setter Property="IsVisible" Value="True" /></Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,Auto,*">
+    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,16">
+      <StackPanel>
+        <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
+        <TextBlock Text="Личната ти инфлация, къде пазаруваш най-изгодно и как се движи цената на всеки продукт." Classes="muted" TextWrapping="Wrap" />
+      </StackPanel>
+      <Button Grid.Column="1" Classes="ghost" Command="{Binding FindDuplicatesCommand}" VerticalAlignment="Center" IsVisible="{Binding HasData}"
+              ToolTip.Tip="Продукти, записани различно в бележките („Лук пресен“ / „Пресен лук“)">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <mi:MaterialIcon Kind="SetMerge" Width="18" Height="18" />
+          <TextBlock Classes="wideonly" Text="Еднакви продукти" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <StackPanel Grid.Row="2" IsVisible="{Binding !HasData}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+      <mi:MaterialIcon Kind="TagMultipleOutline" Width="56" Height="56" Foreground="{DynamicResource MutedBrush}" />
+      <TextBlock Text="Още няма цени" HorizontalAlignment="Center" Classes="h2" />
+      <TextBlock Text="Внеси „Касови бележки.json“ от Настройки." Classes="muted" HorizontalAlignment="Center" />
+    </StackPanel>
+
+    <!-- Below the header: on a phone the cards stack and the whole body scrolls -->
+    <ScrollViewer x:Name="Body" Grid.Row="1" Grid.RowSpan="2" IsVisible="{Binding HasData}">
+    <Grid RowDefinitions="Auto,*">
+    <!-- Inflation + store ranking -->
+    <c:AdaptiveColumns Weights="3,2" MinColumnWidth="300" Spacing="16" Margin="0,0,0,16">
+      <Border Classes="card">
+        <StackPanel Spacing="6">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Лична инфлация" Classes="h2" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="1" Text="{Binding InflationHeadline}" Classes="big" FontSize="20" />
+          </Grid>
+          <c:IndexChart Points="{Binding Inflation}" Height="170" LineBrush="{DynamicResource AccentBrush}" LabelBrush="{DynamicResource MutedBrush}" />
+          <TextBlock Text="{Binding InflationNote}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Къде е по-изгодно" Classes="h2" TextWrapping="Wrap" />
+          <TextBlock Text="Цените в магазина спрямо средната цена на същите продукти навсякъде." Classes="muted" FontSize="12" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding Stores}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="p:StoreIndexRow">
+                <Grid ColumnDefinitions="*,130,64" Margin="0,4">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Merchant}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="11" />
+                  </StackPanel>
+                  <Border Grid.Column="1" Height="10" CornerRadius="5" Width="{Binding Bar}" HorizontalAlignment="Left" VerticalAlignment="Center"
+                          Classes="bar grow" Classes.cheaper="{Binding IsCheaper}" />
+                  <TextBlock Grid.Column="2" Text="{Binding Index}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center"
+                             Classes="expense" Classes.income="{Binding IsCheaper}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </c:AdaptiveColumns>
+
+    <!-- Products + selected product -->
+    <c:AdaptiveColumns x:Name="Products" Grid.Row="1" MinColumnWidth="300" Spacing="16" FillHeight="True" Classes.selected="{Binding HasSelection}">
+      <Border x:Name="ProductList" Classes="card" Padding="8">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="10,0" Margin="6,6,6,8">
+            <Grid ColumnDefinitions="Auto,*">
+              <mi:MaterialIcon Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource MutedBrush}" />
+              <TextBox Grid.Column="1" Text="{Binding SearchText}" Classes="search" BorderThickness="0" Background="Transparent" PlaceholderText="Търси продукт: мляко, кренвирши, вода…" />
+            </Grid>
+          </Border>
+          <ListBox ItemsSource="{Binding Products}" SelectedItem="{Binding Selected}" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="p:ProductRow">
+                <!-- Name and price on top; the longer notes below at full width, so nothing is cut off -->
+                <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" Margin="2,3">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Text="{Binding LastPrice}" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Top" />
+                  <mi:MaterialIcon Grid.Column="2" Grid.RowSpan="2" Kind="ChevronRight" Width="18" Height="18" Margin="4,0,0,0"
+                                   Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="muted" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0">
+                    <Run Text="{Binding Category}" />
+                    <Run Text=" · " />
+                    <Run Text="{Binding Cheapest}" />
+                  </TextBlock>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+
+      <Border x:Name="ProductDetail" Classes="card">
+        <Grid>
+          <TextBlock Text="Избери продукт от списъка, за да видиш цените му по магазини и във времето." Classes="muted" TextWrapping="Wrap"
+                     IsVisible="{Binding !HasSelection}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+          <DockPanel IsVisible="{Binding HasSelection}">
+            <Button x:Name="BackToList" DockPanel.Dock="Top" Classes="ghost" Command="{Binding BackToListCommand}" Margin="-6,-6,0,6">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <mi:MaterialIcon Kind="ArrowLeft" Width="18" Height="18" />
+                <TextBlock Text="Всички продукти" />
+              </StackPanel>
+            </Button>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+              <StackPanel Spacing="2">
+                <TextBlock Text="{Binding DetailTitle}" Classes="h2" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding DetailSubtitle}" Classes="muted" TextWrapping="Wrap" />
+              </StackPanel>
+              <Button Grid.Column="1" Classes="ghost" Command="{Binding EditProductCommand}" VerticalAlignment="Top"
+                      ToolTip.Tip="Марка, разфасовка, категория или покупки, които са друг продукт">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <mi:MaterialIcon Kind="PencilOutline" Width="18" Height="18" />
+                  <TextBlock Text="Редактирай" />
+                </StackPanel>
+              </Button>
+            </Grid>
+            <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding DetailStores}" Margin="0,0,0,12">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:MerchantPriceRow">
+                  <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,8" Margin="0,0,0,6">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel>
+                        <TextBlock Text="{Binding Merchant}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Average}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding Difference}" FontSize="12" HorizontalAlignment="Right"
+                                   Classes="expense" Classes.income="{Binding IsCheapest}" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock DockPanel.Dock="Top" Text="Покупки" Classes="muted" Margin="0,0,0,4" />
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding DetailPurchases}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="p:PurchaseRow">
+                    <Grid ColumnDefinitions="78,*,Auto" Margin="0,3">
+                      <TextBlock Text="{Binding Date}" Classes="muted" />
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Text="{Binding Merchant}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Paid}" Classes="muted" FontSize="11" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Text="{Binding Price}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+        </Grid>
+      </Border>
+    </c:AdaptiveColumns>
+    </Grid>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

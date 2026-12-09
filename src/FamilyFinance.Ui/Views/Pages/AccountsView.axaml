@@ -1,0 +1,175 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:c="using:FamilyFinance.Ui.Controls"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             x:Class="FamilyFinance.Ui.Views.Pages.AccountsView"
+             x:DataType="p:AccountsPageViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.pace"><Setter Property="Foreground" Value="{DynamicResource IncomeBrush}" /></Style>
+    <Style Selector="TextBlock.pace.behind"><Setter Property="Foreground" Value="{DynamicResource ExpenseBrush}" /></Style>
+    <Style Selector="TextBlock.holdings">
+      <Setter Property="Foreground" Value="{DynamicResource IncomeBrush}" />
+    </Style>
+    <Style Selector="TextBlock.holdings.loss">
+      <Setter Property="Foreground" Value="{DynamicResource ExpenseBrush}" />
+    </Style>
+    <!-- Account groups: cards side by side on a wide window, one under another on a phone -->
+    <Style Selector="ItemsControl.groups">
+      <Setter Property="ItemsPanel"><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></Setter>
+    </Style>
+    <Style Selector="Border.group">
+      <Setter Property="Width" Value="440" />
+      <Setter Property="Margin" Value="0,0,14,14" />
+    </Style>
+    <Style Selector="Grid.compact ItemsControl.groups">
+      <Setter Property="ItemsPanel"><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></Setter>
+    </Style>
+    <Style Selector="Grid.compact Border.group">
+      <Setter Property="Width" Value="NaN" />
+      <Setter Property="Margin" Value="0,0,0,10" />
+    </Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,Auto,*">
+    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,16">
+      <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" VerticalAlignment="Center" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+        <Button Classes="ghost" Command="{Binding AddMemberCommand}" ToolTip.Tip="Добави човек от домакинството — името му се появява навсякъде в приложението">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="AccountPlus" Width="18" Height="18" />
+            <TextBlock Classes="wideonly" Text="Член на семейството" />
+          </StackPanel>
+        </Button>
+        <Button Classes="primary" Command="{Binding AddCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+            <TextBlock Text="Нова сметка" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <!-- On a phone the figures scroll away with the list instead of keeping half the screen -->
+    <ScrollViewer Grid.Row="1" Grid.RowSpan="2" Classes="pagebody">
+      <Grid RowDefinitions="Auto,*">
+        <c:AdaptiveColumns Margin="0,0,0,16">
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Активи" Classes="muted" />
+              <TextBlock Text="{Binding Assets}" Classes="big income" />
+            </StackPanel>
+          </Border>
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Задължения" Classes="muted" />
+              <TextBlock Text="{Binding Liabilities}" Classes="big expense" />
+            </StackPanel>
+          </Border>
+          <Border Classes="stat">
+            <StackPanel>
+              <TextBlock Text="Нетна стойност" Classes="muted" />
+              <TextBlock Text="{Binding NetWorth}" Classes="big" />
+            </StackPanel>
+          </Border>
+          <Border Classes="stat" ToolTip.Tip="{Binding EmergencyCoverageTip}">
+            <StackPanel>
+              <TextBlock Text="Аварийният фонд покрива" Classes="muted" />
+              <TextBlock Text="{Binding EmergencyCoverage}" Classes="big" />
+            </StackPanel>
+          </Border>
+        </c:AdaptiveColumns>
+
+        <ScrollViewer Grid.Row="1" Classes="pagelist" Padding="0,0,8,0">
+          <StackPanel>
+          <!-- Cash flow: expected money in the everyday accounts at the end of the month -->
+          <Border Classes="card" Padding="16" Margin="0,0,0,18" IsVisible="{Binding CashFlow, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel Spacing="6" DataContext="{Binding CashFlow}" x:DataType="p:CashFlowCard">
+              <TextBlock Text="{Binding Title}" Classes="h2" />
+              <TextBlock Text="{Binding ExpectedEnd}" FontSize="26" FontWeight="SemiBold" Classes="pace" Classes.behind="{Binding EndsBelowZero}" />
+              <TextBlock Text="{Binding Breakdown}" Classes="muted" TextWrapping="Wrap" />
+              <ItemsControl ItemsSource="{Binding Lines}" Margin="0,6,0,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="p:CashFlowLine">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                      <StackPanel>
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Usual}" Classes="muted" FontSize="12" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding Amount}" VerticalAlignment="Center" Margin="8,0,0,0" Classes="pace" Classes.behind="{Binding !IsIn}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="{Binding Basis}" Classes="muted" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" />
+            </StackPanel>
+          </Border>
+          <ItemsControl ItemsSource="{Binding Sections}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="p:OwnerSection">
+                <StackPanel Margin="0,0,0,18">
+                  <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" Margin="2,0,14,10">
+                    <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentSoftBrush}">
+                      <mi:MaterialIcon Kind="{Binding Icon}" Width="20" Height="20" Foreground="{DynamicResource AccentBrush}" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" Classes="h1" FontSize="20" VerticalAlignment="Center" Margin="10,0" />
+                    <TextBlock Grid.Column="3" Text="{Binding Total}" Classes="amount h2" Classes.expense="{Binding IsNegative}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <Button Grid.Column="4" Classes="ghost" Command="{Binding AddAccountCommand}" ToolTip.Tip="Нова сметка на този човек">
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                        <mi:MaterialIcon Kind="Plus" Width="16" Height="16" />
+                        <TextBlock Classes="wideonly" Text="сметка" />
+                      </StackPanel>
+                    </Button>
+                    <Button Grid.Column="5" Classes="ghost" Command="{Binding EditMemberCommand}" IsVisible="{Binding IsMember}" ToolTip.Tip="Име, роля или изтриване">
+                      <mi:MaterialIcon Kind="Pencil" Width="16" Height="16" />
+                    </Button>
+                  </Grid>
+                  <Border Height="1" Background="{DynamicResource Surface2Brush}" Margin="2,0,14,12" />
+                  <TextBlock Text="Още няма сметки — добави с „+ сметка“." Classes="muted" Margin="4,0,0,4" IsVisible="{Binding IsEmpty}" />
+                  <ItemsControl Classes="groups" ItemsSource="{Binding Groups}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="p:AccountGroup">
+                <Border Classes="card group" Padding="10">
+                  <StackPanel>
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,4,8,8">
+                      <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource AccentSoftBrush}">
+                        <mi:MaterialIcon Kind="{Binding Icon}" Width="18" Height="18" Foreground="{DynamicResource AccentBrush}" />
+                      </Border>
+                      <TextBlock Grid.Column="1" Text="{Binding Title}" Classes="h2" VerticalAlignment="Center" Margin="10,0" TextWrapping="Wrap" />
+                      <TextBlock Grid.Column="2" Text="{Binding Total}" Classes="amount h2" Classes.expense="{Binding IsNegative}" VerticalAlignment="Center" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Accounts}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="p:AccountRow">
+                          <Button Classes="row" Command="{Binding EditCommand}">
+                            <Grid ColumnDefinitions="*,Auto">
+                              <WrapPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,8,0" />
+                                <Border IsVisible="{Binding IsEmergencyFund}" Background="{DynamicResource IncomeSoftBrush}" CornerRadius="6" Padding="6,1" VerticalAlignment="Center">
+                                  <TextBlock Text="авариен фонд" FontSize="11" Foreground="{DynamicResource IncomeBrush}" />
+                                </Border>
+                              </WrapPanel>
+                              <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,0,0">
+                                <TextBlock Text="{Binding Balance}" Classes="amount" Classes.expense="{Binding IsNegative}" HorizontalAlignment="Right" />
+                                <TextBlock Text="{Binding Holdings}" FontSize="11" HorizontalAlignment="Right" IsVisible="{Binding HasHoldings}"
+                                           Classes="holdings" Classes.loss="{Binding IsHoldingsLoss}" ToolTip.Tip="Позициите са по последната известна цена (Инвестиции → Цени)" />
+                              </StackPanel>
+                            </Grid>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

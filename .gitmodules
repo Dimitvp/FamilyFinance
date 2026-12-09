@@ -1,0 +1,3 @@
+[submodule "external/PriceTicker"]
+	path = external/PriceTicker
+	url = https://github.com/Dimitvp/PriceTicker
