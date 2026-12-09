@@ -10,7 +10,7 @@ public sealed record CurrencyRateView(string Code, decimal UnitsPerBase, DateOnl
 /// <summary>All rates by currency, to convert an amount to the base currency; the base itself converts 1:1.</summary>
 public sealed class CurrencyRates(Currency baseCurrency, IReadOnlyList<CurrencyRate> rates)
 {
-    private readonly Dictionary<Currency, CurrencyRate> _byCurrency = rates.ToDictionary(r => r.Currency);
+    private readonly Dictionary<Currency, CurrencyRate> _byCurrency = rates.GroupBy(r => r.Currency).ToDictionary(g => g.Key, g => g.MinBy(r => r.Id)!); // twins from two devices last only until merged
 
     public static CurrencyRates None(Currency baseCurrency) => new(baseCurrency, []);
 

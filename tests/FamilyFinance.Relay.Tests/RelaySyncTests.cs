@@ -23,7 +23,7 @@ namespace FamilyFinance.Relay.Tests;
 /// The family's devices — a computer, phones — each with its own database and services as the app has them, kept in
 /// step through a real relay: the closest the tests come to people using the app on several devices at once.
 /// </summary>
-public abstract class RelaySyncTests : IDisposable
+public abstract partial class RelaySyncTests : IDisposable
 {
     private const string Username = "ivan@example.com";
     private const string Password = "дълга парола за тест";
