@@ -100,7 +100,7 @@
                             <mi:MaterialIcon Kind="{Binding Icon}" Width="20" Height="20" Foreground="{Binding Color, Converter={StaticResource Hex}}" />
                           </Border>
                           <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
                             <TextBlock Text="{Binding Schedule}" Classes="muted" />
                           </StackPanel>
                           <ItemsControl Grid.Column="2" ItemsSource="{Binding Months}" VerticalAlignment="Center">
@@ -178,7 +178,7 @@
                           <Border Width="36" Height="36" CornerRadius="18" Background="{Binding Color, Converter={StaticResource Hex}, ConverterParameter=0.18}">
                             <mi:MaterialIcon Kind="{Binding Icon}" Width="18" Height="18" Foreground="{Binding Color, Converter={StaticResource Hex}}" />
                           </Border>
-                          <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="10,0" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" Margin="10,0" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="2" Text="{Binding Amount}" Classes="amount" VerticalAlignment="Center" />
                         </Grid>
                       </Button>

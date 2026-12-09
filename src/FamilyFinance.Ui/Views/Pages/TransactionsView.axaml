@@ -268,8 +268,8 @@
 
       <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" Margin="0,40,0,0" Spacing="8">
         <mi:MaterialIcon Kind="Receipt" Width="56" Height="56" Foreground="{DynamicResource MutedBrush}" />
-        <TextBlock Text="{Binding EmptyTitle}" HorizontalAlignment="Center" Classes="h2" />
-        <TextBlock Text="{Binding EmptyHint}" Classes="muted" HorizontalAlignment="Center" />
+        <TextBlock Text="{Binding EmptyTitle}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Classes="h2" />
+        <TextBlock Text="{Binding EmptyHint}" Classes="muted" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="420" />
       </StackPanel>
     </StackPanel>
     </ScrollViewer>
