@@ -14,7 +14,7 @@
 
 ## Стартиране на десктоп приложението (Windows)
 ```
-git clone https://github.com/Dimitvp/FamilyFinance.git
+git clone --recurse-submodules https://github.com/Dimitvp/FamilyFinance.git
 cd FamilyFinance
 dotnet run --project src/FamilyFinance.Desktop
 ```
@@ -25,7 +25,21 @@ dotnet run --project src/FamilyFinance.Desktop
 dotnet test
 ```
 
-Тестовете ползват само измислени данни.
+Тестовете ползват само измислени данни. Тестовете на релея срещу PostgreSQL си пускат база в Docker сами (ако Docker
+не е пуснат, филтър `--filter Needs!=PostgreSql`).
+
+## С Docker на компютъра
+Всичко е от папката на репото; нищо не пипа истинските данни, истинското приложение или sync.svara.bg.
+
+| Какво | Команда |
+|---|---|
+| Всички тестове в Linux, както в CI (снимките на екраните — в `out\screens`) | `docker compose -f docker/compose.yml run --rm --build tests` |
+| Собствен сървър за синхронизация на http://localhost:8090 | `docker compose -f docker/compose.yml up -d --build relay` |
+| **Пробно семейство:** сървърът + два прозореца на приложението („компютър“ и „телефон“, с размер на телефон), които се синхронизират помежду си | `powershell -ExecutionPolicy Bypass -File docker\lab.ps1` (с `-Reset` — отначало) |
+| Спиране (с `-v` — и данните на пробния сървър) | `docker compose -f docker/compose.yml down -v` |
+
+Пробните копия са в `%LocalAppData%\FamilyFinance-lab\` и в заглавието на прозореца пише „проба“. За пробното семейство
+трябва нов запис в приложението за кодове (Google Authenticator и др.) — изтрий го след пробата.
 
 
 ## Инсталиране и обновяване (Windows)

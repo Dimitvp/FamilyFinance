@@ -11,14 +11,21 @@ public static class AppPaths
     {
         get
         {
-            // FAMILYFINANCE_DATA_FOLDER: the automatic tests run the whole app in a folder of their own, never in the real one.
-            var folder = Environment.GetEnvironmentVariable("FAMILYFINANCE_DATA_FOLDER") is { Length: > 0 } given
-                ? given
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FamilyFinance");
+            // A trial copy (the automatic tests, or docker/lab.ps1) runs in a folder of its own, never in the real one.
+            var folder = TrialFolder
+                ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FamilyFinance");
             Directory.CreateDirectory(folder);
             return folder;
         }
     }
+
+    /// <summary>FAMILYFINANCE_DATA_FOLDER: the folder of a trial copy of the app; null for the real one.</summary>
+    public static string? TrialFolder => Environment.GetEnvironmentVariable("FAMILYFINANCE_DATA_FOLDER") is { Length: > 0 } given ? given : null;
+
+    /// <summary>The sync server; FAMILYFINANCE_RELAY points a trial copy at a local one (docker/compose.yml).</summary>
+    public static Uri RelayAddress => Environment.GetEnvironmentVariable("FAMILYFINANCE_RELAY") is { Length: > 0 } given
+        ? new Uri(given)
+        : new Uri("https://sync.svara.bg");
 
     public static string DatabaseFile => Path.Combine(DataFolder, "finance.db");
 
