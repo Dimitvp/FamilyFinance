@@ -18,7 +18,8 @@ internal static class Program
         // Must run first: handles install/update/uninstall hooks of the installer and exits when it is one of them.
         Velopack.VelopackApp.Build().Run();
 
-        using var instance = SingleInstance.Acquire("FamilyFinance");
+        // A trial copy (its own data folder) runs beside the real app and beside other trial copies.
+        using var instance = SingleInstance.Acquire(TrialRun.InstanceName);
         if (!instance.IsFirst)
         {
             instance.ActivateRunningInstance();
@@ -32,6 +33,7 @@ internal static class Program
             {
                 window.Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://FamilyFinance/Assets/app.ico")));
                 instance.ListenForActivation(() => Dispatcher.UIThread.Post(() => BringToFront(window)));
+                TrialRun.Mark(window);
             });
 
         // Dates, numbers and month names in Bulgarian regardless of the Windows display language.

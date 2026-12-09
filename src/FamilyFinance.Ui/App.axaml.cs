@@ -226,7 +226,7 @@ public sealed partial class App : Avalonia.Application
         var services = new ServiceCollection();
         services.AddFamilyFinanceInfrastructure(DatabaseProvider.Sqlite, connectionString, attachmentsFolder ?? AppPaths.AttachmentsFolder);
         // Sync needs the identity locked to this user, like the database key.
-        services.AddFamilyFinanceSync(new Uri("https://sync.svara.bg"), Platform.KeyProtector is { } protector
+        services.AddFamilyFinanceSync(AppPaths.RelayAddress, Platform.KeyProtector is { } protector
             ? new Infrastructure.Sync.SyncIdentityFile(AppPaths.SyncIdentityFile, protector)
             : null, Platform.DeviceName);
         services.AddSingleton<SyncViewModel>();

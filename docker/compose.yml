@@ -1,0 +1,56 @@
+# Local Docker on the computer (Docker Desktop). From the repository folder:
+#
+#   docker compose -f docker/compose.yml up -d relay      a sync server of your own on http://localhost:8090
+#   docker compose -f docker/compose.yml run --rm tests   all the automatic tests in Linux, as in CI
+#   powershell -File docker/lab.ps1                       two trial copies of the app ("компютър" и "телефон")
+#                                                         syncing through that local server
+#   docker compose -f docker/compose.yml down -v          stop everything and forget the trial data on the server
+#
+# Nothing here touches the real data, the real app or sync.svara.bg.
+name: familyfinance
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: relay
+      POSTGRES_USER: relay
+      POSTGRES_PASSWORD: local-trial-only
+    volumes:
+      - relay-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U relay -d relay"]
+      interval: 2s
+      retries: 30
+
+  relay:
+    build:
+      context: ..
+      dockerfile: src/FamilyFinance.Relay/Dockerfile
+    environment:
+      ConnectionStrings__Relay: "Host=db;Database=relay;Username=relay;Password=local-trial-only"
+      Relay__Provider: PostgreSql
+      Relay__LoginsPerMinute: "100"
+    ports:
+      - "127.0.0.1:8090:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  tests:
+    build:
+      context: ..
+      dockerfile: docker/tests.Dockerfile
+    environment:
+      # The relay tests against PostgreSQL use this database (a test database of their own in it), not a new container.
+      RELAY_TEST_POSTGRES: "Host=db;Username=relay;Password=local-trial-only"
+      FAMILYFINANCE_SCREENS: /out/screens
+    volumes:
+      - ../out:/out
+    depends_on:
+      db:
+        condition: service_healthy
+    profiles: [tests]
+
+volumes:
+  relay-db:

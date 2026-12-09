@@ -47,3 +47,24 @@ jobs:
           name: screens-${{ matrix.os }}
           path: tests/FamilyFinance.Ui.Tests/bin/Release/net10.0/screens/
           retention-days: 1
+
+  # docker/compose.yml as on a computer with Docker Desktop: the local sync server answers, and the tests pass in it.
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Local sync server
+        run: |
+          docker compose -f docker/compose.yml up -d --build relay
+          for i in $(seq 1 60); do curl -sf http://localhost:8090/privacy >/dev/null && break; sleep 2; done
+          curl -sf http://localhost:8090/privacy >/dev/null && echo "The relay answers."
+
+      - name: All tests in Docker
+        run: docker compose -f docker/compose.yml run --rm --build tests
+
+      - name: Stop
+        if: always()
+        run: docker compose -f docker/compose.yml down -v

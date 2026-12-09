@@ -139,7 +139,7 @@ public sealed class AppUnderTest : IAsyncDisposable
     public void Snap(string name)
     {
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        var folder = Path.Combine(AppContext.BaseDirectory, "screens");
+        var folder = Environment.GetEnvironmentVariable("FAMILYFINANCE_SCREENS") is { Length: > 0 } given ? given : Path.Combine(AppContext.BaseDirectory, "screens");
         Directory.CreateDirectory(folder);
         Window.CaptureRenderedFrame()?.Save(Path.Combine(folder, name + ".png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
     }

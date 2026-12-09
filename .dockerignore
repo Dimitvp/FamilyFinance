@@ -1,0 +1,8 @@
+# Builds made on the computer (Windows paths) must not get into an image: it builds everything itself.
+**/bin/
+**/obj/
+.vs/
+.idea/
+out/
+TestResults/
+*.user
