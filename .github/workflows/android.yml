@@ -118,7 +118,7 @@ jobs:
       - name: Build APK for the emulator (x86-64)
         run: >
           dotnet publish src/FamilyFinance.Android -c Release -f net10.0-android
-          -p:RuntimeIdentifiers=android-x64 -p:AndroidSdkDirectory="$ANDROID_HOME" -o out-x64
+          -p:ForEmulator=true -p:AndroidSdkDirectory="$ANDROID_HOME" -o out-x64
 
       - name: Emulator can use the processor directly
         run: |
