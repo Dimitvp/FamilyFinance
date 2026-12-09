@@ -249,7 +249,9 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
     {
         builder.HasKey(a => a.Id);
         builder.Property(a => a.Name).HasMaxLength(100);
-        builder.HasIndex(a => a.Name).IsUnique();
+        // Not unique in the database: two devices can name an account the same while apart, and both accounts must
+        // reach every device (a unique index made each keep only its own). AccountService refuses a taken name here.
+        builder.HasIndex(a => a.Name);
         builder.Property(a => a.Type).HasConversion<string>().HasMaxLength(20);
         builder.OwnsOwnership(a => a.Owner);
         builder.OwnsMoney(a => a.OpeningBalance, "OpeningBalance");

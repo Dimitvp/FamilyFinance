@@ -19,8 +19,11 @@ using OtpNet;
 
 namespace FamilyFinance.Relay.Tests;
 
-/// <summary>Two computers of the family, each with its own database, kept in step through the relay.</summary>
-public sealed class RelaySyncTests : IDisposable
+/// <summary>
+/// The family's devices — a computer, phones — each with its own database and services as the app has them, kept in
+/// step through a real relay: the closest the tests come to people using the app on several devices at once.
+/// </summary>
+public abstract class RelaySyncTests : IDisposable
 {
     private const string Username = "ivan@example.com";
     private const string Password = "дълга парола за тест";
@@ -28,13 +31,14 @@ public sealed class RelaySyncTests : IDisposable
     private readonly string _folder = Directory.CreateTempSubdirectory("ff-relaysync-").FullName;
     private readonly MovingTime _time = new(new DateTimeOffset(2026, 12, 3, 10, 0, 0, TimeSpan.Zero));
     private readonly WebApplicationFactory<Program> _relay;
+    private readonly RelayStore _store;
 
-    public RelaySyncTests()
+    protected RelaySyncTests(RelayStore store)
     {
+        _store = store;
         _relay = new WebApplicationFactory<Program>().WithWebHostBuilder(web =>
         {
-            web.UseSetting("ConnectionStrings:Relay", $"Data Source={Path.Combine(_folder, "relay.db")}");
-            web.UseSetting("Relay:Provider", "Sqlite");
+            store.Configure(web);
             web.UseSetting("Relay:LoginsPerMinute", "1000");
             web.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(_time)));
         });
@@ -43,8 +47,10 @@ public sealed class RelaySyncTests : IDisposable
     public void Dispose()
     {
         _relay.Dispose();
+        _store.Dispose();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         Directory.Delete(_folder, recursive: true);
+        GC.SuppressFinalize(this);
     }
 
     [Fact]
@@ -483,6 +489,66 @@ public sealed class RelaySyncTests : IDisposable
         Assert.Null(items[soap].GroupId); // its latest logged value is empty
     }
 
+    [Fact]
+    public async Task APaymentEnteredOnThePhone_ShowsInTheComputersBalance()
+    {
+        var (desktop, phone) = await DesktopAndPhoneAsync();
+        await using (desktop)
+        await using (phone)
+        {
+            var card = await desktop.RunAsync<FamilyFinance.Application.Accounts.AccountService, Guid>(a => a.CreateAsync(
+                new FamilyFinance.Application.Accounts.AccountInput("Карта", AccountType.Card, "EUR", null, 100m, false), default));
+            await desktop.SyncAsync();
+            await phone.SyncAsync();
+
+            await phone.RunAsync<FamilyFinance.Application.Transactions.TransactionService, Guid>(t => t.CreateAsync(
+                new FamilyFinance.Application.Transactions.TransactionInput(TransactionKind.BalanceAdjustment, _time.GetUtcNow(), -12.40m, card, null, null, null, null, "Кафе", null), default));
+            await phone.SyncAsync();
+            await desktop.SyncAsync();
+
+            var balances = await desktop.RunAsync<FamilyFinance.Application.Queries.IAccountQueries, IReadOnlyList<FamilyFinance.Application.Queries.AccountBalance>>(
+                q => q.GetBalancesAsync(FamilyFinance.Application.Queries.OwnerFilter.Everyone, default));
+            Assert.Equal(87.60m, balances.Single(b => b.Id == card).Balance);
+        }
+    }
+
+    [Fact]
+    public async Task TwoDevicesThatNameAnAccountTheSame_WhileApart_EndUpWithTheSameAccounts()
+    {
+        var (desktop, phone) = await DesktopAndPhoneAsync();
+        await using (desktop)
+        await using (phone)
+        {
+            var input = new FamilyFinance.Application.Accounts.AccountInput("Спестовна", AccountType.Savings, "EUR", null, 0m, false);
+            await desktop.RunAsync<FamilyFinance.Application.Accounts.AccountService, Guid>(a => a.CreateAsync(input, default));
+            await phone.RunAsync<FamilyFinance.Application.Accounts.AccountService, Guid>(a => a.CreateAsync(input, default));
+
+            await desktop.SyncAsync();
+            await phone.SyncAsync();
+            await desktop.SyncAsync();
+
+            var onDesktop = await desktop.ReadAsync(db => db.Accounts.Select(a => a.Id).OrderBy(i => i).ToListAsync());
+            var onPhone = await phone.ReadAsync(db => db.Accounts.Select(a => a.Id).OrderBy(i => i).ToListAsync());
+            Assert.Equal(onDesktop, onPhone);
+            Assert.Equal(2, onDesktop.Count); // neither device's account is lost
+        }
+    }
+
+    /// <summary>A computer that made the family and a phone of the same member, both in step.</summary>
+    private async Task<(Computer Desktop, Computer Phone)> DesktopAndPhoneAsync()
+    {
+        var desktop = await ComputerAsync("desktop");
+        var created = await desktop.RunAsync<RelaySetup, FamilyCreated>(s => s.CreateFamilyAsync(Username, Password, default));
+        var authenticator = Base32Encoding.ToBytes(created.Authenticator.Secret);
+        await desktop.RunAsync<RelaySetup>(s => s.ConfirmAuthenticatorAsync(Code(authenticator), default));
+        await desktop.SyncAsync();
+        _time.Advance(TimeSpan.FromSeconds(30));
+        var phone = await ComputerAsync("phone");
+        await phone.RunAsync<RelaySetup>(s => s.JoinAsync(Username, Password, created.RecoverySecret, Code(authenticator), default));
+        await phone.SyncAsync();
+        return (desktop, phone);
+    }
+
     private async Task<int> RelayFilePartsAsync()
     {
         using var scope = _relay.Services.CreateScope();
@@ -581,3 +647,8 @@ public sealed class RelaySyncTests : IDisposable
         public void Advance(TimeSpan by) => _now += by;
     }
 }
+
+public sealed class RelaySyncOnSqliteTests() : RelaySyncTests(RelayStore.Sqlite());
+
+[Trait("Needs", "PostgreSql")]
+public sealed class RelaySyncOnPostgreSqlTests() : RelaySyncTests(RelayStore.PostgreSql());

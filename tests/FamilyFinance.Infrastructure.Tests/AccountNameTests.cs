@@ -47,8 +47,9 @@ public sealed class AccountNameTests : IAsyncLifetime
     public async Task DuplicateReachingTheDatabase_IsToldAsARule_NotADatabaseError()
     {
         await using var db = Context();
-        db.Accounts.Add(Account("SXR8"));
-        db.Accounts.Add(Account("SXR8"));
+        // A unique field other than an account's name (names are checked by AccountService, not the database).
+        db.Add(new FamilyFinance.Domain.Currencies.CurrencyRate(Guid.NewGuid(), new Currency("USD"), 1.08m, new DateOnly(2026, 12, 1)));
+        db.Add(new FamilyFinance.Domain.Currencies.CurrencyRate(Guid.NewGuid(), new Currency("USD"), 1.09m, new DateOnly(2026, 12, 2)));
 
         var error = await Assert.ThrowsAsync<DomainException>(() => ((IUnitOfWork)db).SaveChangesAsync(default));
 
