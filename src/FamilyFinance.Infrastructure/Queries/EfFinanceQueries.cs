@@ -386,11 +386,22 @@ internal sealed class EfLookupQueries(FinanceDbContext db) : ILookupQueries
                 .ToListAsync(cancellationToken).ConfigureAwait(false))
             .Select(t => (t.Note, t.Kind, t.CategoryId, t.OccurredAt)));
 
-    public async Task<IReadOnlyList<AccountOption>> AccountsAsync(CancellationToken cancellationToken) =>
-        (await db.Accounts.AsNoTracking().Where(a => !a.IsArchived).ToListAsync(cancellationToken).ConfigureAwait(false))
+    /// <summary>
+    /// The accounts to choose from. A name several people use (each their own „Кеш“) is shown with whose it is —
+    /// „Кеш · Мария“ — so the right one is picked.
+    /// </summary>
+    public async Task<IReadOnlyList<AccountOption>> AccountsAsync(CancellationToken cancellationToken)
+    {
+        var accounts = await db.Accounts.AsNoTracking().Where(a => !a.IsArchived).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var shared = accounts.GroupBy(a => a.Name.Trim(), StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var members = shared.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await db.Members.AsNoTracking().ToDictionaryAsync(m => m.Id, m => m.Name, cancellationToken).ConfigureAwait(false);
+        return accounts
             .OrderBy(a => a.Type).ThenBy(a => a.Name)
-            .Select(a => new AccountOption(a.Id, a.Name, a.Currency.Code, a.Type.ToString(), a.Owner.MemberId))
+            .Select(a => new AccountOption(a.Id, shared.Contains(a.Name.Trim()) ? $"{a.Name} · {(a.Owner.MemberId is { } m ? members.GetValueOrDefault(m, "?") : "Общи")}" : a.Name, a.Currency.Code, a.Type.ToString(), a.Owner.MemberId))
             .ToList();
+    }
 
     public async Task<IReadOnlyList<CategoryOption>> CategoriesAsync(CancellationToken cancellationToken)
     {

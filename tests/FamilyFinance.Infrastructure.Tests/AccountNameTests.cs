@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FamilyFinance.Infrastructure.Tests;
 
-/// <summary>A second account with a name already in use is told to the person instead of failing in the database.</summary>
+/// <summary>Account names are per owner: a second one of the same owner is told to the person; another person may use the name.</summary>
 public sealed class AccountNameTests : IAsyncLifetime
 {
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
@@ -30,7 +30,26 @@ public sealed class AccountNameTests : IAsyncLifetime
 
         var error = await Assert.ThrowsAsync<DomainException>(() => CreateAsync(" sxr8 "));
 
-        Assert.Contains("Вече има сметка „sxr8“", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Вече има обща сметка „sxr8“", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EachPerson_MayHaveTheirOwnAccountWithTheSameName_ButNotTwo()
+    {
+        var (ivan, maria) = (Guid.NewGuid(), Guid.NewGuid());
+        await using (var db = Context())
+        {
+            db.Add(new Member(ivan, "Иван", MemberRole.Self));
+            db.Add(new Member(maria, "Мария", MemberRole.Spouse));
+            await db.SaveChangesAsync();
+        }
+
+        await CreateAsync("Кеш", ivan);
+        await CreateAsync("Кеш", maria);
+        await CreateAsync("Кеш");
+
+        var error = await Assert.ThrowsAsync<DomainException>(() => CreateAsync("кеш", maria));
+        Assert.Contains("Този човек вече има сметка", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -59,11 +78,11 @@ public sealed class AccountNameTests : IAsyncLifetime
     private static Account Account(string name) =>
         new(Guid.NewGuid(), name, AccountType.Brokerage, new Currency("EUR"), Ownership.Shared, new Money(0m, new Currency("EUR")));
 
-    private async Task<Guid> CreateAsync(string name)
+    private async Task<Guid> CreateAsync(string name, Guid? owner = null)
     {
         await using var db = Context();
         return await new AccountService(new AccountRepository(db), new TransactionRepository(db), db)
-            .CreateAsync(new AccountInput(name, AccountType.Brokerage, "EUR", null, null, false), default);
+            .CreateAsync(new AccountInput(name, AccountType.Brokerage, "EUR", owner, null, false), default);
     }
 
     private async Task UpdateAsync(Guid id, string name)

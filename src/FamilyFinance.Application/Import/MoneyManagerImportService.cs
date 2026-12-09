@@ -47,11 +47,22 @@ public sealed class MoneyManagerImportService
         _timeZone = timeZone;
     }
 
+    /// <summary>
+    /// The family's accounts by name, for the export's account names. Names are per owner, so where several people
+    /// have one (each their own „Кеш“), the importing person's account comes first, then the shared one.
+    /// </summary>
+    private static Dictionary<string, Account> ByName(IEnumerable<Account> all, Ownership owner) =>
+        all.GroupBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderBy(a => a.Owner == owner ? 0 : a.Owner.IsShared ? 1 : 2).First(),
+                StringComparer.OrdinalIgnoreCase);
+
     public async Task<ImportResult> ImportAsync(Stream export, Ownership owner, CancellationToken cancellationToken)
     {
         var rows = _reader.Read(export);
         var context = new ImportContext(
-            (await _accounts.ListAsync(cancellationToken)).ToDictionary(a => a.Name, StringComparer.OrdinalIgnoreCase),
+            ByName(await _accounts.ListAsync(cancellationToken), owner),
             (await _categories.ListAsync(cancellationToken)).ToDictionary(c => (c.Name, c.Kind)),
             await _transactions.ExternalReferencesAsync(ReferencePrefix, cancellationToken),
             owner,

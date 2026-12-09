@@ -14,7 +14,7 @@ public sealed class AccountService(IAccountRepository accounts, ITransactionRepo
     public async Task<Guid> CreateAsync(AccountInput input, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
-        await EnsureNameIsFreeAsync(input.Name, except: null, cancellationToken).ConfigureAwait(false);
+        await EnsureNameIsFreeAsync(input.Name, Ownership.FromNullable(input.OwnerMemberId), except: null, cancellationToken).ConfigureAwait(false);
         var currency = new Currency(input.Currency);
         var account = new Account(Guid.NewGuid(), input.Name, input.Type, currency, Ownership.FromNullable(input.OwnerMemberId), new Money(input.CurrentBalance ?? 0m, currency));
         account.MarkAsEmergencyFund(input.IsEmergencyFund);
@@ -29,7 +29,7 @@ public sealed class AccountService(IAccountRepository accounts, ITransactionRepo
     {
         ArgumentNullException.ThrowIfNull(input);
         var account = await accounts.GetAsync(id, cancellationToken).ConfigureAwait(false) ?? throw new NotFoundException("Account", id);
-        await EnsureNameIsFreeAsync(input.Name, except: id, cancellationToken).ConfigureAwait(false);
+        await EnsureNameIsFreeAsync(input.Name, Ownership.FromNullable(input.OwnerMemberId), except: id, cancellationToken).ConfigureAwait(false);
         account.Rename(input.Name);
         account.ChangeType(input.Type);
         account.ChangeOwner(Ownership.FromNullable(input.OwnerMemberId));
@@ -65,16 +65,20 @@ public sealed class AccountService(IAccountRepository accounts, ITransactionRepo
         account.ReconcileTo(new Money(signed, account.Currency), await BalanceAsync(account, cancellationToken).ConfigureAwait(false));
     }
 
-    /// <summary>Account names are one list for the whole family (the database keeps them unique), so a second „SXR8“ is told here.</summary>
-    private async Task EnsureNameIsFreeAsync(string name, Guid? except, CancellationToken cancellationToken)
+    /// <summary>
+    /// Names are per owner: each person can have their own „Кеш“ or „Revolut“, and the shared accounts are one more
+    /// owner. Only a second account of the same owner with the same name is refused.
+    /// </summary>
+    private async Task EnsureNameIsFreeAsync(string name, Ownership owner, Guid? except, CancellationToken cancellationToken)
     {
         var wanted = name?.Trim() ?? string.Empty;
         var taken = (await accounts.ListAsync(cancellationToken).ConfigureAwait(false))
-            .Any(a => a.Id != except && string.Equals(a.Name.Trim(), wanted, StringComparison.OrdinalIgnoreCase));
+            .Any(a => a.Id != except && a.Owner == owner && string.Equals(a.Name.Trim(), wanted, StringComparison.OrdinalIgnoreCase));
         if (taken)
         {
-            throw new DomainException(
-                $"Вече има сметка „{wanted}“. Имената на сметките са общи за цялото семейство — дай ѝ различно, напр. „{wanted}“ и името на човека след него.");
+            throw new DomainException(owner.IsShared
+                ? $"Вече има обща сметка „{wanted}“. Дай ѝ различно име."
+                : $"Този човек вече има сметка „{wanted}“. Дай ѝ различно име.");
         }
     }
 }
