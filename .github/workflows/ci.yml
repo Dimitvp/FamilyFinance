@@ -37,3 +37,13 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then filter=""; else filter="--filter Needs!=PostgreSql"; fi
           dotnet test -c Release --no-build $filter --logger "console;verbosity=normal"
+
+      # When a screen test fails, what the screens looked like (kept one day: the account's storage is small).
+      - name: Screens of the UI tests
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: screens-${{ matrix.os }}
+          path: tests/FamilyFinance.Ui.Tests/bin/Release/net10.0/screens/
+          retention-days: 1

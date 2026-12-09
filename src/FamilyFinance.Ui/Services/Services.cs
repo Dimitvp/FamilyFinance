@@ -11,7 +11,10 @@ public static class AppPaths
     {
         get
         {
-            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FamilyFinance");
+            // FAMILYFINANCE_DATA_FOLDER: the automatic tests run the whole app in a folder of their own, never in the real one.
+            var folder = Environment.GetEnvironmentVariable("FAMILYFINANCE_DATA_FOLDER") is { Length: > 0 } given
+                ? given
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FamilyFinance");
             Directory.CreateDirectory(folder);
             return folder;
         }

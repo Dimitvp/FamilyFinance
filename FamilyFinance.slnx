@@ -12,5 +12,6 @@
     <Project Path="tests/FamilyFinance.Domain.Tests/FamilyFinance.Domain.Tests.csproj" />
     <Project Path="tests/FamilyFinance.Infrastructure.Tests/FamilyFinance.Infrastructure.Tests.csproj" />
     <Project Path="tests/FamilyFinance.Relay.Tests/FamilyFinance.Relay.Tests.csproj" />
+    <Project Path="tests/FamilyFinance.Ui.Tests/FamilyFinance.Ui.Tests.csproj" />
   </Folder>
 </Solution>

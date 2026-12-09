@@ -111,7 +111,7 @@ public sealed partial class TransactionsPageViewModel : PageViewModel
 
     public string EmptyHint => IsSearching
         ? "Опитай с по-малко думи, друга сума или по-широк период."
-        : "Добави разход с бутона „+“ или внеси експорта от Money Manager от Настройки.";
+        : "Добави разход с бутона „+“ или внеси извлечение от банката от Настройки → „Внеси файл“.";
 
     /// <summary>Counts the loads, so a slower earlier one never overwrites a later one.</summary>
     private int _loads;
