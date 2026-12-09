@@ -369,7 +369,7 @@
         <Border Classes="card">
           <StackPanel Spacing="4">
             <TextBlock Text="База данни" Classes="h2" />
-            <SelectableTextBlock Text="{Binding DatabasePath}" Foreground="{DynamicResource MutedBrush}" />
+            <SelectableTextBlock Text="{Binding DatabasePath}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
             <TextBlock Text="Данните на това устройство. За копие или за друг компютър ползвай „Архив на всички данни“." Classes="muted" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
