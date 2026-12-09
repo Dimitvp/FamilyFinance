@@ -7,9 +7,9 @@ name: Android
 on:
   push:
     branches: [main]
-    paths: ['src/**', '.github/workflows/android.yml']
+    paths: ['src/**', '.github/workflows/android.yml', '.github/scripts/android-smoke.sh']
   pull_request:
-    paths: ['src/**', '.github/workflows/android.yml']
+    paths: ['src/**', '.github/workflows/android.yml', '.github/scripts/android-smoke.sh']
   workflow_dispatch:
 
 permissions:
@@ -92,3 +92,54 @@ jobs:
           # Only the newest APK stays (the old "-fast" ones go too), so there is no doubt which to install.
           keep=$(cd out && ls FamilyFinance-*.apk)
           gh release view android --json assets --jq ".assets[].name" | grep -vxF "$keep" | while read -r old; do gh release delete-asset android "$old" --yes; done
+
+  # Does it start? The same app, built for the emulator's processor (the phone APK is for ARM only), installed on an
+  # Android emulator and started: it must still be running and on the screen, with no crash in the system log.
+  starts-on-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: '21'
+
+      - name: Android workload
+        run: dotnet workload install android
+
+      - name: Build APK for the emulator (x86-64)
+        run: >
+          dotnet publish src/FamilyFinance.Android -c Release -f net10.0-android
+          -p:ForEmulator=true -p:AndroidSdkDirectory="$ANDROID_HOME" -o out-x64
+
+      - name: Emulator can use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start on Android 14
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: .github/scripts/android-smoke.sh "$(ls out-x64/*-Signed.apk | head -1)"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        continue-on-error: true
+        with:
+          name: android-start
+          path: smoke/
+          retention-days: 1
