@@ -10,8 +10,11 @@ public interface IUpdateService
 
     string CurrentVersion { get; }
 
-    /// <summary>Where the app cannot update itself (Android): how to get a new version. Null where it can.</summary>
+    /// <summary>Where the app cannot update itself (an APK installed by hand): how to get a new version. Null where it can.</summary>
     string? HowToUpdate { get; }
+
+    /// <summary>True where updates come from GitHub Releases (Windows), which may need a token; false for Google Play.</summary>
+    bool FromGitHub => true;
 
     Task<AvailableUpdate?> CheckAsync(CancellationToken cancellationToken);
 
@@ -27,6 +30,8 @@ public sealed class NoUpdateService(string? currentVersion = null, string? howTo
     public string CurrentVersion => currentVersion ?? typeof(NoUpdateService).Assembly.GetName().Version?.ToString(3) ?? "dev";
 
     public string? HowToUpdate => howToUpdate;
+
+    public bool FromGitHub => false;
 
     public Task<AvailableUpdate?> CheckAsync(CancellationToken cancellationToken) => Task.FromResult<AvailableUpdate?>(null);
 

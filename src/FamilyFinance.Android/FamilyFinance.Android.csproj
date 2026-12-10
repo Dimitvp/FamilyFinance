@@ -45,6 +45,8 @@
   <ItemGroup>
     <PackageReference Include="Avalonia.Android" Version="12.*" />
     <PackageReference Include="Xamarin.AndroidX.Core.SplashScreen" Version="1.2.0.2" />
+    <!-- Google Play in-app updates: "Обнови" from the app when it was installed from Play. -->
+    <PackageReference Include="Xamarin.Google.Android.Play.App.Update" Version="2.1.0.20" />
   </ItemGroup>
 
   <ItemGroup>

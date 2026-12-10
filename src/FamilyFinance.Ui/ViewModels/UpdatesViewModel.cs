@@ -38,7 +38,7 @@ public sealed partial class UpdatesViewModel(IUpdateService updates, IAppSetting
     private bool _needsToken;
 
     /// <summary>The token field is for a private repository only, so it is shown just when it is or may be needed.</summary>
-    public bool ShowToken => UpdatesItself && (HasToken || NeedsToken);
+    public bool ShowToken => UpdatesItself && updates.FromGitHub && (HasToken || NeedsToken);
 
     /// <summary>False on Android: a new version comes as an APK, so there is no check and no token.</summary>
     public bool UpdatesItself => updates.HowToUpdate is null;
@@ -60,7 +60,7 @@ public sealed partial class UpdatesViewModel(IUpdateService updates, IAppSetting
         catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException or TaskCanceledException)
         {
             Status = null;
-            NeedsToken = !HasToken;
+            NeedsToken = updates.FromGitHub && !HasToken;
         }
     }
 
@@ -74,8 +74,8 @@ public sealed partial class UpdatesViewModel(IUpdateService updates, IAppSetting
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException or TaskCanceledException)
         {
-            NeedsToken = !HasToken;
-            Status = HasToken
+            NeedsToken = updates.FromGitHub && !HasToken;
+            Status = HasToken || !updates.FromGitHub
                 ? $"Проверката не успя: {ex.Message}"
                 : "Проверката не успя. Провери връзката. Ако обновленията са в частно хранилище в GitHub, въведи токен по-долу.";
         }
