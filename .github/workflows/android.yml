@@ -7,9 +7,9 @@ name: Android
 on:
   push:
     branches: [main]
-    paths: ['src/**', '.github/workflows/android.yml', '.github/scripts/android-smoke.sh']
+    paths: ['src/**', '.github/workflows/android.yml', '.github/scripts/android-smoke.sh', '.github/scripts/version.sh']
   pull_request:
-    paths: ['src/**', '.github/workflows/android.yml', '.github/scripts/android-smoke.sh']
+    paths: ['src/**', '.github/workflows/android.yml', '.github/scripts/android-smoke.sh', '.github/scripts/version.sh']
   workflow_dispatch:
 
 permissions:
@@ -25,6 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0     # the version number counts the commits
           submodules: true
 
       - uses: actions/setup-dotnet@v6
@@ -53,9 +54,12 @@ jobs:
             echo "::warning::No ANDROID_KEYSTORE_B64 secret: the APK is signed with a throwaway key and will not install over an earlier one."
           fi
 
-      # Numbers continue after the private repository's last build (1.0.97), so a new APK installs over an old one.
+      # The same number as the Windows version and the Google Play one for this commit; always higher, so a new APK
+      # installs over an old one.
       - name: Version
-        run: echo "BUILD=$(( ${{ github.run_number }} + 200 ))" >> "$GITHUB_ENV"
+        run: |
+          version=$(.github/scripts/version.sh)
+          echo "BUILD=${version##*.}" >> "$GITHUB_ENV"
 
       - name: Build APK
         env:

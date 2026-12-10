@@ -33,7 +33,9 @@ Google Play подписва приложението със **свой** клю
    - Направи service account и му създай JSON ключ.
    - Play Console → Users and permissions → покани имейла на service account-а с права за пускане на версии за това приложение.
    - GitHub → Settings → Secrets → **`PLAY_SERVICE_ACCOUNT_JSON`** = съдържанието на JSON файла.
-   - От тук нататък Actions → Google Play → Run workflow качва сам в избрания канал.
+   - От тук нататък всяко сливане в main, което променя приложението, качва нова версия във вътрешното тестване само.
+     На ръка (Actions → Google Play → Run workflow) — в избран канал.
+   - Номерът на версията е общ за Windows, APK и Play за един и същ commit (`.github/scripts/version.sh`).
 5. **App content** (Policy → App content):
    - **Privacy policy:** `https://sync.svara.bg/privacy`.
    - **Data safety:** приложения, които са само във вътрешно тестване, не са длъжни да го попълват. За затворено тестване и продукция — виж по-долу.
