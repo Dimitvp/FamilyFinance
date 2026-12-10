@@ -10,6 +10,9 @@ public interface IValuePoint
 {
     DateOnly Day { get; }
 
+    /// <summary>The moment, for a chart within a day or a week; null for one point per day.</summary>
+    DateTimeOffset? At { get; }
+
     double Value { get; }
 
     double Invested { get; }
@@ -88,9 +91,13 @@ public sealed class ValueChart : Control
         var pad = Math.Max((max - min) * 0.08, 1);
         min -= pad;
         max += pad;
+        // Within a day or a week the points are evenly spaced (nights and weekends would only be flat stretches);
+        // otherwise by date, so a gap of days shows as one.
+        var intraday = points[0].At is not null;
         var first = points[0].Day.DayNumber;
-        var span = Math.Max(points[^1].Day.DayNumber - first, 1);
-        double X(DateOnly d) => left + (width * (d.DayNumber - first) / span);
+        var span = intraday ? Math.Max(points.Count - 1, 1) : Math.Max(points[^1].Day.DayNumber - first, 1);
+        var position = points.Select((p, i) => intraday ? i : p.Day.DayNumber - first).ToList();
+        double X(int index) => left + (width * position[index] / span);
         double Y(double v) => top + (height * (max - v) / (max - min));
 
         var labels = LabelBrush ?? Brushes.Gray;
@@ -111,22 +118,27 @@ public sealed class ValueChart : Control
         var last = points[^1];
         using (context.PushOpacity(Math.Clamp((_reveal.Progress - 0.85) / 0.15, 0, 1)))
         {
-            context.DrawEllipse(ValueBrush, null, new Point(X(last.Day), Y(last.Value)), 4, 4);
-            Text(context, Money(last.Value), X(last.Day) + 8, Y(last.Value) - 8, ValueBrush ?? labels, typeface, alignRight: false);
+            context.DrawEllipse(ValueBrush, null, new Point(X(points.Count - 1), Y(last.Value)), 4, 4);
+            Text(context, Money(last.Value), X(points.Count - 1) + 8, Y(last.Value) - 8, ValueBrush ?? labels, typeface, alignRight: false);
         }
-        Text(context, points[0].Day.ToString("dd.MM.yy", Bulgarian), left, Bounds.Height - 18, labels, typeface, alignRight: false);
-        Text(context, last.Day.ToString("dd.MM.yy", Bulgarian), left + width, Bounds.Height - 18, labels, typeface, alignRight: true);
+        Text(context, Label(points[0], points), left, Bounds.Height - 18, labels, typeface, alignRight: false);
+        Text(context, Label(last, points), left + width, Bounds.Height - 18, labels, typeface, alignRight: true);
     }
 
-    private static void Line(DrawingContext context, List<IValuePoint> points, Func<IValuePoint, double> value, Pen pen, Func<DateOnly, double> x, Func<double, double> y)
+    /// <summary>The date; within one day the time, within a week the date and time.</summary>
+    private static string Label(IValuePoint point, List<IValuePoint> points) => point.At is not { } at
+        ? point.Day.ToString("dd.MM.yy", Bulgarian)
+        : at.ToLocalTime().ToString(points[0].Day == points[^1].Day ? "HH:mm" : "dd.MM HH:mm", Bulgarian);
+
+    private static void Line(DrawingContext context, List<IValuePoint> points, Func<IValuePoint, double> value, Pen pen, Func<int, double> x, Func<double, double> y)
     {
         var geometry = new StreamGeometry();
         using (var g = geometry.Open())
         {
-            g.BeginFigure(new Point(x(points[0].Day), y(value(points[0]))), isFilled: false);
-            foreach (var p in points.Skip(1))
+            g.BeginFigure(new Point(x(0), y(value(points[0]))), isFilled: false);
+            for (var i = 1; i < points.Count; i++)
             {
-                g.LineTo(new Point(x(p.Day), y(value(p))));
+                g.LineTo(new Point(x(i), y(value(points[i]))));
             }
 
             g.EndFigure(isClosed: false);
