@@ -45,6 +45,10 @@
   <ItemGroup>
     <PackageReference Include="Avalonia.Android" Version="12.*" />
     <PackageReference Include="Xamarin.AndroidX.Core.SplashScreen" Version="1.2.0.2" />
+    <!-- Google Play in-app updates: "Обнови" from the app when it was installed from Play. -->
+    <PackageReference Include="Xamarin.Google.Android.Play.App.Update" Version="2.1.0.20" />
+    <!-- Play's libraries bring Lifecycle.Process 2.10, Avalonia already uses Lifecycle 2.11: the matching one. -->
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Process" Version="2.11.0.1" />
   </ItemGroup>
 
   <ItemGroup>

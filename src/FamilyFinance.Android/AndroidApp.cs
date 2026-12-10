@@ -26,7 +26,7 @@ public sealed class AndroidApp : AvaloniaAndroidApplication<App>
         CultureInfo.DefaultThreadCurrentUICulture = bulgarian;
 
         var version = PackageManager?.GetPackageInfo(PackageName!, 0)?.VersionName;
-        var updates = new NoUpdateService(version, "Нова версия: от телефона отвори GitHub → FamilyFinance → Releases → „Android (APK)“, свали най-новия APK и го инсталирай върху този. Данните остават.");
+        var updates = PlayUpdateService.For(this, version ?? "?");
         App.Platform = new AppPlatform(new AndroidKeystoreProtector(), services =>
         {
             services.AddSingleton<IUpdateService>(updates);
