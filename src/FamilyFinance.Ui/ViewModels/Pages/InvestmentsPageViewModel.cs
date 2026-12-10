@@ -56,6 +56,31 @@ public sealed partial class InvestmentsPageViewModel(
     [ObservableProperty]
     private bool _hasHistory;
 
+    /// <summary>How much the positions gained over the chosen range, purchases left out ("+12,40 € (+0,2 %) за деня").</summary>
+    [ObservableProperty]
+    private string _historyChange = string.Empty;
+
+    [ObservableProperty]
+    private bool _isHistoryLoss;
+
+    /// <summary>Where the prices come from and how fresh they are.</summary>
+    public string PricesNote { get; } =
+        "Цените са от Yahoo Finance, със закъснение около 15 мин спрямо борсата (Милано — до 20). Обновяват се при отваряне на "
+        + "страницата, ако са на повече от 10 мин, и веднага с бутона „Цени“. Златото и среброто — изкупната цена на търговеца при "
+        + "същото обновяване. Графиката за деня е през 5 мин, за седмицата — през 30 мин.";
+
+    public bool IsDay
+    {
+        get => Range == HistoryRange.Day;
+        set => SetRange(value, HistoryRange.Day);
+    }
+
+    public bool IsWeek
+    {
+        get => Range == HistoryRange.Week;
+        set => SetRange(value, HistoryRange.Week);
+    }
+
     public bool IsThreeMonths
     {
         get => Range == HistoryRange.ThreeMonths;
@@ -101,6 +126,8 @@ public sealed partial class InvestmentsPageViewModel(
 
     partial void OnRangeChanged(HistoryRange value)
     {
+        OnPropertyChanged(nameof(IsDay));
+        OnPropertyChanged(nameof(IsWeek));
         OnPropertyChanged(nameof(IsThreeMonths));
         OnPropertyChanged(nameof(IsSixMonths));
         OnPropertyChanged(nameof(IsYear));
@@ -132,18 +159,36 @@ public sealed partial class InvestmentsPageViewModel(
         History.Clear();
         foreach (var day in history.Days)
         {
-            History.Add(new ChartPoint(day.Day, (double)day.Value, (double)day.Invested));
+            History.Add(new ChartPoint(day.Day, (double)day.Value, (double)day.Invested, day.At));
         }
 
         HasHistory = History.Count > 1;
+        IsHistoryLoss = history.Change < 0m;
+        HistoryChange = HasHistory && history.Change is { } change
+            ? Gains.Text(change, history.ChangePercent, history.Currency) + " " + PeriodName(Range)
+            : string.Empty;
         HistoryNote = (HasHistory ? "Плътната линия е стойността, пунктирът — вложеното." : "Няма история на цените (нужен е интернет).")
             + (history.Missing.Count > 0 ? $" Без история (няма връзка с източника): {string.Join(", ", history.Missing)}." : string.Empty)
-            + (history.AtTradePrice is { Count: > 0 } flat ? $" По цената на сделките (няма откъде да се чете цена — „Цена от“ в позицията): {string.Join(", ", flat)}." : string.Empty)
+            + (history.AtTradePrice is { Count: > 0 } flat
+                ? Range is HistoryRange.Day or HistoryRange.Week
+                    ? $" По последната известна цена (няма цена през деня): {string.Join(", ", flat)}."
+                    : $" По цената на сделките (няма откъде да се чете цена — „Цена от“ в позицията): {string.Join(", ", flat)}."
+                : string.Empty)
+            + (Range == HistoryRange.Day && history.Before is not null ? " Промяната е спрямо затварянето на предишния ден; покупките не се броят за печалба." : string.Empty)
             + (history.OtherCurrency is { Count: > 0 } other ? $" Не са в графиката (друга валута): {string.Join(", ", other)}." : string.Empty)
             + (history.EstimatedBefore is { } since && HasHistory && history.Days[0].Day < since
                 ? $" Златото и среброто до {since.ToString("dd.MM.yyyy", Formats.Bulgarian)} са оценка: борсовата цена на метала в евро, мащабирана към изкупуването в първия ден, за който приложението има цена от търговеца. От тогава нататък — реалното изкупуване."
                 : string.Empty);
     }
+
+    private static string PeriodName(HistoryRange range) => range switch
+    {
+        HistoryRange.Day => "за деня",
+        HistoryRange.Week => "за седмицата",
+        HistoryRange.ThreeMonths => "за 3 мес.",
+        HistoryRange.SixMonths => "за 6 мес.",
+        _ => "за година",
+    };
 
     [RelayCommand]
     private async Task RefreshAsync()
@@ -262,7 +307,7 @@ public sealed partial class InvestmentsPageViewModel(
     }
 }
 
-public sealed record ChartPoint(DateOnly Day, double Value, double Invested) : Controls.IValuePoint;
+public sealed record ChartPoint(DateOnly Day, double Value, double Invested, DateTimeOffset? At = null) : Controls.IValuePoint;
 
 public sealed class TotalsCard(PortfolioTotals t)
 {
@@ -277,6 +322,8 @@ public sealed class TotalsCard(PortfolioTotals t)
     public bool IsLoss { get; } = t.Gain < 0m;
 
     public string Realized { get; } = t.Realized == 0m ? string.Empty : "реализирано " + Formats.Money(t.Realized, t.Currency);
+
+    public string Fees { get; } = t.Fees == 0m ? string.Empty : "такси общо " + Formats.Money(t.Fees, t.Currency);
 }
 
 public sealed class PortfolioAccount(string name, IReadOnlyList<PositionRow> positions)

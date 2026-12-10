@@ -113,7 +113,7 @@ public sealed class InvestmentTests : IAsyncLifetime
         var id = (await _db.Instruments.SingleAsync()).Id;
         var history = new FakeHistory(new PriceSeries(id, [(Nov(1), 95m), (Nov(2), 100m), (Nov(3), 105m), (Nov(5), 120m)], null));
 
-        var result = await new PortfolioHistoryService(new HoldingRepository(_db), new InstrumentRepository(_db), new AccountRepository(_db), history, TimeZoneInfo.Utc, new FamilyFinance.Application.Currencies.BaseCurrency(), TimeProvider.System)
+        var result = await new PortfolioHistoryService(new HoldingRepository(_db), new InstrumentRepository(_db), new AccountRepository(_db), history, NoIntraday, TimeZoneInfo.Utc, new FamilyFinance.Application.Currencies.BaseCurrency(), TimeProvider.System)
             .GetAsync(HistoryRange.ThreeMonths, default);
 
         // Nov 1: nothing held yet. Nov 4 (a holiday for the exchange) is not a price day, the buy shows on Nov 5.
@@ -137,7 +137,7 @@ public sealed class InvestmentTests : IAsyncLifetime
             ["EURUSD=X"] = [(Nov(2), 1.05m)],
         });
 
-        var result = await new PortfolioHistoryService(new HoldingRepository(_db), new InstrumentRepository(_db), new AccountRepository(_db), history, TimeZoneInfo.Utc, new FamilyFinance.Application.Currencies.BaseCurrency(), TimeProvider.System)
+        var result = await new PortfolioHistoryService(new HoldingRepository(_db), new InstrumentRepository(_db), new AccountRepository(_db), history, NoIntraday, TimeZoneInfo.Utc, new FamilyFinance.Application.Currencies.BaseCurrency(), TimeProvider.System)
             .GetAsync(HistoryRange.ThreeMonths, default);
 
         // Gold in euro: 4000, 4200, 4600; scaled by 1150 / 4600 = 0.25 before the first real buyback on Nov 5.
@@ -155,7 +155,7 @@ public sealed class InvestmentTests : IAsyncLifetime
         var usd = new NewInstrument("AAPL", "Apple", "USD", InstrumentType.Stock, null, PriceSource.Yahoo);
         await Investments().RecordTradeAsync(new TradeInput(_ibkr.Id, null, usd, false, At(2), 1m, 200m, 0m), default);
 
-        var result = await new PortfolioHistoryService(new HoldingRepository(_db), new InstrumentRepository(_db), new AccountRepository(_db), new FakeHistory(), TimeZoneInfo.Utc, new FamilyFinance.Application.Currencies.BaseCurrency(), TimeProvider.System)
+        var result = await new PortfolioHistoryService(new HoldingRepository(_db), new InstrumentRepository(_db), new AccountRepository(_db), new FakeHistory(), NoIntraday, TimeZoneInfo.Utc, new FamilyFinance.Application.Currencies.BaseCurrency(), TimeProvider.System)
             .GetAsync(HistoryRange.ThreeMonths, default);
 
         Assert.Equal(new PortfolioDay(Nov(2), 100m, 100m), result.Days[0]);
@@ -192,6 +192,49 @@ public sealed class InvestmentTests : IAsyncLifetime
     {
         public Task<IReadOnlyList<PriceSeries>> GetAsync(IReadOnlyList<Instrument> instruments, HistoryRange range, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<PriceSeries>>(series);
+    }
+
+    private static readonly FakeIntraday NoIntraday = new();
+
+    private sealed class FakeIntraday(params IntradaySeries[] series) : IIntradayPrices
+    {
+        public Task<IReadOnlyList<IntradaySeries>> GetAsync(IReadOnlyList<Instrument> instruments, HistoryRange range, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<IntradaySeries>>(series);
+    }
+
+    [Fact]
+    public async Task TheDay_IsTheLastTradingDay_ComparedWithThePreviousClose_AndAPurchaseIsNotAGain()
+    {
+        var sxr8 = new NewInstrument("SXR8.DE", "S&P 500", "EUR", InstrumentType.Etf, null, PriceSource.Yahoo);
+        await Investments().RecordTradeAsync(new TradeInput(_ibkr.Id, null, sxr8, false, At(2), 1m, 100m, 1.25m), default);
+        await Investments().RecordTradeAsync(new TradeInput(_ibkr.Id, null, sxr8, false, new DateTimeOffset(2026, 11, 5, 12, 0, 0, TimeSpan.Zero), 1m, 104m, 0m), default);
+        var id = (await _db.Instruments.SingleAsync()).Id;
+        DateTimeOffset Nov(int day, int hour) => new(2026, 11, day, hour, 0, 0, TimeSpan.Zero);
+        var prices = new FakeIntraday(new IntradaySeries(id, [(Nov(4, 15), 101m), (Nov(4, 16), 102m), (Nov(5, 8), 103m), (Nov(5, 13), 105m), (Nov(5, 16), 106m)], null));
+
+        var day = await new PortfolioHistoryService(new HoldingRepository(_db), new InstrumentRepository(_db), new AccountRepository(_db), new FakeHistory(), prices, TimeZoneInfo.Utc, new FamilyFinance.Application.Currencies.BaseCurrency(), TimeProvider.System)
+            .GetAsync(HistoryRange.Day, default);
+
+        // Only Nov 5, against the close of Nov 4 (1 unit × 102). The second unit, bought at 104 at noon, is money put
+        // in, not a gain: 2 × 106 − 102 − 104 = 6.
+        Assert.Equal([103m, 210m, 212m], day.Days.Select(d => d.Value));
+        Assert.All(day.Days, d => Assert.NotNull(d.At));
+        Assert.Equal(102m, day.Before!.Value);
+        Assert.Equal(6m, day.Change);
+        Assert.Equal(6m / (102m + 104m) * 100m, day.ChangePercent);
+    }
+
+    [Fact]
+    public async Task ThePortfolio_AddsUpTheFeesPaid()
+    {
+        var sxr8 = new NewInstrument("SXR8.DE", "S&P 500", "EUR", InstrumentType.Etf, null, PriceSource.None);
+        await Investments().RecordTradeAsync(new TradeInput(_ibkr.Id, null, sxr8, false, At(2), 1m, 100m, 1.25m), default);
+        await Investments().RecordTradeAsync(new TradeInput(_ibkr.Id, null, sxr8, false, At(3), 1m, 101m, 1.25m), default);
+        await Investments().RecordTradeAsync(new TradeInput(_ibkr.Id, null, sxr8, true, At(4), 1m, 110m, 3m), default);
+
+        var totals = Assert.Single((await Portfolio().GetAsync(withLivePrices: false, default)).Totals);
+
+        Assert.Equal(5.5m, totals.Fees);
     }
 
     [Fact]

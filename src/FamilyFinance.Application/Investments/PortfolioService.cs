@@ -29,13 +29,16 @@ public sealed record PositionView(
 {
     public decimal Value => Quantity * Price;
 
+    /// <summary>Broker fees of all the trades, bought and sold.</summary>
+    public decimal Fees => Trades.Sum(t => t.Fees);
+
     public decimal Gain => Value - Cost;
 
     public decimal? GainPercent => Cost > 0m ? Gain / Cost * 100m : null;
 }
 
 /// <summary>Totals are per currency: positions are not converted, so EUR and USD are never added together.</summary>
-public sealed record PortfolioTotals(string Currency, decimal Cost, decimal Value, decimal Realized)
+public sealed record PortfolioTotals(string Currency, decimal Cost, decimal Value, decimal Realized, decimal Fees = 0m)
 {
     public decimal Gain => Value - Cost;
 
@@ -78,7 +81,7 @@ public sealed class PortfolioService(
             .ToList();
         var totals = positions
             .GroupBy(p => p.Currency)
-            .Select(g => new PortfolioTotals(g.Key, g.Sum(p => p.Cost), g.Sum(p => p.Value), g.Sum(p => p.Realized)))
+            .Select(g => new PortfolioTotals(g.Key, g.Sum(p => p.Cost), g.Sum(p => p.Value), g.Sum(p => p.Realized), g.Sum(p => p.Fees)))
             .ToList();
 
         return new Portfolio(positions, totals, withLivePrices ? clock.GetUtcNow() : null);

@@ -239,7 +239,9 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
         services.AddPriceTickerQuotes(configuration ?? new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
         services.AddSingleton<Application.Investments.IMarketPrices, Prices.PriceTickerMarketPrices>();
-        services.AddSingleton<Application.Investments.IPriceHistory, Prices.PriceTickerHistory>();
+        services.AddSingleton<Prices.PriceTickerHistory>();
+        services.AddSingleton<Application.Investments.IPriceHistory>(sp => sp.GetRequiredService<Prices.PriceTickerHistory>());
+        services.AddSingleton<Application.Investments.IIntradayPrices>(sp => sp.GetRequiredService<Prices.PriceTickerHistory>());
         services.AddPriceTickerBullion(configuration ?? new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
         services.AddSingleton<Application.Assets.IBullionPrices, Prices.PriceTickerBullionPrices>();
         services.AddScoped<Application.Assets.GoldValuationService>();

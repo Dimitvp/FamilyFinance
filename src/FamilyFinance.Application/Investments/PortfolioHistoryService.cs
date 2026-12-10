@@ -7,6 +7,11 @@ namespace FamilyFinance.Application.Investments;
 
 public enum HistoryRange
 {
+    /// <summary>The last trading day, every few minutes.</summary>
+    Day,
+
+    /// <summary>The last five trading days, every half hour.</summary>
+    Week,
     ThreeMonths,
     SixMonths,
     Year,
@@ -21,21 +26,50 @@ public interface IPriceHistory
     Task<IReadOnlyList<PriceSeries>> GetAsync(IReadOnlyList<Instrument> instruments, HistoryRange range, CancellationToken cancellationToken);
 }
 
-/// <param name="Value">What the positions were worth at that day's close.</param>
+/// <summary>Prices within the last day or week (<see cref="HistoryRange.Day"/>, <see cref="HistoryRange.Week"/>).</summary>
+public sealed record IntradaySeries(Guid InstrumentId, IReadOnlyList<(DateTimeOffset At, decimal Price)> Points, string? Problem);
+
+/// <summary>Prices within a day or a week. Never throws for data problems.</summary>
+public interface IIntradayPrices
+{
+    Task<IReadOnlyList<IntradaySeries>> GetAsync(IReadOnlyList<Instrument> instruments, HistoryRange range, CancellationToken cancellationToken);
+}
+
+/// <param name="Value">What the positions were worth at that day's close (or at <see cref="At"/>).</param>
 /// <param name="Invested">What had been paid for them by then (average cost).</param>
-public sealed record PortfolioDay(DateOnly Day, decimal Value, decimal Invested);
+public sealed record PortfolioDay(DateOnly Day, decimal Value, decimal Invested)
+{
+    /// <summary>The moment of a point within a day or a week; null for a day's close.</summary>
+    public DateTimeOffset? At { get; init; }
+}
 
 /// <param name="Missing">Instruments whose history couldn't be read; they are left out of the chart.</param>
 /// <param name="EstimatedBefore">Bars and coins are estimated from the metal's exchange price before this day.</param>
 /// <param name="AtTradePrice">Instruments without a price source, charted at the price of their trades.</param>
 /// <param name="OtherCurrency">Positions in another currency, left out so the chart adds up in one currency.</param>
+/// <param name="Before">The value just before the range (for a day: the previous close); null when it starts with the chart.</param>
 public sealed record PortfolioHistory(
     string Currency,
     IReadOnlyList<PortfolioDay> Days,
     IReadOnlyList<string> Missing,
     DateOnly? EstimatedBefore = null,
     IReadOnlyList<string>? AtTradePrice = null,
-    IReadOnlyList<string>? OtherCurrency = null);
+    IReadOnlyList<string>? OtherCurrency = null,
+    PortfolioDay? Before = null)
+{
+    /// <summary>
+    /// How much the positions gained or lost over the range: the change of value less the money put in meanwhile
+    /// (a purchase raises the value but is not a gain).
+    /// </summary>
+    public decimal? Change => Days.Count == 0 || (Before ?? Days[0]) is not { } from
+        ? null
+        : (Days[^1].Value - from.Value) - (Days[^1].Invested - from.Invested);
+
+    /// <summary>The change against what was at stake: the value at the start plus the money put in meanwhile.</summary>
+    public decimal? ChangePercent => Change is { } change && (Before ?? Days[0]) is var from && from.Value + (Days[^1].Invested - from.Invested) is > 0m and var stake
+        ? change / stake * 100m
+        : null;
+}
 
 /// <summary>
 /// Value of the positions in the base currency day by day: units held that day × that day's price. The price is the
@@ -47,6 +81,7 @@ public sealed class PortfolioHistoryService(
     IInstrumentRepository instruments,
     IAccountRepository accounts,
     IPriceHistory history,
+    IIntradayPrices intraday,
     TimeZoneInfo timeZone,
     Currencies.BaseCurrency baseCurrency,
     TimeProvider clock)
@@ -74,6 +109,11 @@ public sealed class PortfolioHistoryService(
         }
 
         var heldInstruments = held.Select(h => byId[h.InstrumentId]).Distinct().ToList();
+        if (range is HistoryRange.Day or HistoryRange.Week)
+        {
+            return await WithinAsync(range, held, heldInstruments, otherCurrency, cancellationToken).ConfigureAwait(false);
+        }
+
         var quoted = heldInstruments.Where(i => i.Source is PriceSource.Yahoo or PriceSource.TwelveData).ToList();
         var series = (quoted.Count == 0 ? [] : await history.GetAsync(quoted, range, cancellationToken).ConfigureAwait(false))
             .ToDictionary(s => s.InstrumentId);
@@ -126,6 +166,63 @@ public sealed class PortfolioHistoryService(
 
         return new PortfolioHistory(baseCurrency.Code, points, missing, estimatedBefore, atTradePrice, otherCurrency);
     }
+
+    /// <summary>
+    /// The last day (from the previous close) or the last five trading days, at the times the exchanges give prices.
+    /// Bars, coins and positions without a quote count at their last known price: they move once a day at most.
+    /// </summary>
+    private async Task<PortfolioHistory> WithinAsync(HistoryRange range, List<Holding> held, List<Instrument> heldInstruments, List<string> otherCurrency, CancellationToken cancellationToken)
+    {
+        var quoted = heldInstruments.Where(i => i.Source is PriceSource.Yahoo or PriceSource.TwelveData && !i.IsBullion).ToList();
+        var series = (quoted.Count == 0 ? [] : await intraday.GetAsync(quoted, range, cancellationToken).ConfigureAwait(false))
+            .Where(s => s.Points.Count > 0)
+            .ToDictionary(s => s.InstrumentId, s => s.Points.OrderBy(p => p.At).ToList());
+        var missing = quoted.Where(i => !series.ContainsKey(i.Id)).Select(i => i.QuoteSymbol).ToList();
+        var flat = heldInstruments.Where(i => !series.ContainsKey(i.Id) && !missing.Contains(i.QuoteSymbol))
+            .ToDictionary(i => i.Id, i => i.LastPrice ?? held.Where(h => h.InstrumentId == i.Id).SelectMany(h => h.Lots).OrderBy(l => l.TradedAt).LastOrDefault()?.UnitPrice ?? 0m);
+        var times = series.Values.SelectMany(s => s.Select(p => p.At)).Distinct().Order().ToList();
+        if (times.Count == 0)
+        {
+            return new PortfolioHistory(baseCurrency.Code, [], missing, OtherCurrency: otherCurrency);
+        }
+
+        DateTimeOffset? before = null;
+        if (range == HistoryRange.Day)
+        {
+            // The source gives several days; the chart is the latest one, compared with the close before it.
+            var lastDay = LocalDay(times[^1]);
+            var start = times.FindIndex(t => LocalDay(t) == lastDay);
+            before = start > 0 ? times[start - 1] : null;
+            times = times[start..];
+        }
+
+        PortfolioDay At(DateTimeOffset moment)
+        {
+            decimal value = 0m, invested = 0m;
+            foreach (var h in held.Where(h => series.ContainsKey(h.InstrumentId) || flat.ContainsKey(h.InstrumentId)))
+            {
+                var units = h.QuantityAt(moment);
+                if (units == 0m)
+                {
+                    continue;
+                }
+
+                // Exchanges open at different times: the last price seen by then, else the first of the range.
+                var price = series.TryGetValue(h.InstrumentId, out var points)
+                    ? points[Math.Max(points.FindLastIndex(p => p.At <= moment), 0)].Price
+                    : flat[h.InstrumentId];
+                value += units * price;
+                invested += h.CostBasis(baseCurrency.Value, moment).Amount;
+            }
+
+            return new PortfolioDay(LocalDay(moment), decimal.Round(value, 2), decimal.Round(invested, 2)) { At = moment };
+        }
+
+        var flatNames = heldInstruments.Where(i => flat.ContainsKey(i.Id)).Select(i => i.QuoteSymbol).ToList();
+        return new PortfolioHistory(baseCurrency.Code, [.. times.Select(At)], missing, AtTradePrice: flatNames, OtherCurrency: otherCurrency, Before: before is { } b ? At(b) : null);
+    }
+
+    private DateOnly LocalDay(DateTimeOffset moment) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(moment, timeZone).DateTime);
 
     /// <summary>Each trade's price from its day on, and today the last price known (a trade's or one entered by hand).</summary>
     private PriceSeries TradePrices(Instrument instrument, IEnumerable<Holding> holdingsOfIt)

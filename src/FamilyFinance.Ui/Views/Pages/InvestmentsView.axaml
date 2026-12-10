@@ -77,6 +77,8 @@
                 <TextBlock Text="{Binding Cost}" Classes="muted" FontSize="12" />
                 <TextBlock Text="{Binding Realized}" Classes="muted" FontSize="12"
                            IsVisible="{Binding Realized, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Text="{Binding Fees}" Classes="muted" FontSize="12" ToolTip.Tip="Таксите на брокера по всички покупки и продажби; вече са във „вложено“."
+                           IsVisible="{Binding Fees, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
             </Border>
           </DataTemplate>
@@ -84,19 +86,26 @@
       </ItemsControl>
       <Border Classes="card" Padding="16" IsVisible="{Binding HasData}">
         <StackPanel Spacing="8">
-          <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Text="Стойност във времето" Classes="h2" VerticalAlignment="Center" />
-            <Border Grid.Column="1" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="3">
+          <WrapPanel>
+            <StackPanel Margin="0,0,16,6" VerticalAlignment="Center">
+              <TextBlock Text="Стойност във времето" Classes="h2" />
+              <TextBlock Text="{Binding HistoryChange}" Classes="gain" Classes.loss="{Binding IsHistoryLoss}"
+                         IsVisible="{Binding HistoryChange, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="3" Margin="0,0,0,6" VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal">
+                <RadioButton Classes="segment" GroupName="historyRange" Content="Ден" IsChecked="{Binding IsDay}" />
+                <RadioButton Classes="segment" GroupName="historyRange" Content="Седм." IsChecked="{Binding IsWeek}" />
                 <RadioButton Classes="segment" GroupName="historyRange" Content="3 мес." IsChecked="{Binding IsThreeMonths}" />
                 <RadioButton Classes="segment" GroupName="historyRange" Content="6 мес." IsChecked="{Binding IsSixMonths}" />
                 <RadioButton Classes="segment" GroupName="historyRange" Content="1 год." IsChecked="{Binding IsYear}" />
               </StackPanel>
             </Border>
-          </Grid>
+          </WrapPanel>
           <c:ValueChart Points="{Binding History}" Height="200" IsVisible="{Binding HasHistory}"
                         ValueBrush="{DynamicResource IncomeBrush}" InvestedBrush="{DynamicResource MutedBrush}" LabelBrush="{DynamicResource MutedBrush}" />
           <TextBlock Text="{Binding HistoryNote}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding PricesNote}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
       <Border Classes="card" Padding="16" IsVisible="{Binding !HasData}">
