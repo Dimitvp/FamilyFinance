@@ -275,7 +275,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
         });
         (AuthenticatorQr, AuthenticatorSecret, AuthenticatorCode) = (null, null, string.Empty);
         Refresh();
-        Status = "Готово. Сега на телефона (или друго свое устройство) избери ② „Влез от още мое устройство“ с имейла, паролата, тайната от комплекта и код от приложението.";
+        Status = "Готово. Сега на телефона (или друго свое устройство) избери ② „Свържи това устройство към семейството си“ с имейла, паролата, тайната от комплекта и код от приложението.";
     });
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
