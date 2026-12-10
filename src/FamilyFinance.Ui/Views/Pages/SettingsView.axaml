@@ -309,7 +309,7 @@
               </StackPanel>
             </c:AdaptiveColumns>
             <Grid ColumnDefinitions="*,Auto">
-              <TextBox Text="{Binding AiReader.Key}" PasswordChar="•" PlaceholderText="API ключ (пази се криптиран на този компютър)" />
+              <TextBox Text="{Binding AiReader.Key}" PasswordChar="•" Classes="revealPasswordButton" PlaceholderText="API ключ (пази се криптиран на този компютър)" />
               <Button Grid.Column="1" Classes="primary" Content="Запази" Command="{Binding AiReader.SaveKeyCommand}" Margin="8,0,0,0" />
             </Grid>
             <TextBlock Text="{Binding AiReader.KeyHint}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
@@ -326,7 +326,7 @@
             <TextBlock Classes="muted" TextWrapping="Wrap"
                        Text="ETF и акции идват от Yahoo без ключ. За BTC/EUR трябва безплатен ключ от twelvedata.com. Пази се криптиран на това устройство." />
             <Grid ColumnDefinitions="*,Auto">
-              <TextBox Text="{Binding TwelveDataKey}" PasswordChar="•" PlaceholderText="API ключ" />
+              <TextBox Text="{Binding TwelveDataKey}" PasswordChar="•" Classes="revealPasswordButton" PlaceholderText="API ключ" />
               <Button Grid.Column="1" Classes="primary" Content="Запази" Command="{Binding SaveTwelveDataKeyCommand}" Margin="8,0,0,0" />
             </Grid>
             <TextBlock Text="Има запазен ключ." Classes="muted" FontSize="12" IsVisible="{Binding HasTwelveDataKey}" />
@@ -358,7 +358,7 @@
               <TextBlock Text="Ако обновленията са в частно хранилище в GitHub, проверката иска токен само за четене (fine-grained token → Repository access: хранилището → Contents: Read-only)."
                          Classes="muted" TextWrapping="Wrap" />
               <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
-                <TextBox Text="{Binding Updates.Token}" PasswordChar="•" PlaceholderText="github_pat_… (пази се криптиран на този компютър)" />
+                <TextBox Text="{Binding Updates.Token}" PasswordChar="•" Classes="revealPasswordButton" PlaceholderText="github_pat_… (пази се криптиран на този компютър)" />
                 <Button Grid.Column="1" Content="Запази токена" Command="{Binding Updates.SaveTokenCommand}" Margin="8,0,0,0" />
               </Grid>
               <TextBlock Text="✓ Токенът е запазен." Classes="muted" IsVisible="{Binding Updates.HasToken}" />
@@ -393,8 +393,8 @@
                 <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource ExpenseBrush}"
                            Text="Още нямаш свой вход. Без него не можеш да добавиш свое второ устройство или да възстановиш достъпа, ако изгубиш това устройство." />
                 <TextBox Text="{Binding Sync.Username}" PlaceholderText="Твоят имейл (за вход)" />
-                <TextBox Text="{Binding Sync.Password}" PasswordChar="•" PlaceholderText="Парола (поне 12 знака)" />
-                <TextBox Text="{Binding Sync.PasswordAgain}" PasswordChar="•" PlaceholderText="Паролата отново" />
+                <TextBox Text="{Binding Sync.Password}" PasswordChar="•" Classes="revealPasswordButton" PlaceholderText="Парола (поне 12 знака)" />
+                <TextBox Text="{Binding Sync.PasswordAgain}" PasswordChar="•" Classes="revealPasswordButton" PlaceholderText="Паролата отново" />
                 <Button Classes="primary" Content="Създай вход" Command="{Binding Sync.SetUpLoginCommand}" HorizontalAlignment="Left" />
               </StackPanel>
               <Expander Header="Покани член на семейството" HorizontalAlignment="Stretch">
@@ -504,19 +504,19 @@
                   <TextBlock Classes="muted" TextWrapping="Wrap"
                              Text="Направи го веднъж, на устройството, където са ти данните (обикновено компютъра). Имейлът и паролата са нов вход само за синхронизацията — измисли ги сега и ги запомни. След това ще получиш тайна за комплекта (запиши я на хартия) и QR код за приложение за кодове." />
                   <TextBox Text="{Binding Sync.Username}" PlaceholderText="Имейл (за вход)" />
-                  <TextBox Text="{Binding Sync.Password}" PasswordChar="•" PlaceholderText="Нова парола (поне 12 знака)" />
-                  <TextBox Text="{Binding Sync.PasswordAgain}" PasswordChar="•" PlaceholderText="Паролата отново" />
+                  <TextBox Text="{Binding Sync.Password}" PasswordChar="•" Classes="revealPasswordButton" PlaceholderText="Нова парола (поне 12 знака)" />
+                  <TextBox Text="{Binding Sync.PasswordAgain}" PasswordChar="•" Classes="revealPasswordButton" PlaceholderText="Паролата отново" />
                   <TextBlock Classes="muted" TextWrapping="Wrap"
                              Text="Всичко, което вече е тук, отива на сървъра криптирано като начално копие. Данните тук не се променят." />
                   <Button Classes="primary" Content="Създай семейство" Command="{Binding Sync.CreateCommand}" HorizontalAlignment="Left" />
                 </StackPanel>
               </Expander>
-              <Expander Header="② Влез от още мое устройство" HorizontalAlignment="Stretch" IsExpanded="False">
+              <Expander Header="② Свържи това устройство към семейството си" HorizontalAlignment="Stretch" IsExpanded="False">
                 <StackPanel Spacing="6">
                   <TextBlock Classes="muted" TextWrapping="Wrap"
                              Text="Когато семейството вече е създадено на първото устройство. Само за устройство без свои данни (току-що инсталирано приложение, началната настройка затворена с „Отказ“), за да не се удвоят записите. Трябват ти имейлът и паролата от ①, тайната от комплекта (FF1-…, от хартията) и текущият код от приложението за кодове." />
                   <TextBox Text="{Binding Sync.JoinUsername}" PlaceholderText="Имейл" />
-                  <TextBox Text="{Binding Sync.JoinPassword}" PasswordChar="•" PlaceholderText="Парола" />
+                  <TextBox Text="{Binding Sync.JoinPassword}" PasswordChar="•" Classes="revealPasswordButton" PlaceholderText="Парола" />
                   <TextBox Text="{Binding Sync.JoinRecovery}" PlaceholderText="Тайна от комплекта (FF1-…)" FontFamily="Consolas,monospace" />
                   <TextBox Text="{Binding Sync.JoinCode}" PlaceholderText="Код от приложението за кодове (6 цифри)" />
                   <Button Classes="primary" Content="Влез" Command="{Binding Sync.JoinCommand}" HorizontalAlignment="Left" />
