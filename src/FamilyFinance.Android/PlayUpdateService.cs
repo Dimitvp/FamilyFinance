@@ -62,7 +62,9 @@ internal sealed class PlayUpdateService(IAppUpdateManager manager, string curren
         {
             // Play's full-screen update: it downloads, installs and starts the new version; this task ends only if
             // the person cancels.
-            await manager.StartUpdateFlow(_found!, activity, AppUpdateOptions.DefaultOptions(PlayUpdateType.Immediate)).AsAsync().ConfigureAwait(false);
+            var flow = manager.StartUpdateFlow(_found!, activity, AppUpdateOptions.DefaultOptions(PlayUpdateType.Immediate))
+                ?? throw new InvalidOperationException("Google Play не отвори обновяването.");
+            await flow.AsAsync().ConfigureAwait(false);
         }
         catch (Java.Lang.Exception ex)
         {
