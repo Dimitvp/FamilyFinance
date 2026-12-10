@@ -1,4 +1,5 @@
-# The Android app as an App Bundle (AAB) for Google Play. Manual only (docs/google-play.md).
+# The Android app as an App Bundle (AAB) for Google Play (docs/google-play.md). On every merge into main that changes the
+# app it goes to internal testing by itself; by hand (Run workflow) to a chosen track.
 # Signed with the same project key as the APK (ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD), which Play uses as
 # the upload key. The AAB is kept on the "play" pre-release. With PLAY_SERVICE_ACCOUNT_JSON it is also sent to the
 # chosen track; the very first upload of a new app has to be made by hand in Play Console.
@@ -6,6 +7,9 @@
 name: Google Play
 
 on:
+  push:
+    branches: [main]
+    paths: ['src/**', '.github/workflows/google-play.yml', '.github/scripts/version.sh']
   pull_request:
     paths: ['.github/workflows/google-play.yml']
   workflow_dispatch:
@@ -24,6 +28,11 @@ on:
 permissions:
   contents: write # the AAB is kept on the "play" pre-release
 
+# One upload at a time, in order: Play refuses a version code lower than the last one.
+concurrency:
+  group: google-play
+  cancel-in-progress: false
+
 jobs:
   aab:
     runs-on: ubuntu-latest
@@ -32,6 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0     # the version number counts the commits
           submodules: true
 
       - uses: actions/setup-dotnet@v6
@@ -61,7 +71,7 @@ jobs:
         run: |
           code=$(( ($(date -u +%s) - 1767225600) / 60 ))
           echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
-          echo "VERSION_NAME=1.0.$(( ${{ github.run_number }} + 200 ))" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$(.github/scripts/version.sh)" >> "$GITHUB_ENV"
           echo "Version code $code"
 
       - name: Build AAB
@@ -95,11 +105,11 @@ jobs:
           gh release view play --json assets --jq ".assets[].name" | grep -vxF "$keep" | while read -r old; do gh release delete-asset play "$old" --yes; done
 
       - name: Upload to Google Play
-        if: github.event_name == 'workflow_dispatch' && env.HAS_PLAY_ACCOUNT == 'true'
+        if: github.event_name != 'pull_request' && env.HAS_PLAY_ACCOUNT == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: bg.svara.familyfinance
           releaseFiles: out/FamilyFinance-*.aab
-          tracks: ${{ inputs.track }}
-          status: ${{ inputs.status }}
+          tracks: ${{ inputs.track || 'internal' }}
+          status: ${{ inputs.status || 'completed' }}
