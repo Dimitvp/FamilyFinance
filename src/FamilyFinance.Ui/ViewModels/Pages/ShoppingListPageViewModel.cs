@@ -321,26 +321,28 @@ public sealed partial class ShoppingListPageViewModel(AppState state, IScopeRunn
         {
             if (rows.Count > 0)
             {
-                yield return new ShoppingSection(null, rows);
+                yield return new ShoppingSection(null, null, rows, isOpen: true, viewStore);
             }
 
             yield break;
         }
 
         var known = _groups.Select(g => g.Id).ToHashSet();
+        var closed = viewStore.ShoppingClosedGroups;
         foreach (var group in _groups)
         {
             var inGroup = rows.Where(r => r.GroupId == group.Id).ToList();
+            var key = group.Id.ToString("N");
             if (inGroup.Count > 0)
             {
-                yield return new ShoppingSection(group.Name, inGroup);
+                yield return new ShoppingSection(key, group.Name, inGroup, !closed.Contains(key), viewStore);
             }
         }
 
         var rest = rows.Where(r => r.GroupId is not { } id || !known.Contains(id)).ToList();
         if (rest.Count > 0)
         {
-            yield return new ShoppingSection(OtherTitle, rest);
+            yield return new ShoppingSection(ShoppingSection.OtherKey, OtherTitle, rest, !closed.Contains(ShoppingSection.OtherKey), viewStore);
         }
     }
 
@@ -472,9 +474,39 @@ public sealed partial class GroupMove(string name, bool isCurrent, Func<Task> mo
 }
 
 /// <param name="Title">The group's name, "Други" for the rest, or null when the family has no groups.</param>
-public sealed record ShoppingSection(string? Title, IReadOnlyList<ShoppingItemRow> Items)
+/// <summary>
+/// A group of the list. A group can be closed with its heading (on this device, remembered): what is in it then
+/// stays out of the way, and the heading still says how many things are left to buy.
+/// </summary>
+public sealed partial class ShoppingSection(string? key, string? title, IReadOnlyList<ShoppingItemRow> items, bool isOpen, IShoppingListViewStore store) : ObservableObject
 {
-    public bool HasTitle => Title is not null;
+    /// <summary>The key of the section of things in no group ("Други").</summary>
+    public const string OtherKey = "other";
+
+    [ObservableProperty]
+    private bool _isOpen = isOpen;
+
+    public string? Title => title;
+
+    public IReadOnlyList<ShoppingItemRow> Items => items;
+
+    public bool HasTitle => title is not null;
+
+    /// <summary>"3" or "2 от 3" when some are taken: enough to know a closed group still has things to buy.</summary>
+    public string Count => items.Count(i => i.IsTaken) is var taken and > 0
+        ? $"{items.Count - taken} от {items.Count}"
+        : items.Count.ToString(System.Globalization.CultureInfo.CurrentCulture);
+
+    partial void OnIsOpenChanged(bool value)
+    {
+        if (key is not null)
+        {
+            store.SaveShoppingGroupClosed(key, !value);
+        }
+    }
+
+    [RelayCommand]
+    private void Toggle() => IsOpen = !IsOpen;
 }
 
 /// <summary>A group in the editor: its name is saved when the field is left or Enter is pressed.</summary>
