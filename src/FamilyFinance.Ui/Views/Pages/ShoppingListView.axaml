@@ -115,8 +115,17 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="p:ShoppingSection">
                   <StackPanel Margin="0,4,0,0">
-                    <TextBlock Text="{Binding Title}" IsVisible="{Binding HasTitle}" Classes="muted" FontWeight="SemiBold" Margin="8,6,4,2" />
-                    <ItemsControl ItemsSource="{Binding Items}">
+                    <Button Classes="ghost" Command="{Binding ToggleCommand}" IsVisible="{Binding HasTitle}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,6,8,4"
+                            ToolTip.Tip="Свий / разгъни групата">
+                      <Grid ColumnDefinitions="Auto,*,Auto">
+                        <mi:MaterialIcon Kind="ChevronDown" Width="18" Height="18" IsVisible="{Binding IsOpen}" VerticalAlignment="Center" />
+                        <mi:MaterialIcon Kind="ChevronRight" Width="18" Height="18" IsVisible="{Binding !IsOpen}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding Title}" Classes="muted" FontWeight="SemiBold" Margin="6,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="2" Text="{Binding Count}" Classes="muted" VerticalAlignment="Center" />
+                      </Grid>
+                    </Button>
+                    <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding IsOpen}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="p:ShoppingItemRow">
                           <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="4,2">

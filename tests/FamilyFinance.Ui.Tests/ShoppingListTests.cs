@@ -39,6 +39,30 @@ public sealed class ShoppingListTests
     }
 
     [AvaloniaFact]
+    public async Task AGroup_ClosesWithItsHeading_AndStaysClosedNextTime()
+    {
+        await using (var app = await AppUnderTest.StartAsync(AppUnderTest.Phone))
+        {
+            await app.OpenPageAsync("Списък за пазар");
+            Assert.True(app.Shows("Банани"));
+
+            await app.ClickAsync("Плодове и зеленчуци");
+
+            Assert.False(app.Shows("Банани"));
+            Assert.True(app.Shows("Плодове и зеленчуци"));
+            Assert.True(app.Shows("Хлебни"), "другите групи си стоят отворени");
+            app.Snap("phone-shopping-group-closed");
+
+            await app.OpenPageAsync("Транзакции");
+            await app.OpenPageAsync("Списък за пазар");
+            Assert.False(app.Shows("Банани"));
+
+            await app.ClickAsync("Плодове и зеленчуци");
+            Assert.True(app.Shows("Банани"));
+        }
+    }
+
+    [AvaloniaFact]
     public async Task ANewGroup_CanBeAddedWithEnter()
     {
         await using var app = await AppUnderTest.StartAsync(AppUnderTest.Phone);

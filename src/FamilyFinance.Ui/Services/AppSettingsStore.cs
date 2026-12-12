@@ -46,6 +46,11 @@ public interface IShoppingListViewStore
     bool ShoppingByName { get; }
 
     void SaveShoppingByName(bool byName);
+
+    /// <summary>The groups of the shopping list shown closed on this device (by group id, or "other").</summary>
+    IReadOnlySet<string> ShoppingClosedGroups { get; }
+
+    void SaveShoppingGroupClosed(string group, bool closed);
 }
 
 /// <summary>How the app looks: dark (the default), light, or as the operating system is set.</summary>
@@ -155,6 +160,18 @@ internal sealed class JsonAppSettingsStore : IAppSettingsStore, IShopFilterStore
 
     public void SaveShoppingByName(bool byName) => Save(Load() with { ShoppingByName = byName });
 
+    public IReadOnlySet<string> ShoppingClosedGroups => (Load().ShoppingClosedGroups ?? []).ToHashSet(StringComparer.Ordinal);
+
+    public void SaveShoppingGroupClosed(string group, bool closed)
+    {
+        var settings = Load();
+        var keys = new HashSet<string>(settings.ShoppingClosedGroups ?? [], StringComparer.Ordinal);
+        if (closed ? keys.Add(group) : keys.Remove(group))
+        {
+            Save(settings with { ShoppingClosedGroups = [.. keys.Order(StringComparer.Ordinal)] });
+        }
+    }
+
     public void SaveOwnerFilter(Application.Queries.OwnerFilter filter)
     {
         ArgumentNullException.ThrowIfNull(filter);
@@ -221,5 +238,6 @@ internal sealed class JsonAppSettingsStore : IAppSettingsStore, IShopFilterStore
         Application.Queries.OwnerFilterKind? OwnerFilterKind = null,
         Guid? OwnerFilterMemberId = null,
         AppTheme? Theme = null,
-        bool ShoppingByName = false);
+        bool ShoppingByName = false,
+        List<string>? ShoppingClosedGroups = null);
 }
