@@ -57,7 +57,7 @@ public sealed partial class App : Avalonia.Application
                 window.Opened += (_, _) => Platform.WindowShown?.Invoke(window);
                 break;
             case IActivityApplicationLifetime phone:
-                MakeRoomForKeyboard(root);
+                KeyboardRoom.Keep(root, this);
                 // Android may build the view again for a new activity; the same app moves over to it.
                 phone.MainViewFactory = () =>
                 {
@@ -75,39 +75,6 @@ public sealed partial class App : Avalonia.Application
         }
 
         base.OnFrameworkInitializationCompleted();
-    }
-
-    /// <summary>
-    /// The on-screen keyboard covers the bottom of the app: a bottom margin as tall as the part it covers shrinks the app
-    /// above it, then the field being typed in is scrolled back into view. Only the margin changes, so the system bars
-    /// keep the room the phone gives them (InputPaneAwareDecorator drew the app under the clock and the buttons).
-    /// </summary>
-    private static void MakeRoomForKeyboard(Control root) =>
-        root.AttachedToVisualTree += (_, _) =>
-        {
-            if (TopLevel.GetTopLevel(root) is not { InputPane: { } pane } top)
-            {
-                return;
-            }
-
-            pane.StateChanged += (_, e) =>
-            {
-                root.Margin = new Thickness(0, 0, 0, e.NewState == Avalonia.Controls.Platform.InputPaneState.Open ? CoveredHeight(root, top, e.EndRect) : 0);
-                if (e.NewState == Avalonia.Controls.Platform.InputPaneState.Open)
-                {
-                    Avalonia.Threading.Dispatcher.UIThread.Post(
-                        () => (top.FocusManager?.GetFocusedElement() as Control)?.BringIntoView(),
-                        Avalonia.Threading.DispatcherPriority.Background);
-                }
-            };
-        };
-
-    /// <summary>How much of the space the app is given lies under the keyboard.</summary>
-    private static double CoveredHeight(Control root, TopLevel top, Rect keyboard)
-    {
-        var host = root.GetVisualParent() ?? top;
-        var bottom = host.TranslatePoint(new Point(0, host.Bounds.Height), top)?.Y ?? top.Bounds.Height;
-        return Math.Max(0, bottom - keyboard.Y);
     }
 
     private const string EncryptedNowNotice = "Базата данни вече е криптирана. Запиши ключа ѝ от Настройки → Ключ за базата и го пази на хартия: без него данните не се отварят след преинсталиране или на друго устройство.";
