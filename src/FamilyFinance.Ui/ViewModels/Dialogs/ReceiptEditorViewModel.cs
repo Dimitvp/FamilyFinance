@@ -394,6 +394,11 @@ public sealed partial class ReceiptLineEditRow : ObservableObject
     [NotifyPropertyChangedFor(nameof(TotalHint))]
     private string _unitPrice = string.Empty;
 
+    /// <summary>The discount printed under the product (Lidl, Kaufland: "−0,50"), as a positive amount or with its minus.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TotalHint))]
+    private string _discount = string.Empty;
+
     [ObservableProperty]
     private string _lineTotal = string.Empty;
 
@@ -411,15 +416,21 @@ public sealed partial class ReceiptLineEditRow : ObservableObject
     /// <summary>Quantity × price, shown in the sum field until another sum is typed.</summary>
     public string TotalHint => Computed is { } value ? Numbers.Text(value) : "сума";
 
-    public bool IsBlank => string.IsNullOrWhiteSpace(Product) && string.IsNullOrWhiteSpace(UnitPrice) && string.IsNullOrWhiteSpace(LineTotal);
+    public bool IsBlank => string.IsNullOrWhiteSpace(Product) && string.IsNullOrWhiteSpace(UnitPrice) && string.IsNullOrWhiteSpace(LineTotal) && string.IsNullOrWhiteSpace(Discount);
 
-    /// <summary>What the line adds to the receipt: the typed sum, or quantity × price.</summary>
+    /// <summary>What the line adds to the receipt: the typed sum, or quantity × price less the discount.</summary>
     public decimal? TotalValue => Numbers.Parse(LineTotal) ?? Computed;
 
-    private decimal? Computed =>
+    /// <summary>Quantity × price, before any discount.</summary>
+    private decimal? Gross =>
         Numbers.Parse(Quantity) is { } q && Numbers.Parse(UnitPrice) is { } p
             ? decimal.Round(q * p, 2, MidpointRounding.AwayFromZero)
             : null;
+
+    /// <summary>The discount as a positive amount ("0,50" and "-0,50" are the same); null when none or not a number.</summary>
+    private decimal? DiscountValue => Numbers.Parse(Discount) is { } d && d != 0m ? Math.Abs(d) : null;
+
+    private decimal? Computed => Gross is { } gross ? gross - (DiscountValue ?? 0m) : null;
 
     public static ReceiptLineEditRow From(ReceiptLineInput line, IReadOnlyList<string> products, Action<ReceiptLineEditRow> remove)
     {
@@ -430,7 +441,12 @@ public sealed partial class ReceiptLineEditRow : ObservableObject
             Quantity = Numbers.Text(line.Quantity, "0.###"),
             Unit = UnitChoices.First(u => u.Value == line.Unit),
             UnitPrice = Numbers.Text(line.UnitPrice),
-            LineTotal = line.LineTotal is { } total ? Numbers.Text(total) : string.Empty,
+
+            // A sum below quantity × price is shown as what it was: a discount.
+            Discount = line.LineTotal is { } total && line.Quantity * line.UnitPrice is var gross && decimal.Round(gross, 2, MidpointRounding.AwayFromZero) - total is > 0m and var off
+                ? Numbers.Text(off)
+                : string.Empty,
+            LineTotal = line.LineTotal is { } other && other > decimal.Round(line.Quantity * line.UnitPrice, 2, MidpointRounding.AwayFromZero) ? Numbers.Text(other) : string.Empty,
         };
     }
 
@@ -450,7 +466,19 @@ public sealed partial class ReceiptLineEditRow : ObservableObject
             return false;
         }
 
-        decimal? total = null;
+        if (!string.IsNullOrWhiteSpace(Discount) && Numbers.Parse(Discount) is null)
+        {
+            problem = $"Отстъпката на „{name}“ не е число.";
+            return false;
+        }
+
+        if (DiscountValue is { } off && off > (Gross ?? 0m))
+        {
+            problem = $"Отстъпката на „{name}“ е по-голяма от цената му.";
+            return false;
+        }
+
+        decimal? total = DiscountValue is not null ? Computed : null;
         if (!string.IsNullOrWhiteSpace(LineTotal))
         {
             if (Numbers.Parse(LineTotal) is not { } typed)
@@ -459,7 +487,7 @@ public sealed partial class ReceiptLineEditRow : ObservableObject
                 return false;
             }
 
-            total = typed == Computed ? null : typed;
+            total = typed == Gross ? null : typed;
         }
 
         line = new ReceiptLineInput(Product, quantity, Unit.Value, price, total);

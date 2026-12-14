@@ -6,7 +6,7 @@ namespace FamilyFinance.Ui.Visuals;
 public static class Numbers
 {
     public static bool TryParse(string? text, out decimal value) =>
-        decimal.TryParse((text ?? string.Empty).Replace(',', '.').Replace(" ", string.Empty, StringComparison.Ordinal), NumberStyles.Number, CultureInfo.InvariantCulture, out value);
+        decimal.TryParse((text ?? string.Empty).Replace(',', '.').Replace('\u2212', '-').Replace(" ", string.Empty, StringComparison.Ordinal), NumberStyles.Number, CultureInfo.InvariantCulture, out value);
 
     public static decimal? Parse(string? text) => TryParse(text, out var value) ? value : null;
 
