@@ -19,17 +19,24 @@ namespace FamilyFinance.Ui.Services;
 /// </summary>
 public sealed class KeyboardRoom
 {
+    /// <summary>How long after "opened" or a return the phone is asked again whether the keyboard is really there.</summary>
+    private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(600);
+
     private readonly Control _root;
+    private readonly Func<bool>? _shown;
+    private readonly AppLog? _log;
     private IKeyboard? _keyboard;
     private TopLevel? _top;
 
-    private KeyboardRoom(Control root) => _root = root;
+    private KeyboardRoom(Control root, Func<bool>? shown, AppLog? log) => (_root, _shown, _log) = (root, shown, log);
 
     /// <summary>Keeps <paramref name="root"/> above the keyboard for as long as the app runs.</summary>
-    public static KeyboardRoom Keep(Control root, Avalonia.Application? application)
+    /// <param name="shown">The phone's own answer whether the keyboard is on the screen (<see cref="AppPlatform.KeyboardShown"/>).</param>
+    /// <param name="whenBack">Hooks a call for each return of the app to the screen (<see cref="AppPlatform.WhenBack"/>).</param>
+    public static KeyboardRoom Keep(Control root, Avalonia.Application? application, Func<bool>? shown = null, Action<Action>? whenBack = null, AppLog? log = null)
     {
         ArgumentNullException.ThrowIfNull(root);
-        var room = new KeyboardRoom(root);
+        var room = new KeyboardRoom(root, shown, log);
         root.AttachedToVisualTree += (_, _) =>
         {
             var top = TopLevel.GetTopLevel(root);
@@ -39,9 +46,10 @@ public sealed class KeyboardRoom
         if (application?.TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime lifetime)
         {
             lifetime.Deactivated += (_, _) => room.Closed();
-            lifetime.Activated += (_, _) => Dispatcher.UIThread.Post(room.Fit, DispatcherPriority.Background);
+            lifetime.Activated += (_, _) => room.Back();
         }
 
+        whenBack?.Invoke(room.Back);
         return room;
     }
 
@@ -55,9 +63,30 @@ public sealed class KeyboardRoom
         Fit();
     }
 
+    /// <summary>
+    /// The app is on the screen again: fitted now and once more when the phone has settled, as the keyboard may
+    /// have gone while the app was away without the app being told.
+    /// </summary>
+    public void Back()
+    {
+        Dispatcher.UIThread.Post(Fit, DispatcherPriority.Background);
+        DispatcherTimer.RunOnce(Fit, Settle);
+    }
+
     /// <summary>As the keyboard is now: room for it if it is open, none if not.</summary>
     public void Fit()
     {
+        if (_shown?.Invoke() == false)
+        {
+            if (_root.Margin.Bottom > 0)
+            {
+                _log?.Info($"Клавиатурата я няма, а за нея бяха пазени {_root.Margin.Bottom:0} px — махнати");
+            }
+
+            Closed();
+            return;
+        }
+
         if (_keyboard?.Covering is { } keyboard)
         {
             Opened(keyboard);
@@ -82,6 +111,9 @@ public sealed class KeyboardRoom
 
         Opened(open);
         Dispatcher.UIThread.Post(() => (_top?.FocusManager?.GetFocusedElement() as Control)?.BringIntoView(), DispatcherPriority.Background);
+
+        // "Opened" can come late, for a keyboard already gone: the phone is asked again once it has settled.
+        DispatcherTimer.RunOnce(Fit, Settle);
     }
 
     /// <summary>How much of the space the app is given lies under the keyboard.</summary>

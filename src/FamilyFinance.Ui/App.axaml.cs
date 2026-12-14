@@ -57,7 +57,7 @@ public sealed partial class App : Avalonia.Application
                 window.Opened += (_, _) => Platform.WindowShown?.Invoke(window);
                 break;
             case IActivityApplicationLifetime phone:
-                KeyboardRoom.Keep(root, this);
+                KeyboardRoom.Keep(root, this, Platform.KeyboardShown, Platform.WhenBack, _log);
                 // Android may build the view again for a new activity; the same app moves over to it.
                 phone.MainViewFactory = () =>
                 {
