@@ -21,20 +21,27 @@
     <Style Selector="Grid.compact Grid.line > :is(Control)"><Setter Property="Margin" Value="0,0,4,0" /></Style>
     <!-- Phone: the product takes the whole first row, the figures go under it -->
     <Style Selector="Grid.compact Grid.line > :is(Control).product">
-      <Setter Property="Grid.ColumnSpan" Value="6" />
+      <Setter Property="Grid.ColumnSpan" Value="7" />
       <Setter Property="Margin" Value="0,0,0,4" />
     </Style>
-    <Style Selector="Grid.compact Grid.line > :is(Control).figure"><Setter Property="Grid.Row" Value="1" /></Style>
+    <Style Selector="Grid.compact Grid.line > :is(Control).figure">
+      <Setter Property="Grid.Row" Value="1" />
+      <!-- the theme keeps text fields at least 64 wide: five figures and the × would not fit a phone -->
+      <Setter Property="MinWidth" Value="0" />
+    </Style>
+    <Style Selector="Grid.compact Grid.line > TextBox.figure"><Setter Property="Padding" Value="6,4" /></Style>
     <Style Selector="Grid.compact Grid.lineshead"><Setter Property="IsVisible" Value="False" /></Style>
     <!-- Figure columns: the same width in the header and every line, narrower on a phone -->
     <Style Selector=":is(Control).qty"><Setter Property="Width" Value="64" /></Style>
     <Style Selector=":is(Control).unit"><Setter Property="Width" Value="76" /></Style>
     <Style Selector=":is(Control).price"><Setter Property="Width" Value="84" /></Style>
     <Style Selector=":is(Control).sum"><Setter Property="Width" Value="84" /></Style>
-    <Style Selector="Grid.compact :is(Control).qty"><Setter Property="Width" Value="46" /></Style>
-    <Style Selector="Grid.compact :is(Control).unit"><Setter Property="Width" Value="64" /></Style>
-    <Style Selector="Grid.compact :is(Control).price"><Setter Property="Width" Value="62" /></Style>
-    <Style Selector="Grid.compact :is(Control).sum"><Setter Property="Width" Value="62" /></Style>
+    <Style Selector=":is(Control).off"><Setter Property="Width" Value="76" /></Style>
+    <Style Selector="Grid.compact :is(Control).qty"><Setter Property="Width" Value="36" /></Style>
+    <Style Selector="Grid.compact :is(Control).unit"><Setter Property="Width" Value="60" /></Style>
+    <Style Selector="Grid.compact :is(Control).price"><Setter Property="Width" Value="52" /></Style>
+    <Style Selector="Grid.compact :is(Control).sum"><Setter Property="Width" Value="54" /></Style>
+    <Style Selector="Grid.compact :is(Control).off"><Setter Property="Width" Value="50" /></Style>
   </UserControl.Styles>
   <DockPanel>
     <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
@@ -76,7 +83,13 @@
       <StackPanel>
         <TextBlock Text="Чия е" Classes="label" />
         <ComboBox ItemsSource="{Binding Owners}" SelectedItem="{Binding Owner}" HorizontalAlignment="Stretch"
-                  ToolTip.Tip="Ако отбележиш плащане, бележката е на неговия собственик" />
+                  ToolTip.Tip="Ако отбележиш плащане, бележката е на неговия собственик">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="d:OwnerOption">
+              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
       </StackPanel>
     </c:AdaptiveColumns>
 
@@ -112,24 +125,26 @@
         <TextBlock Text="Продукти" Classes="h2" />
         <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
                    Text="Пиши продукта с разфасовката, за да се сравняват цените — „Мляко Верея 1 л“, „Сирене 400 г“. Претеглените (плодове, сирене на кантар) — в кг." />
-        <Grid Classes="lineshead" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" Margin="0,6,0,0">
+        <Grid Classes="lineshead" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,6,0,0">
           <TextBlock Text="Продукт" Classes="head" />
           <TextBlock Grid.Column="1" Text="Количество" Classes="head qty" />
           <TextBlock Grid.Column="2" Text="Мярка" Classes="head unit" />
           <TextBlock Grid.Column="3" Text="Цена за 1" Classes="head price" />
-          <TextBlock Grid.Column="4" Text="Сума" Classes="head sum" ToolTip.Tip="Количество × цена; пиши я, ако на бележката има отстъпка" />
+          <TextBlock Grid.Column="4" Text="Отстъпка" Classes="head off" ToolTip.Tip="Отстъпката под продукта на бележката (Лидл, Кауфланд: „−0,50“) — с или без минус" />
+          <TextBlock Grid.Column="5" Text="Сума" Classes="head sum" ToolTip.Tip="Количество × цена − отстъпката; пиши я само ако на бележката е друга" />
         </Grid>
         <ItemsControl ItemsSource="{Binding Lines}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="d:ReceiptLineEditRow">
-              <Grid Classes="line" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,6">
+              <Grid Classes="line" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,6">
                 <AutoCompleteBox Classes="product" Text="{Binding Product}" AsyncPopulator="{Binding ProductPopulator}" FilterMode="None"
                                  MinimumPrefixLength="1" MaxDropDownHeight="260" PlaceholderText="продукт" HorizontalAlignment="Stretch" />
                 <TextBox Grid.Column="1" Classes="figure qty" Text="{Binding Quantity}" TextAlignment="Right" />
                 <ComboBox Grid.Column="2" Classes="figure unit" ItemsSource="{x:Static d:ReceiptLineEditRow.UnitChoices}" SelectedItem="{Binding Unit}" HorizontalAlignment="Stretch" />
                 <TextBox Grid.Column="3" Classes="figure price" Text="{Binding UnitPrice}" PlaceholderText="цена" TextAlignment="Right" />
-                <TextBox Grid.Column="4" Classes="figure sum" Text="{Binding LineTotal}" PlaceholderText="{Binding TotalHint}" TextAlignment="Right" />
-                <Button Grid.Column="5" Classes="ghost figure" Command="{Binding RemoveCommand}" Padding="4" ToolTip.Tip="Махни реда">
+                <TextBox Grid.Column="4" Classes="figure off" Text="{Binding Discount}" PlaceholderText="отст." TextAlignment="Right" />
+                <TextBox Grid.Column="5" Classes="figure sum" Text="{Binding LineTotal}" PlaceholderText="{Binding TotalHint}" TextAlignment="Right" />
+                <Button Grid.Column="6" Classes="ghost figure" Command="{Binding RemoveCommand}" Padding="4" ToolTip.Tip="Махни реда">
                   <mi:MaterialIcon Kind="Close" Width="16" Height="16" />
                 </Button>
               </Grid>
