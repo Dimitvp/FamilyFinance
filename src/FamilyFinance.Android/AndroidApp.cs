@@ -32,7 +32,7 @@ public sealed class AndroidApp : AvaloniaAndroidApplication<App>
             services.AddSingleton<IUpdateService>(updates);
             services.AddSingleton<ICameraCapture, AndroidCamera>();
             services.AddSingleton<IFileLauncher, AndroidFileLauncher>();
-        }, DeviceName: PhoneName());
+        }, DeviceName: PhoneName(), KeyboardShown: MainActivity.KeyboardShown, WhenBack: back => MainActivity.Back += back);
         return base.CustomizeAppBuilder(builder).WithInterFont();
     }
 

@@ -59,12 +59,28 @@ public sealed class KeyboardRoomTests
         window.Close();
     }
 
-    private static (Window Window, Border Root, KeyboardRoom Room, FakePane Pane) Phone()
+    [AvaloniaFact]
+    public void BackInTheApp_AKeyboardThatAvaloniaStillThinksOpen_ButThePhoneSaysGone_GetsNoRoom()
+    {
+        var phoneSaysShown = true;
+        var (window, root, room, pane) = Phone(() => phoneSaysShown);
+        pane.Open(Keyboard);
+        room.Fit();
+        Assert.Equal(360, root.Margin.Bottom);
+
+        phoneSaysShown = false;    // left with the keyboard open, back: the keyboard is gone, Avalonia was not told
+        room.Fit();
+
+        Assert.Equal(0, root.Margin.Bottom);
+        window.Close();
+    }
+
+    private static (Window Window, Border Root, KeyboardRoom Room, FakePane Pane) Phone(Func<bool>? shown = null)
     {
         var root = new Border();
         var window = new Window { Width = 412, Height = 860, Content = root };
         window.Show();
-        var room = KeyboardRoom.Keep(root, null);
+        var room = KeyboardRoom.Keep(root, null, shown);
         var pane = new FakePane();
         room.Watch(window, pane);
         return (window, root, room, pane);
