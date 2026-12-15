@@ -913,9 +913,6 @@ namespace FamilyFinance.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid?>("BudgetCategoryId")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -950,27 +947,6 @@ namespace FamilyFinance.Infrastructure.Persistence.Migrations
                     b.HasIndex("Name");
 
                     b.ToTable("Products");
-                });
-
-            modelBuilder.Entity("FamilyFinance.Domain.Receipts.ProductGroupCategory", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid>("BudgetCategoryId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Group")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Group");
-
-                    b.ToTable("ProductGroupCategories");
                 });
 
             modelBuilder.Entity("FamilyFinance.Domain.Receipts.Receipt", b =>

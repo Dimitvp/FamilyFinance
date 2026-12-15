@@ -218,8 +218,9 @@ public sealed class PieChart3D : Control
         }
 
         var lift = _lift.GetValueOrDefault(s.Slice);
-        var x = center.X + (Math.Cos(s.Mid) * ((rx * LabelAt) + (LiftOut * lift)));
-        var y = center.Y + (Math.Sin(s.Mid) * ((ry * LabelAt) + (LiftOut * lift * Tilt))) - (LiftUp * lift);
+        var at = s.End - s.Start > (2 * Math.PI) - 0.01 ? 0 : LabelAt; // the whole pie: in the middle
+        var x = center.X + (Math.Cos(s.Mid) * ((rx * at) + (LiftOut * lift)));
+        var y = center.Y + (Math.Sin(s.Mid) * ((ry * at) + (LiftOut * lift * Tilt))) - (LiftUp * lift);
         context.DrawText(label, new Point(x - (label.Width / 2), y - (label.Height / 2)));
     }
 
@@ -461,7 +462,11 @@ public sealed class PieChart3D : Control
         using var g = geometry.Open();
         g.BeginFigure(c, true);
         g.LineTo(On(c, rx, ry, a0));
-        g.ArcTo(On(c, rx, ry, a1), new Size(rx, ry), 0, a1 - a0 > Math.PI, SweepDirection.Clockwise);
+
+        // In two halves: an arc that ends where it starts (one category, the whole pie) draws nothing at all.
+        var middle = (a0 + a1) / 2;
+        g.ArcTo(On(c, rx, ry, middle), new Size(rx, ry), 0, false, SweepDirection.Clockwise);
+        g.ArcTo(On(c, rx, ry, a1), new Size(rx, ry), 0, false, SweepDirection.Clockwise);
         g.EndFigure(true);
         return geometry;
     }

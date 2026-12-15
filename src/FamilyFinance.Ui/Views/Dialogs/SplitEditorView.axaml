@@ -17,32 +17,20 @@
       </Grid>
       <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
         <TextBlock Text="{Binding Remaining}" Classes="expense" Classes.income="{Binding IsBalanced}" FontWeight="SemiBold" />
-        <TextBlock Text="{Binding ReceiptNote}" Classes="muted" FontSize="12" TextWrapping="Wrap"
-                   IsVisible="{Binding ReceiptNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
                    IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
                    Text="Всяка част става отделен запис в своята категория — отчетите я броят там. Снимките и бележката остават на първия ред. С един ред разделянето се отменя." />
-        <!-- Two rows, so the phone has room: what to add on the left, then cancel and save on the right -->
-        <WrapPanel>
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
           <Button Classes="ghost" Command="{Binding AddCommand}">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
               <TextBlock Text="Още категория" />
             </StackPanel>
           </Button>
-          <Button Classes="ghost" Command="{Binding FromReceiptCommand}" IsVisible="{Binding HasReceipt}"
-                  ToolTip.Tip="Всеки продукт в категорията на групата му (Цени → „Продукти в бюджета“), останалото в категорията на плащането">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <mi:MaterialIcon Kind="ReceiptText" Width="18" Height="18" />
-              <TextBlock Text="По бележката" />
-            </StackPanel>
-          </Button>
-        </WrapPanel>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-          <Button Content="Отказ" Command="{Binding CancelCommand}" />
-          <Button Classes="primary" Content="Запази" Command="{Binding SaveCommand}" IsDefault="True" />
-        </StackPanel>
+          <Button Grid.Column="2" Content="Отказ" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+          <Button Grid.Column="3" Classes="primary" Content="Запази" Command="{Binding SaveCommand}" IsDefault="True" />
+        </Grid>
       </StackPanel>
       <ItemsControl ItemsSource="{Binding Rows}">
         <ItemsControl.ItemTemplate>

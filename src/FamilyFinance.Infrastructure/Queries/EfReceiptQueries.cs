@@ -179,6 +179,30 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
     private async Task<HashSet<Guid>> LinkedReceiptsAsync(CancellationToken cancellationToken) =>
         (await db.Transactions.AsNoTracking().Where(t => t.ReceiptId != null).Select(t => t.ReceiptId!.Value).ToListAsync(cancellationToken).ConfigureAwait(false)).ToHashSet();
 
+    /// <summary>The group a line counts in: its product's, or "без продукт" for a line never matched to one.</summary>
+    internal const string NoProduct = "без продукт";
+
+    public async Task<IReadOnlyList<ProductGroupSpending>> GroupSpendingAsync(int year, int month, OwnerFilter filter, CancellationToken cancellationToken)
+    {
+        var data = await LoadAsync(filter, cancellationToken).ConfigureAwait(false);
+        return data.Receipts
+            .Where(r => r.Total.Currency == data.BaseCurrency)
+            .Where(r => TimeZoneInfo.ConvertTime(r.IssuedAt, timeZone) is var local && local.Year == year && local.Month == month)
+            .SelectMany(r => r.Lines)
+            .Select(l => (Line: l, Product: l.ProductId is { } id && data.Products.TryGetValue(id, out var p) ? p : null))
+            .GroupBy(x => x.Product?.Category.Trim() is { Length: > 0 } g ? g : NoProduct, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new ProductGroupSpending(
+                g.Key,
+                g.Sum(x => x.Line.LineTotal.Amount),
+                g.Count(),
+                [.. g.GroupBy(x => x.Product?.Name ?? x.Line.RawName.Trim(), StringComparer.OrdinalIgnoreCase)
+                    .Select(p => new ProductSpending(p.Key, p.Sum(x => x.Line.Quantity), p.First().Line.Unit, p.Count(), p.Sum(x => x.Line.LineTotal.Amount)))
+                    .OrderByDescending(p => p.Amount)]))
+            .Where(g => g.Amount > 0m)
+            .OrderByDescending(g => g.Amount)
+            .ToList();
+    }
+
     private async Task<Snapshot> LoadAsync(OwnerFilter filter, CancellationToken cancellationToken)
     {
         var receipts = (await db.Receipts.AsNoTracking().Include(r => r.Lines).ToListAsync(cancellationToken).ConfigureAwait(false))

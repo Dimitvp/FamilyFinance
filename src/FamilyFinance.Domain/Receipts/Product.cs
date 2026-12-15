@@ -38,12 +38,6 @@ public sealed class Product : Entity
     /// <summary>Raw receipt names known to mean this product, used for automatic matching.</summary>
     public IReadOnlyList<string> Aliases => _aliases;
 
-    /// <summary>
-    /// The budget category the product counts in when a payment is split by its receipt (whisky → Alcohol), over the
-    /// one set for its whole group. Null: the group's, or else the payment's own category.
-    /// </summary>
-    public Guid? BudgetCategoryId { get; private set; }
-
     /// <summary>The same product in the chains' published price lists, confirmed by the user.</summary>
     public IReadOnlyList<ShopItem> ShopItems => _shopItems;
 
@@ -112,12 +106,7 @@ public sealed class Product : Entity
         {
             LinkShopItem(item);
         }
-
-        BudgetCategoryId ??= other.BudgetCategoryId;
     }
-
-    /// <summary>Which budget category the product counts in; null leaves it to its group.</summary>
-    public void CountIn(Guid? budgetCategoryId) => BudgetCategoryId = budgetCategoryId;
 
     public void Rename(string name) => Name = Guard.NotBlank(name, nameof(name));
 
