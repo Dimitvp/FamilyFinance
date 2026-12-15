@@ -19,7 +19,7 @@
           <StackPanel>
             <TextBlock Text="{Binding SplitTitle}" FontWeight="SemiBold" />
             <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
-                       Text="Плащания, чиито части са точно каквото казва бележката им по тези настройки. „Върни в едно“ ги прави пак едно плащане в собствената му категория." />
+                       Text="Разделени плащания, чиито отделени части са точно сума от редове на бележката им — най-вероятно разделени по бележката. „Върни в едно“ ги прави пак едно плащане в категорията на първата част. Ако някое си разделил сам нарочно, просто не го връщай." />
           </StackPanel>
           <Button Grid.Column="1" Content="Върни всички" Command="{Binding JoinAllCommand}" VerticalAlignment="Top" Margin="10,0,0,0" />
         </Grid>

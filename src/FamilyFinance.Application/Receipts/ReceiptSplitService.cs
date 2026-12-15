@@ -89,27 +89,53 @@ public sealed class ReceiptSplitService(
     }
 
     /// <summary>
-    /// Split payments whose parts are exactly what their receipt gives under the current settings: the ones split by
-    /// the receipt (by hand, by „Раздели ги“ or by themselves). A split made by hand almost never matches to the cent,
-    /// so it is left out. Newest first.
+    /// Split payments that look split by their receipt: every part split off is, to the cent, the sum of some lines
+    /// of the receipt (whisky 2 × 23,99 = 47,98). It does not depend on the settings in „Продукти в бюджета“, so it
+    /// still finds them after those were changed. A split by hand rarely matches lines exactly. Newest first.
     /// </summary>
     public async Task<IReadOnlyList<SplitByReceipt>> SplitByReceiptAsync(CancellationToken cancellationToken)
     {
-        var budget = await BudgetCategories.LoadAsync(products, groups, categories, cancellationToken).ConfigureAwait(false);
         var result = new List<SplitByReceipt>();
         foreach (var main in (await transactions.ListExpensesAsync(cancellationToken).ConfigureAwait(false))
                      .Where(t => t.SplitGroupId == t.Id && t.ReceiptId is not null)
                      .OrderByDescending(t => t.OccurredAt))
         {
             var now = await splitter.GetAsync(main.Id, cancellationToken).ConfigureAwait(false);
-            var proposal = await ProposeAsync(main.Id, budget, cancellationToken).ConfigureAwait(false);
-            if (proposal.SplitsAnything && Same(now.Parts, proposal.Parts))
+            if (now.Parts.Count < 2 || await receipts.GetAsync(main.ReceiptId!.Value, cancellationToken).ConfigureAwait(false) is not { Lines.Count: > 0 } receipt)
+            {
+                continue;
+            }
+
+            var lines = receipt.Lines.Select(l => l.LineTotal.Amount).ToList();
+            if (now.Parts.Skip(1).All(p => IsSumOfLines(p.Amount, lines)))
             {
                 result.Add(new SplitByReceipt(main.Id, main.OccurredAt, main.Note, now.Currency, now.Total, now.Parts));
             }
         }
 
         return result;
+    }
+
+    /// <summary>Whether some of the lines add up to the amount exactly (subset sum, in cents).</summary>
+    public static bool IsSumOfLines(decimal amount, IReadOnlyList<decimal> lines)
+    {
+        var target = (int)decimal.Round(amount * 100m);
+        if (target <= 0 || lines.Any(l => l < 0m))
+        {
+            return false;
+        }
+
+        var reachable = new bool[target + 1];
+        reachable[0] = true;
+        foreach (var cents in lines.Select(l => (int)decimal.Round(l * 100m)).Where(c => c > 0 && c <= target))
+        {
+            for (var s = target; s >= cents; s--)
+            {
+                reachable[s] |= reachable[s - cents];
+            }
+        }
+
+        return reachable[target];
     }
 
     /// <summary>
@@ -121,9 +147,6 @@ public sealed class ReceiptSplitService(
         var now = await splitter.GetAsync(paymentId, cancellationToken).ConfigureAwait(false);
         await splitter.SaveAsync(now.MainId, [new SplitPart(now.Parts[0].CategoryId, now.Total)], cancellationToken).ConfigureAwait(false);
     }
-
-    private static bool Same(IReadOnlyList<SplitPart> a, IReadOnlyList<SplitPart> b) =>
-        a.Count == b.Count && a.OrderBy(p => p.CategoryId).ThenBy(p => p.Amount).SequenceEqual(b.OrderBy(p => p.CategoryId).ThenBy(p => p.Amount));
 
     /// <summary>The payments the receipts would split now: with a receipt, not split yet, and a line in another category.</summary>
     public async Task<IReadOnlyList<Guid>> CandidatesAsync(CancellationToken cancellationToken)
