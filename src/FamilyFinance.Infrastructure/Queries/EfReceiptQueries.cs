@@ -146,12 +146,29 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
             {
                 var weight = g.Sum(r => Math.Abs(r.Total));
                 var index = weight == 0m ? 1m : g.Sum(r => r.Relative * Math.Abs(r.Total)) / weight;
-                return new MerchantPriceIndex(g.Key, decimal.Round(index * 100m, 1), g.Select(r => r.Id).Distinct().Count(), g.Sum(r => r.Total));
+                return new MerchantPriceIndex(g.Key, decimal.Round(index * 100m, 1), g.Select(r => r.Id).Distinct().Count(), g.Sum(r => r.Total))
+                {
+                    Products = ProductsAt(g.Key, comparable),
+                };
             })
             .Where(m => m.ComparedProducts >= MinComparedProducts)
             .OrderBy(m => m.Index)
             .ToList();
     }
+
+    /// <summary>Each compared product's average price in the store against its average everywhere.</summary>
+    private static List<MerchantProductPrice> ProductsAt(string merchant, IEnumerable<IGrouping<Guid, Purchase>> comparable) =>
+        comparable
+            .Where(g => g.Any(p => p.Merchant == merchant))
+            .Select(g => new MerchantProductPrice(
+                g.Key,
+                g.First().Product.Name,
+                g.First().Product.ComparableUnit,
+                decimal.Round(g.Where(p => p.Merchant == merchant).Average(p => p.PricePerUnit), 4),
+                decimal.Round(g.Average(p => p.PricePerUnit), 4)))
+            .OrderBy(p => p.DifferencePercent)
+            .ThenBy(p => p.Name, StringComparer.CurrentCulture)
+            .ToList();
 
     public async Task<IReadOnlyList<MonthlyIndexPoint>> PersonalInflationAsync(OwnerFilter filter, CancellationToken cancellationToken)
     {

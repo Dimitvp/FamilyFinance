@@ -112,7 +112,7 @@ public sealed partial class CategoryEditorViewModel(IScopeRunner scopes, AppStat
 
     public string UsageText => Usage is not { } u ? string.Empty
         : u.Subcategories > 0 ? $"Има {u.Subcategories} подкатегории — изтрий ги или ги премести първо."
-        : u.IsUsed ? $"Ползва се от {u.Transactions} записа" + (u.ScheduledPayments > 0 ? $", {u.ScheduledPayments} плащания в копчинките" : string.Empty)
+        : u.IsUsed ? $"Ползва се от {u.Transactions} записа" + (u.ScheduledPayments > 0 ? $", {u.ScheduledPayments} плащания в купчинките" : string.Empty)
             + (u.Merchants > 0 ? $", {u.Merchants} магазина" : string.Empty) + ". Къде да се преместят?"
         : "Не се ползва от записи — ще бъде изтрита направо.";
 

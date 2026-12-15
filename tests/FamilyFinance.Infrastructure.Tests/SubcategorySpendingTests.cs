@@ -89,9 +89,26 @@ public sealed class SubcategorySpendingTests : IAsyncLifetime
         Assert.Equal(_fuel.Id, Assert.Single(car.Subcategories).CategoryId);
     }
 
-    private async Task SpendAsync(decimal amount, Category category)
+    [Fact]
+    public async Task EachCategoryCarriesItsRecords_NewestFirst()
     {
-        var expense = Transaction.Expense(Guid.NewGuid(), Nov, Money.Eur(amount), _card.Id, category.Id, Ownership.Shared, null);
+        await SpendAsync(60m, _fuel);
+        await SpendAsync(30m, _tyres, Nov.AddDays(2), "tyre change");
+        await SpendAsync(50m, _food);
+
+        var byCategory = await QueryAsync();
+
+        var car = byCategory.Single(c => c.CategoryId == _car.Id);
+        Assert.Equal(
+            new[] { ("Tyres", "tyre change", 30m), ("Fuel", (string?)null, 60m) },
+            car.Entries.Select(e => (e.Title, e.Note, e.AmountInBase)));
+        Assert.Equal(car.Count, car.Entries.Count);
+        Assert.Equal(50m, Assert.Single(byCategory.Single(c => c.CategoryId == _food.Id).Entries).AmountInBase);
+    }
+
+    private async Task SpendAsync(decimal amount, Category category, DateTimeOffset? at = null, string? note = null)
+    {
+        var expense = Transaction.Expense(Guid.NewGuid(), at ?? Nov, Money.Eur(amount), _card.Id, category.Id, Ownership.Shared, note);
         expense.RecordBaseAmount(Money.Eur(amount));
         _db.Add(expense);
         await _db.SaveChangesAsync();

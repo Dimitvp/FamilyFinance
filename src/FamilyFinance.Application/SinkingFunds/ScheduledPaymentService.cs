@@ -7,7 +7,7 @@ namespace FamilyFinance.Application.SinkingFunds;
 
 public sealed record ScheduledPaymentInput(string Name, decimal AmountPerPayment, IReadOnlyList<int> DueMonths, Guid? OwnerMemberId, IReadOnlyDictionary<int, decimal>? MonthOverrides = null);
 
-/// <summary>One "копчинка" as shown on screen: what to set aside each month and when it is paid.</summary>
+/// <summary>One "купчинка" as shown on screen: what to set aside each month and when it is paid.</summary>
 public sealed record SinkingFundView(
     Guid Id,
     string Name,

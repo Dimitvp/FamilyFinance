@@ -14,11 +14,12 @@ namespace FamilyFinance.Ui.ViewModels.Pages;
 /// <summary>"Цени": personal inflation, which store is cheaper for what we buy, and every product's price history.</summary>
 public sealed partial class PricesPageViewModel(
     AppState state, IScopeRunner scopes, IDialogHost dialogs, Func<ViewModels.Dialogs.ProductEditorViewModel> newProductEditor,
-    Func<ViewModels.Dialogs.ProductDuplicatesViewModel> newDuplicates)
+    Func<ViewModels.Dialogs.ProductDuplicatesViewModel> newDuplicates, Func<ViewModels.Dialogs.ReceiptDetailViewModel> newReceipt)
     : PageViewModel(state)
 {
     private IReadOnlyList<ProductSummary> _all = [];
     private Guid? _selectAfterLoad;
+    private readonly HashSet<string> _openStores = new(StringComparer.Ordinal);
 
     [ObservableProperty] private bool _hasData;
     [ObservableProperty] private string _inflationHeadline = string.Empty;
@@ -76,7 +77,7 @@ public sealed partial class PricesPageViewModel(
         var maxDeviation = stores.Count == 0 ? 1m : Math.Max(stores.Max(s => Math.Abs(s.Index - 100m)), 1m);
         foreach (var s in stores)
         {
-            Stores.Add(new StoreIndexRow(s, maxDeviation));
+            Stores.Add(new StoreIndexRow(s, maxDeviation, ShowProduct) { IsOpen = _openStores.Contains(s.Merchant), Toggled = StoreToggled });
         }
 
         _all = products;
@@ -108,6 +109,45 @@ public sealed partial class PricesPageViewModel(
         await editor.InitializeAsync(row.Id);
         editor.Saved += (_, id) => _selectAfterLoad = id;
         dialogs.Show(editor);
+    }
+
+    /// <summary>Opens the receipt a purchase came from, with that line marked, so the line can be counted as another product.</summary>
+    [RelayCommand]
+    private async Task OpenPurchaseAsync(PurchaseRow? purchase)
+    {
+        if (purchase is null)
+        {
+            return;
+        }
+
+        var receipt = newReceipt();
+        await receipt.InitializeAsync(purchase.ReceiptId, purchase.LineId);
+        dialogs.Show(receipt);
+    }
+
+    /// <summary>A product picked from a store's list: shown in the product list and its details, even if the search hid it.</summary>
+    private void ShowProduct(Guid productId)
+    {
+        if (Products.FirstOrDefault(p => p.Id == productId) is not { } row)
+        {
+            SearchText = string.Empty;
+            row = Products.FirstOrDefault(p => p.Id == productId);
+        }
+
+        Selected = row;
+    }
+
+    /// <summary>Remembers which stores are open, so they stay open after the page reloads.</summary>
+    private void StoreToggled(StoreIndexRow store)
+    {
+        if (store.IsOpen)
+        {
+            _openStores.Add(store.Merchant);
+        }
+        else
+        {
+            _openStores.Remove(store.Merchant);
+        }
     }
 
     /// <summary>On a phone the details replace the list; this goes back to it.</summary>
@@ -166,9 +206,24 @@ public sealed class IndexPointRow(MonthlyIndexPoint p) : IIndexPoint
     public double Value { get; } = (double)p.Index;
 }
 
-public sealed class StoreIndexRow(MerchantPriceIndex s, decimal maxDeviation)
+/// <summary>One store in „Къде е по-изгодно“; opens to show the products it was compared on.</summary>
+public sealed partial class StoreIndexRow(MerchantPriceIndex s, decimal maxDeviation, Action<Guid> showProduct) : ObservableObject
 {
+    [ObservableProperty] private bool _isOpen;
+
     public string Merchant { get; } = s.Merchant;
+
+    public IReadOnlyList<StoreProductRow> Products { get; } = s.Products.Select(p => new StoreProductRow(p, showProduct)).ToList();
+
+    /// <summary>Lets the page remember open stores across reloads.</summary>
+    public Action<StoreIndexRow>? Toggled { get; init; }
+
+    [RelayCommand]
+    private void Toggle()
+    {
+        IsOpen = !IsOpen;
+        Toggled?.Invoke(this);
+    }
 
     public string Index { get; } = s.Index < 100m
         ? $"−{(100m - s.Index).ToString("0.0", Formats.Bulgarian)} %"
@@ -180,6 +235,29 @@ public sealed class StoreIndexRow(MerchantPriceIndex s, decimal maxDeviation)
 
     /// <summary>Bar length 0..1 for the deviation from average.</summary>
     public double Bar { get; } = (double)(Math.Abs(s.Index - 100m) / maxDeviation) * 120;
+}
+
+/// <summary>A product in a store's list: its price there against its average everywhere.</summary>
+public sealed partial class StoreProductRow(MerchantProductPrice p, Action<Guid> show)
+{
+    public string Name { get; } = p.Name;
+
+    public string Prices { get; } = $"{Formats.UnitPrice(p.Here, p.Unit)} тук · средно {Formats.UnitPrice(p.Everywhere, p.Unit)}";
+
+    public string Difference { get; } = p.DifferencePercent switch
+    {
+        0m => "0 %",
+        < 0m => $"−{Math.Abs(p.DifferencePercent).ToString("0.0", Formats.Bulgarian)} %",
+        _ => $"+{p.DifferencePercent.ToString("0.0", Formats.Bulgarian)} %",
+    };
+
+    public bool IsCheaper { get; } = p.DifferencePercent < 0m;
+
+    public bool IsDearer { get; } = p.DifferencePercent > 0m;
+
+    /// <summary>Shows the product's prices below.</summary>
+    [RelayCommand]
+    private void Show() => show(p.ProductId);
 }
 
 public sealed class ProductRow(ProductSummary p)
@@ -221,4 +299,8 @@ public sealed class PurchaseRow(PricePoint p, QuantityUnit unit)
     public string Price { get; } = Formats.UnitPrice(p.PricePerUnit, unit);
 
     public string Paid { get; } = $"кол. {p.Quantity.ToString("0.###", Formats.Bulgarian)} · платено {Formats.Money(p.Total)}";
+
+    public Guid ReceiptId { get; } = p.ReceiptId;
+
+    public Guid LineId { get; } = p.LineId;
 }

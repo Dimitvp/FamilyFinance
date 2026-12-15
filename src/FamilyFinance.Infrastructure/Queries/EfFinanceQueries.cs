@@ -106,10 +106,11 @@ internal sealed class EfTransactionQueries(FinanceDbContext db, TimeZoneInfo tim
         var selected = (await LoadAsync(year, month, 1, filter, cancellationToken).ConfigureAwait(false))
             .Where(t => t.Kind == kind || (kind == TransactionKind.Expense && t.Kind == TransactionKind.Refund))
             .ToList();
-        var categories = await db.Categories.AsNoTracking().ToDictionaryAsync(c => c.Id, cancellationToken).ConfigureAwait(false);
+        var lookups = await LoadLookupsAsync(cancellationToken).ConfigureAwait(false);
+        var categories = lookups.Categories;
         var groups = selected
             .GroupBy(t => TopLevel(categories, t.CategoryId))
-            .Select(g => (Category: g.Key, Amount: g.Sum(SpendingSign), Count: g.Count()))
+            .Select(g => (Category: g.Key, Amount: g.Sum(SpendingSign), Count: g.Count(), Entries: g.OrderByDescending(t => t.OccurredAt).Select(t => ToListItem(t, lookups)).ToList()))
             .Where(g => g.Amount > 0m)
             .ToList();
         var total = groups.Sum(g => g.Amount);
@@ -123,6 +124,7 @@ internal sealed class EfTransactionQueries(FinanceDbContext db, TimeZoneInfo tim
                 g.Count)
             {
                 Subcategories = SubcategoriesOf(g.Category, g.Amount, selected, categories),
+                Entries = g.Entries,
             })
             .OrderByDescending(c => c.AmountEur)
             .ToList();

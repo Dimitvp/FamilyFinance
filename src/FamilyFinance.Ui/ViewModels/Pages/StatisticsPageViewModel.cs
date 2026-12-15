@@ -65,6 +65,15 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
         set => Hovered = value as CategorySlice;
     }
 
+    /// <summary>A second click on the open category closes it.</summary>
+    public void Clicked(CategorySlice slice, bool wasSelected)
+    {
+        if (wasSelected && ReferenceEquals(slice, Selected))
+        {
+            Selected = null;
+        }
+    }
+
     partial void OnSelectedChanged(CategorySlice? oldValue, CategorySlice? newValue)
     {
         oldValue?.SetHighlighted(false);
@@ -131,6 +140,7 @@ public sealed partial class CategorySlice : ObservableObject, IDonutSlice
         var visual = CategoryVisuals.Resolve(spending.Category);
         Icon = visual.Icon;
         Subcategories = spending.Subcategories.Select(s => new SubcategoryRow(s)).ToList();
+        Entries = spending.Entries.Select(e => new CategoryEntryRow(e)).ToList();
         SubcategoryHint = Subcategories.Count == 0 ? string.Empty : $"▾ {Subcategories.Count} подкатегории";
     }
 
@@ -138,6 +148,9 @@ public sealed partial class CategorySlice : ObservableObject, IDonutSlice
     public IReadOnlyList<SubcategoryRow> Subcategories { get; }
 
     public bool HasSubcategories => Subcategories.Count > 0;
+
+    /// <summary>The month's records in the category; shown under the row once it is selected.</summary>
+    public IReadOnlyList<CategoryEntryRow> Entries { get; }
 
     public string SubcategoryHint { get; }
 
@@ -158,6 +171,25 @@ public sealed partial class CategorySlice : ObservableObject, IDonutSlice
     internal void SetHighlighted(bool value) => IsHighlighted = value;
 
     internal void SetHovered(bool value) => IsHovered = value;
+}
+
+/// <summary>One record of the month in an opened category.</summary>
+public sealed class CategoryEntryRow(TransactionListItem item)
+{
+    public string Date { get; } = item.OccurredAt.ToString("dd.MM", Formats.Bulgarian);
+
+    /// <summary>The note, or the (sub)category when there is none.</summary>
+    public string Title { get; } = string.IsNullOrWhiteSpace(item.Note) ? item.Title : item.Note.Trim();
+
+    /// <summary>The subcategory (when it is not already the title) and the account.</summary>
+    public string Detail { get; } = string.Join(" · ", new[]
+    {
+        string.IsNullOrWhiteSpace(item.Note) || item.ParentCategory is null ? null : item.Title,
+        item.AccountName,
+        item.Kind == TransactionKind.Refund ? "възстановени" : null,
+    }.Where(x => x is not null));
+
+    public string Amount { get; } = (item.Kind == TransactionKind.Refund ? "−" : string.Empty) + Formats.Money(item.AmountInBase);
 }
 
 /// <summary>One subcategory's part of its parent's amount.</summary>

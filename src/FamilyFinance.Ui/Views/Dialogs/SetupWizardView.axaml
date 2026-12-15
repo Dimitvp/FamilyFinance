@@ -153,7 +153,7 @@
           <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" />
           <TextBlock TextWrapping="Wrap" Text="После, когато ти потрябват:" Classes="muted" />
           <TextBlock TextWrapping="Wrap" Text="• Настройки → „Внеси файл“: извлечение от банката (.csv / .xlsx), Money Manager, Interactive Brokers." />
-          <TextBlock TextWrapping="Wrap" Text="• Копчинки: годишните разходи (застраховки, данъци, подаръци), разделени на месеци." />
+          <TextBlock TextWrapping="Wrap" Text="• Купчинки: годишните разходи (застраховки, данъци, подаръци), разделени на месеци." />
           <TextBlock TextWrapping="Wrap" Text="• Заплата, Пенсия, Застраховки, Инвестиции — всяка страница си има бутон за добавяне." />
           <TextBlock TextWrapping="Wrap" Text="Тази настройка може да се пусне пак от Настройки → Семейство, за да добавиш още членове, сметки или категории." Classes="muted" />
         </StackPanel>

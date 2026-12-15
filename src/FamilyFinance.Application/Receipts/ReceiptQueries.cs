@@ -54,7 +54,19 @@ public sealed record ProductHistory(Guid Id, string Name, QuantityUnit Unit, IRe
 /// How a store's prices compare with the average for the same products: 100 = average, 92 = 8 % cheaper.
 /// Only products bought in at least two stores count.
 /// </summary>
-public sealed record MerchantPriceIndex(string Merchant, decimal Index, int ComparedProducts, decimal Spent);
+public sealed record MerchantPriceIndex(string Merchant, decimal Index, int ComparedProducts, decimal Spent)
+{
+    /// <summary>The compared products, cheapest here (against their average) first.</summary>
+    public IReadOnlyList<MerchantProductPrice> Products { get; init; } = [];
+}
+
+/// <param name="Here">Average price per unit in this store.</param>
+/// <param name="Everywhere">Average price per unit across all stores.</param>
+public sealed record MerchantProductPrice(Guid ProductId, string Name, QuantityUnit Unit, decimal Here, decimal Everywhere)
+{
+    /// <summary>How much more (+) or less (−) the product costs here than on average, in percent.</summary>
+    public decimal DifferencePercent => Everywhere == 0m ? 0m : decimal.Round((Here / Everywhere - 1m) * 100m, 1);
+}
 
 /// <summary>Receipts, prices per product and personal inflation. Prices are compared in EUR only.</summary>
 public interface IReceiptQueries

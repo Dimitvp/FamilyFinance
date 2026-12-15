@@ -4,7 +4,7 @@ using FamilyFinance.Domain.Household;
 namespace FamilyFinance.Domain.SinkingFunds;
 
 /// <summary>
-/// A certain, recurring obligation (ток, каско, застраховка, HelenDoron...) — a "копчинка".
+/// A certain, recurring obligation (ток, каско, застраховка, HelenDoron...) — a "купчинка".
 /// It is due in specific calendar months; between due dates money is set aside for it.
 /// </summary>
 /// <summary>A known amount for one calendar month (e.g. the actual electricity bill in January).</summary>

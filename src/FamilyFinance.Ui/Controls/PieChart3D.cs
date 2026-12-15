@@ -151,8 +151,7 @@ public sealed class PieChart3D : Control
         var (center, rx, ry, slices) = layout.Value;
         var depth = Depth;
 
-        // Back slices first, so the ones in front cover them; a lifted slice last, above its neighbours.
-        foreach (var s in slices.OrderBy(s => _lift.GetValueOrDefault(s.Slice) > 0.01).ThenBy(s => Math.Sin(s.Mid)))
+        foreach (var s in PaintOrder(slices.Select(s => (s.Mid, _lift.GetValueOrDefault(s.Slice) > 0.01)).ToList()).Select(i => slices[i]))
         {
             var lift = _lift.GetValueOrDefault(s.Slice);
             var c = new Point(center.X + Math.Cos(s.Mid) * LiftOut * lift, center.Y + Math.Sin(s.Mid) * LiftOut * lift * Tilt - LiftUp * lift);
@@ -160,11 +159,18 @@ public sealed class PieChart3D : Control
             var side = new SolidColorBrush(Shade(color, 0.62));
             var cut = new SolidColorBrush(Shade(color, 0.5));
 
-            // The two cut faces show only when the slice is lifted out of the pie.
+            // The cut faces show only when the slice is lifted out of the pie, and only the ones turned to the viewer.
             if (lift > 0.01)
             {
-                DrawWall(context, cut, c, rx, ry, depth, s.Start);
-                DrawWall(context, cut, c, rx, ry, depth, s.End);
+                if (StartWallFacesViewer(s.Start))
+                {
+                    DrawWall(context, cut, c, rx, ry, depth, s.Start);
+                }
+
+                if (EndWallFacesViewer(s.End))
+                {
+                    DrawWall(context, cut, c, rx, ry, depth, s.End);
+                }
             }
 
             // The outer edge, only where it faces the viewer (the lower half of the ellipse).
@@ -179,6 +185,27 @@ public sealed class PieChart3D : Control
             context.DrawGeometry(top, new Pen(new SolidColorBrush(Shade(color, 0.8)), 0.6), Wedge(c, rx, ry, s.Start, s.End));
         }
     }
+
+    /// <summary>
+    /// Back slices first, so the ones in front cover them. A lifted slice at the front moves toward the viewer and is
+    /// painted last, above its neighbours. A lifted slice at the back moves away, so it keeps its place: painted last,
+    /// its cut faces were drawn over the rest of the pie, and the slice looked torn out of it.
+    /// </summary>
+    /// <param name="slices">Each slice's middle angle and whether it is lifted.</param>
+    /// <returns>The slices' positions, in the order to paint them.</returns>
+    public static IReadOnlyList<int> PaintOrder(IReadOnlyList<(double Mid, bool Lifted)> slices)
+    {
+        ArgumentNullException.ThrowIfNull(slices);
+        return [.. Enumerable.Range(0, slices.Count)
+            .OrderBy(i => slices[i].Lifted && Math.Sin(slices[i].Mid) > 0)
+            .ThenBy(i => Math.Sin(slices[i].Mid))];
+    }
+
+    /// <summary>The face at a slice's start (going clockwise) looks toward its own outside at angle − 90°: seen when that points down the screen.</summary>
+    public static bool StartWallFacesViewer(double angle) => Math.Cos(angle) < 0;
+
+    /// <summary>The face at a slice's end looks toward angle + 90°.</summary>
+    public static bool EndWallFacesViewer(double angle) => Math.Cos(angle) > 0;
 
     /// <summary>
     /// What is under the mouse. Slices are tested where they sit in the pie, not where a lifted one has moved to, so a

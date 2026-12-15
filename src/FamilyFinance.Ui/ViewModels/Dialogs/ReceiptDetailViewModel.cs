@@ -31,7 +31,9 @@ public sealed partial class ReceiptDetailViewModel(
 
     public ObservableCollection<ReceiptLineRow> Lines { get; } = [];
 
-    public async Task InitializeAsync(Guid id)
+    /// <param name="id">The receipt.</param>
+    /// <param name="markedLine">A line to point out, when the receipt is opened from one purchase (Цени).</param>
+    public async Task InitializeAsync(Guid id, Guid? markedLine = null)
     {
         _id = id;
         var d = await scopes.RunAsync(sp => sp.GetRequiredService<IReceiptQueries>().GetAsync(id, CancellationToken.None))
@@ -53,7 +55,7 @@ public sealed partial class ReceiptDetailViewModel(
         Lines.Clear();
         foreach (var l in d.Lines)
         {
-            Lines.Add(new ReceiptLineRow(l, d.Currency));
+            Lines.Add(new ReceiptLineRow(l, d.Currency) { IsMarked = l.Id == markedLine });
         }
     }
 
@@ -178,6 +180,9 @@ public sealed partial class ReceiptLineRow : ObservableObject
     public string Total { get; }
 
     public bool IsDiscounted { get; }
+
+    /// <summary>The purchase the receipt was opened from.</summary>
+    public bool IsMarked { get; init; }
 
     public bool IsChanged => !string.Equals(Product.Trim(), _original, StringComparison.Ordinal) && Product.Trim().Length > 0;
 }

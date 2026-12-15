@@ -16,7 +16,7 @@ namespace FamilyFinance.Application.Setup;
 
 /// <summary>
 /// Initial data that does not come from Money Manager: family members, extra accounts (e.g. the spouse's),
-/// today's real balances and the scheduled payments ("копчинки"). Idempotent: existing records are matched by name.
+/// today's real balances and the scheduled payments ("купчинки"). Idempotent: existing records are matched by name.
 /// </summary>
 public sealed class SetupData
 {
