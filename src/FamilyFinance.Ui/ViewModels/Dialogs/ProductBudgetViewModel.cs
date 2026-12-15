@@ -36,7 +36,7 @@ public sealed partial class ProductBudgetViewModel(IScopeRunner scopes, AppState
 
     public bool HasSplit => Split.Count > 0;
 
-    public string SplitTitle => $"Разделени по бележката: {Split.Count}";
+    public string SplitTitle => Split.Count == 1 ? "1 плащане е разделено по бележката" : $"{Split.Count} плащания са разделени по бележката";
 
     public ObservableCollection<BudgetCategoryChoice> Choices { get; } = [];
 
@@ -213,6 +213,6 @@ public sealed class SplitPaymentRow(SplitByReceipt split, IReadOnlyDictionary<Gu
 
     public string Total { get; } = Formats.Money(split.Total, split.Currency);
 
-    public string Parts { get; } = string.Join(" + ", split.Parts.Select(p =>
+    public string Parts { get; } = "сега е разделено на: " + string.Join(" и ", split.Parts.Select(p =>
         $"{categoryNames.GetValueOrDefault(p.CategoryId, "?")} {Formats.Money(p.Amount, split.Currency)}"));
 }

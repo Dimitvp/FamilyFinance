@@ -64,12 +64,12 @@ public sealed class ReceiptSplitUiTests
 
         await app.OpenPageAsync("Цени");
         await app.ClickAsync("Продукти в бюджета");
-        await AppUnderTest.WaitForAsync(() => app.Shows("Разделени по бележката: 1"), "разделеното плащане");
+        await AppUnderTest.WaitForAsync(() => app.Shows("1 плащане е разделено по бележката"), "разделеното плащане");
         app.Snap("computer-product-budget-split");
 
         await app.ClickAsync("Върни в едно");
 
-        await AppUnderTest.WaitForAsync(() => !app.Shows("Разделени по бележката: 1"), "върнатото плащане");
+        await AppUnderTest.WaitForAsync(() => !app.Shows("1 плащане е разделено по бележката"), "върнатото плащане");
         using var after = app.Services.CreateScope();
         var parts = await after.ServiceProvider.GetRequiredService<TransactionSplitService>().GetAsync(payment, default);
         Assert.Equal([7.50m], parts.Parts.Select(p => p.Amount));

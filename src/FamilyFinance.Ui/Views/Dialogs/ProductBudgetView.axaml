@@ -19,9 +19,9 @@
           <StackPanel>
             <TextBlock Text="{Binding SplitTitle}" FontWeight="SemiBold" />
             <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
-                       Text="Разделени плащания, чиито отделени части са точно сума от редове на бележката им — най-вероятно разделени по бележката. „Върни в едно“ ги прави пак едно плащане в категорията на първата част. Ако някое си разделил сам нарочно, просто не го връщай." />
+                       Text="Всеки ред е ЕДНО плащане, разделено на части по редовете на бележката си. „Върни в едно“ събира частите му обратно в едно плащане за цялата сума, в категорията на първата част. Ако някое си разделил сам нарочно, просто не го връщай." />
           </StackPanel>
-          <Button Grid.Column="1" Content="Върни всички" Command="{Binding JoinAllCommand}" VerticalAlignment="Top" Margin="10,0,0,0" />
+          <Button Grid.Column="1" Content="Върни всички в едно" Command="{Binding JoinAllCommand}" VerticalAlignment="Top" Margin="10,0,0,0" />
         </Grid>
         <ScrollViewer MaxHeight="200">
           <ItemsControl ItemsSource="{Binding Split}">
@@ -33,7 +33,7 @@
                     <TextBlock Text="{Binding Parts}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
                   </StackPanel>
                   <TextBlock Grid.Column="1" Text="{Binding Total}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                  <Button Grid.Column="2" Classes="ghost" Content="Върни в едно" VerticalAlignment="Center"
+                  <Button Grid.Column="2" Classes="ghost" Content="Върни в едно" ToolTip.Tip="Частите на това плащане стават пак едно плащане" VerticalAlignment="Center"
                           Command="{Binding $parent[UserControl].((d:ProductBudgetViewModel)DataContext).JoinCommand, FallbackValue={x:Null}}"
                           CommandParameter="{Binding}" />
                 </Grid>
