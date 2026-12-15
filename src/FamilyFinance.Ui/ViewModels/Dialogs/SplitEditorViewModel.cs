@@ -23,6 +23,8 @@ public sealed partial class SplitEditorViewModel(IScopeRunner scopes, AppState s
 
     [ObservableProperty] private string _remaining = string.Empty;
     [ObservableProperty] private bool _isBalanced;
+    [ObservableProperty] private bool _hasReceipt;
+    [ObservableProperty] private string _receiptNote = string.Empty;
 
     public override string Title => "Раздели по категории";
 
@@ -41,9 +43,11 @@ public sealed partial class SplitEditorViewModel(IScopeRunner scopes, AppState s
     public async Task InitializeAsync(Guid transactionId)
     {
         _id = transactionId;
-        var (details, categories) = await scopes.RunAsync(async sp => (
+        var (details, categories, byReceipt) = await scopes.RunAsync(async sp => (
             await sp.GetRequiredService<TransactionSplitService>().GetAsync(transactionId, CancellationToken.None),
-            await sp.GetRequiredService<ILookupQueries>().CategoriesAsync(CancellationToken.None)));
+            await sp.GetRequiredService<ILookupQueries>().CategoriesAsync(CancellationToken.None),
+            await sp.GetRequiredService<Application.Receipts.ReceiptSplitService>().ProposeAsync(transactionId, CancellationToken.None)));
+        HasReceipt = byReceipt.HasReceipt;
         var kind = details.Kind == TransactionKind.Expense ? CategoryKind.Expense : CategoryKind.Income;
         foreach (var c in categories.Where(c => c.Kind == kind).OrderBy(c => c.Name, StringComparer.CurrentCulture))
         {
@@ -69,6 +73,37 @@ public sealed partial class SplitEditorViewModel(IScopeRunner scopes, AppState s
 
     [RelayCommand]
     private void Add() => AddRow(null, null);
+
+    /// <summary>Fills the parts from the receipt: each product in its budget category, the rest in the payment's.</summary>
+    [RelayCommand]
+    private async Task FromReceiptAsync()
+    {
+        Error = null;
+        ReceiptNote = string.Empty;
+        var proposal = await scopes.RunAsync(sp => sp.GetRequiredService<Application.Receipts.ReceiptSplitService>().ProposeAsync(_id, CancellationToken.None));
+        if (proposal.Problem is { } problem)
+        {
+            Error = problem;
+            return;
+        }
+
+        if (!proposal.SplitsAnything)
+        {
+            ReceiptNote = "Продуктите от бележката нямат друга категория за бюджета. Задава се по желание от Цени → „Продукти в бюджета“.";
+            return;
+        }
+
+        Rows.Clear();
+        foreach (var part in proposal.Parts)
+        {
+            AddRow(Categories.FirstOrDefault(c => c.Id == part.CategoryId), part.Amount);
+        }
+
+        ReceiptNote = proposal.Unassigned.Count == 0
+            ? "Попълнено от бележката. Провери и натисни „Запази“."
+            : $"Попълнено от бележката. В категорията на плащането останаха: {string.Join(", ", proposal.Unassigned)}.";
+        Recalculate();
+    }
 
     /// <summary>Puts what's left of the payment into the row (or takes the excess out of it).</summary>
     internal void FillRemaining(SplitRowViewModel row)

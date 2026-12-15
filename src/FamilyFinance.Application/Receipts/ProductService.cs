@@ -6,7 +6,11 @@ using FamilyFinance.Domain.Receipts;
 namespace FamilyFinance.Application.Receipts;
 
 /// <summary>A product as the user edits it: name, category, package size and every purchase counted as it.</summary>
-public sealed record ProductDetails(Guid Id, string Name, string Category, ProductSize Size, IReadOnlyList<PricePoint> Purchases, IReadOnlyList<string> Categories);
+public sealed record ProductDetails(Guid Id, string Name, string Category, ProductSize Size, IReadOnlyList<PricePoint> Purchases, IReadOnlyList<string> Categories)
+{
+    /// <summary>The budget category the product counts in on its own, over its group's; null: as its group.</summary>
+    public Guid? BudgetCategoryId { get; init; }
+}
 
 /// <summary>What the user set for a product. A name that another product already has merges the two.</summary>
 public sealed record ProductChange(string Name, string Category, ProductSize Size);
@@ -24,7 +28,10 @@ public sealed class ProductService(IProductRepository products, IReceiptReposito
         var history = await queries.ProductHistoryAsync(productId, OwnerFilter.Everyone, cancellationToken).ConfigureAwait(false);
         var categories = all.Select(p => p.Category).Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCulture).ToList();
         return new ProductDetails(product.Id, product.Name, product.Category, new ProductSize(product.ComparableUnit, product.UnitsPerPackage),
-            history?.Points ?? [], categories);
+            history?.Points ?? [], categories)
+        {
+            BudgetCategoryId = product.BudgetCategoryId,
+        };
     }
 
     /// <summary>

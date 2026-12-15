@@ -27,6 +27,8 @@ public sealed partial class ProductEditorViewModel(IScopeRunner scopes, AppState
     [ObservableProperty] private string _category = string.Empty;
     [ObservableProperty] private string _amount = "1";
     [ObservableProperty] private SizeUnitOption _unit = SizeUnitOption.All[0];
+    [ObservableProperty] private BudgetCategoryChoice? _budgetCategory;
+    private Guid? _originalBudgetCategory;
 
     public override string Title => "Продукт";
 
@@ -35,6 +37,9 @@ public sealed partial class ProductEditorViewModel(IScopeRunner scopes, AppState
     public IReadOnlyList<SizeUnitOption> Units { get; } = SizeUnitOption.All;
 
     public ObservableCollection<string> Categories { get; } = [];
+
+    /// <summary>Where the product counts when a payment is split by its receipt; the first is "as its group".</summary>
+    public ObservableCollection<BudgetCategoryChoice> BudgetCategories { get; } = [];
 
     public ObservableCollection<ProductPurchaseRow> Purchases { get; } = [];
 
@@ -51,9 +56,18 @@ public sealed partial class ProductEditorViewModel(IScopeRunner scopes, AppState
     public async Task InitializeAsync(Guid productId)
     {
         _id = productId;
-        var (details, names) = await scopes.RunAsync(async sp => (
+        var (details, names, budget) = await scopes.RunAsync(async sp => (
             await sp.GetRequiredService<ProductService>().GetAsync(productId, CancellationToken.None),
-            (await sp.GetRequiredService<IReceiptQueries>().ProductsAsync(Application.Queries.OwnerFilter.Everyone, CancellationToken.None)).Select(p => p.Name).ToList()));
+            (await sp.GetRequiredService<IReceiptQueries>().ProductsAsync(Application.Queries.OwnerFilter.Everyone, CancellationToken.None)).Select(p => p.Name).ToList(),
+            await sp.GetRequiredService<Application.Queries.ILookupQueries>().CategoriesAsync(CancellationToken.None)));
+        BudgetCategories.Clear();
+        foreach (var choice in BudgetCategoryChoice.From(budget, "както групата му"))
+        {
+            BudgetCategories.Add(choice);
+        }
+
+        _originalBudgetCategory = details.BudgetCategoryId;
+        BudgetCategory = BudgetCategories.FirstOrDefault(c => c.Id == details.BudgetCategoryId) ?? BudgetCategories[0];
         _originalName = details.Name;
         _otherNames = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
         Name = details.Name;
@@ -86,7 +100,16 @@ public sealed partial class ProductEditorViewModel(IScopeRunner scopes, AppState
         var moved = Purchases.Where(p => p.IsChanged).ToDictionary(p => p.LineId, p => p.ProductName);
         try
         {
-            var id = await scopes.RunAsync(sp => sp.GetRequiredService<ProductService>().SaveAsync(_id, change, moved, CancellationToken.None));
+            var id = await scopes.RunAsync(async sp =>
+            {
+                var after = await sp.GetRequiredService<ProductService>().SaveAsync(_id, change, moved, CancellationToken.None);
+                if (after is { } kept && BudgetCategory?.Id != _originalBudgetCategory)
+                {
+                    await sp.GetRequiredService<ProductBudgetService>().SetProductAsync(kept, BudgetCategory?.Id, CancellationToken.None);
+                }
+
+                return after;
+            });
             Host?.Close();
             Saved?.Invoke(this, id);
             state.NotifyDataChanged();

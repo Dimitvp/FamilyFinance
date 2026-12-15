@@ -248,6 +248,7 @@ public sealed partial class App : Avalonia.Application
         services.AddSingleton<ISidebarStore>(sp => sp.GetRequiredService<JsonAppSettingsStore>());
         services.AddSingleton<IThemeStore>(sp => sp.GetRequiredService<JsonAppSettingsStore>());
         services.AddSingleton<IShoppingListViewStore>(sp => sp.GetRequiredService<JsonAppSettingsStore>());
+        services.AddSingleton<IReceiptSplitStore>(sp => sp.GetRequiredService<JsonAppSettingsStore>());
         services.AddSingleton<AppActivity>();
         services.AddSingleton<Application.Receipts.Reading.IAiReaderSettingsStore>(sp => sp.GetRequiredService<JsonAppSettingsStore>());
         services.AddSingleton<AiReaderSettingsViewModel>();
@@ -285,6 +286,8 @@ public sealed partial class App : Avalonia.Application
         services.AddTransient<PolicyStatementEditorViewModel>();
         services.AddSingleton<Func<PolicyStatementEditorViewModel>>(sp => sp.GetRequiredService<PolicyStatementEditorViewModel>);
         services.AddTransient<ProductDuplicatesViewModel>();
+        services.AddTransient<ProductBudgetViewModel>();
+        services.AddSingleton<Func<ProductBudgetViewModel>>(sp => sp.GetRequiredService<ProductBudgetViewModel>);
         services.AddSingleton<Func<ProductDuplicatesViewModel>>(sp => sp.GetRequiredService<ProductDuplicatesViewModel>);
         services.AddSingleton<Func<ProductEditorViewModel>>(sp => sp.GetRequiredService<ProductEditorViewModel>);
         services.AddSingleton<Func<AssetEditorViewModel>>(sp => sp.GetRequiredService<AssetEditorViewModel>);
