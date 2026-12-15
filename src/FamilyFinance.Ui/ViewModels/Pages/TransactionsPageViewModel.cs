@@ -179,7 +179,12 @@ public sealed partial class TransactionsPageViewModel : PageViewModel
     private void Rebuild()
     {
         Days.Clear();
-        var rows = _items.Select(i => new TransactionRow(i, Edit)).Where(r => ListFilter switch
+        // A payment split across categories is one row: one payment, one amount, its parts written under it.
+        var rows = _items
+            .GroupBy(i => i.SplitGroupId ?? i.Id)
+            .Select(g => g.Count() == 1 ? new TransactionRow(g.First(), Edit) : TransactionRow.Split(g.Key, [.. g], Edit))
+            .OrderByDescending(r => r.At)
+            .Where(r => ListFilter switch
         {
             ListFilter.Incomes => r.CountsAsIncome,
             ListFilter.Expenses => r.IsExpense || r.IsRefund,
@@ -296,16 +301,52 @@ public sealed class TransactionRow
         IsTransfer = item.Kind == TransactionKind.Transfer;
         HasReceipt = item.HasReceipt;
         HasAttachments = item.HasAttachments;
+        At = item.OccurredAt;
         EditCommand = new RelayCommand(() => edit(item.Id));
     }
+
+    /// <summary>
+    /// A payment split across categories, as the one payment it is: the main part's look, note and receipt, the whole
+    /// amount, and the parts in place of the category ("Разделено: Food 61,00 € + Бира 10,00 €").
+    /// </summary>
+    public static TransactionRow Split(Guid mainId, IReadOnlyList<TransactionListItem> parts, Action<Guid> edit)
+    {
+        ArgumentNullException.ThrowIfNull(parts);
+        var ordered = parts.OrderBy(p => p.Id == mainId ? 0 : 1).ThenByDescending(p => p.AmountInBase).ToList();
+        var main = ordered[0];
+        var whole = main with
+        {
+            Amount = ordered.Sum(p => p.Amount),
+            AmountInBase = ordered.Sum(p => p.AmountInBase),
+            HasReceipt = ordered.Any(p => p.HasReceipt),
+            HasAttachments = ordered.Any(p => p.HasAttachments),
+        };
+        var row = new TransactionRow(whole, edit, "Разделено: " + string.Join(" + ", ordered.Select(p =>
+            $"{(p.ParentCategory is null ? p.Title : $"{p.ParentCategory} › {p.Title}")} {Formats.Money(p.Amount, p.Currency)}")));
+        return row;
+    }
+
+    private TransactionRow(TransactionListItem whole, Action<Guid> edit, string parts)
+        : this(whole, edit)
+    {
+        Category = parts;
+        Note = string.IsNullOrWhiteSpace(whole.Note) ? parts : whole.Note;
+        IsSplit = true;
+    }
+
+    /// <summary>When it happened, to keep the day in order once split parts are joined into one row.</summary>
+    public DateTimeOffset At { get; }
+
+    /// <summary>One payment split across categories (its parts are in <see cref="Category"/>).</summary>
+    public bool IsSplit { get; }
 
     public MaterialIconKind Icon { get; }
 
     public string Color { get; }
 
-    public string Category { get; }
+    public string Category { get; private set; }
 
-    public string Note { get; }
+    public string Note { get; private set; }
 
     public string Account { get; }
 

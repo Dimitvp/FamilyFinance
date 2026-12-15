@@ -17,7 +17,12 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
     private readonly IScopeRunner _scopes;
 
     [ObservableProperty]
-    private bool _showExpenses = true;
+    [NotifyPropertyChangedFor(nameof(ExpensesMode), nameof(IncomeMode), nameof(ProductsMode), nameof(TotalLabel))]
+    private StatisticsMode _mode = StatisticsMode.Expenses;
+
+    /// <summary>„По продукти“: how much of the month's expenses the receipts with lines explain.</summary>
+    [ObservableProperty]
+    private string _coverage = string.Empty;
 
     [ObservableProperty]
     private string _total = Formats.Money(0);
@@ -40,13 +45,41 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
 
     public ObservableCollection<TrendPoint> Trend { get; } = [];
 
-    public string TotalLabel => ShowExpenses ? "Разходи" : "Приходи";
-
-    partial void OnShowExpensesChanged(bool value)
+    public string TotalLabel => Mode switch
     {
-        OnPropertyChanged(nameof(TotalLabel));
-        _ = LoadAsync();
+        StatisticsMode.Income => "Приходи",
+        StatisticsMode.Products => "По бележките",
+        _ => "Разходи",
+    };
+
+    /// <summary>The three switch buttons; each sets the mode when chosen (a radio button never sets false on itself).</summary>
+    public bool ExpensesMode
+    {
+        get => Mode == StatisticsMode.Expenses;
+        set => Choose(value, StatisticsMode.Expenses);
     }
+
+    public bool IncomeMode
+    {
+        get => Mode == StatisticsMode.Income;
+        set => Choose(value, StatisticsMode.Income);
+    }
+
+    public bool ProductsMode
+    {
+        get => Mode == StatisticsMode.Products;
+        set => Choose(value, StatisticsMode.Products);
+    }
+
+    private void Choose(bool chosen, StatisticsMode mode)
+    {
+        if (chosen)
+        {
+            Mode = mode;
+        }
+    }
+
+    partial void OnModeChanged(StatisticsMode value) => _ = LoadAsync();
 
     /// <summary>The slice under the mouse — on the pie or on its row in the list; both light up together.</summary>
     [ObservableProperty]
@@ -89,24 +122,46 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
 
     public override async Task LoadAsync()
     {
-        var kind = ShowExpenses ? TransactionKind.Expense : TransactionKind.Income;
-        var (byCategory, trend) = await _scopes.RunAsync(async sp =>
+        var kind = Mode == StatisticsMode.Income ? TransactionKind.Income : TransactionKind.Expense;
+        var products = Mode == StatisticsMode.Products;
+        var (byCategory, byGroup, trend) = await _scopes.RunAsync(async sp =>
         {
             var queries = sp.GetRequiredService<ITransactionQueries>();
             var categories = await queries.GetByCategoryAsync(State.Month.Year, State.Month.Month, kind, State.Filter, CancellationToken.None);
+            var groups = products
+                ? await sp.GetRequiredService<Application.Receipts.IReceiptQueries>().GroupSpendingAsync(State.Month.Year, State.Month.Month, State.Filter, CancellationToken.None)
+                : [];
             var months = await queries.GetTrendAsync(State.Month.Year, State.Month.Month, TrendMonths, State.Filter, CancellationToken.None);
-            return (categories, months);
+            return (categories, groups, months);
         });
 
         Hovered = null;
         Selected = null;
         Slices.Clear();
-        for (var i = 0; i < byCategory.Count; i++)
+        if (products)
         {
-            Slices.Add(new CategorySlice(byCategory[i], CategoryVisuals.SliceColor(i)));
-        }
+            var bought = byGroup.Sum(g => g.Amount);
+            for (var i = 0; i < byGroup.Count; i++)
+            {
+                Slices.Add(new CategorySlice(byGroup[i], bought, CategoryVisuals.SliceColor(i)));
+            }
 
-        Total = Formats.Money(byCategory.Sum(c => c.AmountEur));
+            var spent = byCategory.Sum(c => c.AmountEur);
+            Total = Formats.Money(bought);
+            Coverage = spent == 0m
+                ? "Няма разходи за месеца."
+                : $"Само покупките с касова бележка с артикули: {Formats.Money(bought)} от {Formats.Money(spent)} разходи за месеца ({bought / spent * 100:0} %). Бюджетът и категориите не се променят от този изглед.";
+        }
+        else
+        {
+            for (var i = 0; i < byCategory.Count; i++)
+            {
+                Slices.Add(new CategorySlice(byCategory[i], CategoryVisuals.SliceColor(i)));
+            }
+
+            Total = Formats.Money(byCategory.Sum(c => c.AmountEur));
+            Coverage = string.Empty;
+        }
 
         Trend.Clear();
         foreach (var month in trend)
@@ -144,6 +199,22 @@ public sealed partial class CategorySlice : ObservableObject, IDonutSlice, ISlic
         SubcategoryHint = Subcategories.Count == 0 ? string.Empty : $"▾ {Subcategories.Count} подкатегории";
     }
 
+    /// <summary>A group of products from the receipts (Статистика → „По продукти“): its products are the records.</summary>
+    public CategorySlice(Application.Receipts.ProductGroupSpending group, decimal total, string color)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        Name = group.Group;
+        Color = color;
+        Value = (double)group.Amount;
+        Amount = Formats.Money(group.Amount);
+        Share = total == 0m ? "0 %" : $"{group.Amount / total * 100:0} %";
+        Count = group.Products.Count == 1 ? "1 продукт" : $"{group.Products.Count} продукта";
+        Icon = MaterialIconKind.CartOutline;
+        Subcategories = [];
+        Entries = group.Products.Select(p => new CategoryEntryRow(p)).ToList();
+        SubcategoryHint = string.Empty;
+    }
+
     /// <summary>The category split by subcategory; shown under the row once it is selected.</summary>
     public IReadOnlyList<SubcategoryRow> Subcategories { get; }
 
@@ -173,23 +244,41 @@ public sealed partial class CategorySlice : ObservableObject, IDonutSlice, ISlic
     internal void SetHovered(bool value) => IsHovered = value;
 }
 
-/// <summary>One record of the month in an opened category.</summary>
-public sealed class CategoryEntryRow(TransactionListItem item)
+/// <summary>One record of the month in an opened category — or, „По продукти“, one product of an opened group.</summary>
+public sealed class CategoryEntryRow
 {
-    public string Date { get; } = item.OccurredAt.ToString("dd.MM", Formats.Bulgarian);
-
-    /// <summary>The note, or the (sub)category when there is none.</summary>
-    public string Title { get; } = string.IsNullOrWhiteSpace(item.Note) ? item.Title : item.Note.Trim();
-
-    /// <summary>The subcategory (when it is not already the title) and the account.</summary>
-    public string Detail { get; } = string.Join(" · ", new[]
+    public CategoryEntryRow(TransactionListItem item)
     {
-        string.IsNullOrWhiteSpace(item.Note) || item.ParentCategory is null ? null : item.Title,
-        item.AccountName,
-        item.Kind == TransactionKind.Refund ? "възстановени" : null,
-    }.Where(x => x is not null));
+        ArgumentNullException.ThrowIfNull(item);
+        Date = item.OccurredAt.ToString("dd.MM", Formats.Bulgarian);
 
-    public string Amount { get; } = (item.Kind == TransactionKind.Refund ? "−" : string.Empty) + Formats.Money(item.AmountInBase);
+        // The note, or the (sub)category when there is none; then the subcategory (when not already the title) and the account.
+        Title = string.IsNullOrWhiteSpace(item.Note) ? item.Title : item.Note.Trim();
+        Detail = string.Join(" · ", new[]
+        {
+            string.IsNullOrWhiteSpace(item.Note) || item.ParentCategory is null ? null : item.Title,
+            item.AccountName,
+            item.Kind == TransactionKind.Refund ? "възстановени" : null,
+        }.Where(x => x is not null));
+        Amount = (item.Kind == TransactionKind.Refund ? "−" : string.Empty) + Formats.Money(item.AmountInBase);
+    }
+
+    public CategoryEntryRow(Application.Receipts.ProductSpending product)
+    {
+        ArgumentNullException.ThrowIfNull(product);
+        Date = string.Empty;
+        Title = product.Name;
+        Detail = $"{(product.Purchases == 1 ? "1 покупка" : $"{product.Purchases} покупки")} · {product.Quantity.ToString("0.###", Formats.Bulgarian)} {Formats.UnitLabel(product.Unit)}";
+        Amount = Formats.Money(product.Amount);
+    }
+
+    public string Date { get; }
+
+    public string Title { get; }
+
+    public string Detail { get; }
+
+    public string Amount { get; }
 }
 
 /// <summary>One subcategory's part of its parent's amount.</summary>
@@ -207,3 +296,11 @@ public sealed class SubcategoryRow(SubcategorySpending spending)
 }
 
 public sealed record TrendPoint(string Label, double Income, double Expense) : ITrendPoint;
+
+/// <summary>What Статистика shows: expenses or income by budget category, or what the receipts say was bought.</summary>
+public enum StatisticsMode
+{
+    Expenses,
+    Income,
+    Products,
+}

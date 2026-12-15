@@ -98,6 +98,14 @@ public sealed class ReceiptImportTests : IAsyncLifetime
 
         var receipts = await Queries().ListAsync(2026, 5, OwnerFilter.Everyone, default);
         Assert.Equal(2, receipts.Count);
+
+        // Статистика → „Продукти“: May's two receipts by the products' groups, largest first.
+        var groups = await Queries().GroupSpendingAsync(2026, 5, OwnerFilter.Everyone, default);
+        Assert.Equal(("млечни", 6.60m, 2), (groups[0].Group, groups[0].Amount, groups[0].Lines)); // 3,00 at Lidl + 3,60 at Shop
+        Assert.Equal(("хляб", 4.40m), (groups[1].Group, groups[1].Amount));
+        Assert.Equal(17.60m, groups.Sum(g => g.Amount)); // every line of both receipts, once: 8,00 + 9,60
+        var loaf = Assert.Single(groups[1].Products);
+        Assert.Equal((4m, 2), (loaf.Quantity, loaf.Purchases)); // two loaves on each receipt
         var detail = await Queries().GetAsync(receipts.Single(r => r.IsLinked).Id, default);
         Assert.Single(detail!.Payments);
         Assert.Equal(5, detail.Lines.Count);

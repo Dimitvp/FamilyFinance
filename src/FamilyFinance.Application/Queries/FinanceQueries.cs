@@ -42,7 +42,11 @@ public sealed record TransactionListItem(
     decimal AmountInBase,
     bool HasReceipt,
     CategoryLook Look,
-    bool HasAttachments);
+    bool HasAttachments)
+{
+    /// <summary>The payment the record is a part of, when it is split across categories (the main part's id).</summary>
+    public Guid? SplitGroupId { get; init; }
+}
 
 /// <summary>Icon and colour the user chose for a category (a subcategory inherits its parent's); nulls mean "pick by name".</summary>
 public sealed record CategoryLook(string? Icon, string? Color)

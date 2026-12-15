@@ -19,7 +19,7 @@
     <Style Selector="Grid.compact Button#BackToList"><Setter Property="IsVisible" Value="True" /></Style>
   </UserControl.Styles>
   <Grid RowDefinitions="Auto,Auto,*">
-    <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,16">
+    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,16">
       <StackPanel>
         <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
         <TextBlock Text="Личната ти инфлация, къде пазаруваш най-изгодно и как се движи цената на всеки продукт." Classes="muted" TextWrapping="Wrap" />
@@ -29,13 +29,6 @@
         <StackPanel Orientation="Horizontal" Spacing="6">
           <mi:MaterialIcon Kind="SetMerge" Width="18" Height="18" />
           <TextBlock Classes="wideonly" Text="Еднакви продукти" />
-        </StackPanel>
-      </Button>
-      <Button Grid.Column="2" Classes="ghost" Command="{Binding ProductBudgetCommand}" VerticalAlignment="Center" IsVisible="{Binding HasData}"
-              ToolTip.Tip="В коя категория на бюджета се броят продуктите, когато плащане се раздели по бележката (по желание)">
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <mi:MaterialIcon Kind="ShapeOutline" Width="18" Height="18" />
-          <TextBlock Classes="wideonly" Text="Продукти в бюджета" />
         </StackPanel>
       </Button>
     </Grid>

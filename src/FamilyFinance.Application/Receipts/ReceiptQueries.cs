@@ -83,6 +83,9 @@ public interface IReceiptQueries
 
     Task<IReadOnlyList<MonthlyIndexPoint>> PersonalInflationAsync(OwnerFilter filter, CancellationToken cancellationToken);
 
+    /// <summary>What was bought in the month, by the products' groups from the receipts (Статистика → „По продукти“).</summary>
+    Task<IReadOnlyList<ProductGroupSpending>> GroupSpendingAsync(int year, int month, OwnerFilter filter, CancellationToken cancellationToken);
+
     /// <summary>
     /// Expenses within <paramref name="days"/> days of <paramref name="day"/> that pay no other receipt, plus those
     /// already paying <paramref name="receiptId"/>; nearest first.
@@ -92,3 +95,12 @@ public interface IReceiptQueries
     /// <summary>Names to suggest while typing: stores (merchants and store names) and products.</summary>
     Task<ReceiptSuggestions> SuggestionsAsync(CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// One group of products ("бира", "мляко и млечни") in a month: what its receipt lines add up to. Only receipts in
+/// the base currency count; a line with no product goes to "без продукт".
+/// </summary>
+public sealed record ProductGroupSpending(string Group, decimal Amount, int Lines, IReadOnlyList<ProductSpending> Products);
+
+/// <summary>One product in a group's month: how much of it was bought, how often, for how much.</summary>
+public sealed record ProductSpending(string Name, decimal Quantity, QuantityUnit Unit, int Purchases, decimal Amount);

@@ -164,16 +164,6 @@ public interface IProductRepository
     void Remove(Product product);
 }
 
-/// <summary>Which budget category each product group counts in when a payment is split by its receipt.</summary>
-public interface IProductGroupCategoryRepository
-{
-    Task<IReadOnlyList<ProductGroupCategory>> ListAsync(CancellationToken cancellationToken);
-
-    void Add(ProductGroupCategory mapping);
-
-    void Remove(ProductGroupCategory mapping);
-}
-
 public interface IMerchantRepository
 {
     Task<IReadOnlyList<Merchant>> ListAsync(CancellationToken cancellationToken);
