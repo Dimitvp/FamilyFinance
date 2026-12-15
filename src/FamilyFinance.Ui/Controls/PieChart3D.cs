@@ -48,7 +48,7 @@ public sealed class PieChart3D : Control
     private const double TipHeight = 74;
     private const double LabelAt = 0.62;
 
-    private static readonly IBrush DarkText = new SolidColorBrush(Color.Parse("#101318"));
+    private static readonly IBrush DarkText = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.Parse("#101318")); // immutable: no UI thread needed when the class first loads
     private static readonly IBrush LightText = Brushes.White;
 
     private readonly Dictionary<IDonutSlice, double> _lift = [];
