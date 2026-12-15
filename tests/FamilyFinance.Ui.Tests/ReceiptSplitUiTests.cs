@@ -51,6 +51,31 @@ public sealed class ReceiptSplitUiTests
     }
 
     [AvaloniaFact]
+    public async Task APaymentSplitByItsReceipt_IsListed_AndJoinedBackWithOneClick()
+    {
+        await using var app = await AppUnderTest.StartAsync(AppUnderTest.Computer);
+        var (payment, beer) = await PaidReceiptAsync(app);
+        using (var scope = app.Services.CreateScope())
+        {
+            var products = await scope.ServiceProvider.GetRequiredService<IReceiptQueries>().ProductsAsync(OwnerFilter.Everyone, default);
+            await scope.ServiceProvider.GetRequiredService<ProductBudgetService>().SetProductAsync(products.Single(p => p.Name == "Бира кен 0,5 л").Id, beer, default);
+            Assert.True(await scope.ServiceProvider.GetRequiredService<ReceiptSplitService>().SplitAsync(payment, default));
+        }
+
+        await app.OpenPageAsync("Цени");
+        await app.ClickAsync("Продукти в бюджета");
+        await AppUnderTest.WaitForAsync(() => app.Shows("1 плащане е разделено по бележката"), "разделеното плащане");
+        app.Snap("computer-product-budget-split");
+
+        await app.ClickAsync("Върни в едно");
+
+        await AppUnderTest.WaitForAsync(() => !app.Shows("1 плащане е разделено по бележката"), "върнатото плащане");
+        using var after = app.Services.CreateScope();
+        var parts = await after.ServiceProvider.GetRequiredService<TransactionSplitService>().GetAsync(payment, default);
+        Assert.Equal([7.50m], parts.Parts.Select(p => p.Amount));
+    }
+
+    [AvaloniaFact]
     public async Task OnAPhone_TheReceiptButtonFits()
     {
         await using var app = await AppUnderTest.StartAsync(AppUnderTest.Phone);

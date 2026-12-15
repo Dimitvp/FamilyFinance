@@ -6,6 +6,7 @@ using FamilyFinance.Application.Queries;
 using FamilyFinance.Application.Receipts;
 using FamilyFinance.Domain.Common;
 using FamilyFinance.Ui.Services;
+using FamilyFinance.Ui.Visuals;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Dialogs;
@@ -30,6 +31,13 @@ public sealed partial class ProductBudgetViewModel(IScopeRunner scopes, AppState
 
     public ObservableCollection<ProductGroupRow> Groups { get; } = [];
 
+    /// <summary>Payments already split by their receipt, to see and, if unwanted, join back.</summary>
+    public ObservableCollection<SplitPaymentRow> Split { get; } = [];
+
+    public bool HasSplit => Split.Count > 0;
+
+    public string SplitTitle => Split.Count == 1 ? "1 плащане е разделено по бележката" : $"{Split.Count} плащания са разделени по бележката";
+
     public ObservableCollection<BudgetCategoryChoice> Choices { get; } = [];
 
     public async Task InitializeAsync()
@@ -52,6 +60,43 @@ public sealed partial class ProductBudgetViewModel(IScopeRunner scopes, AppState
         _loading = true;
         SplitNewReceipts = store.SplitNewReceipts;
         _loading = false;
+        await CountPastAsync();
+    }
+
+    /// <summary>Joins one split payment back into one, in its own category.</summary>
+    [RelayCommand]
+    private async Task JoinAsync(SplitPaymentRow? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        await scopes.RunAsync(async sp =>
+        {
+            await sp.GetRequiredService<ReceiptSplitService>().JoinAsync(row.PaymentId, CancellationToken.None);
+            return true;
+        });
+        state.NotifyDataChanged();
+        await CountPastAsync();
+    }
+
+    /// <summary>Joins every payment in the list.</summary>
+    [RelayCommand]
+    private async Task JoinAllAsync()
+    {
+        var ids = Split.Select(s => s.PaymentId).ToList();
+        await scopes.RunInBackgroundAsync(async sp =>
+        {
+            var splits = sp.GetRequiredService<ReceiptSplitService>();
+            foreach (var id in ids)
+            {
+                await splits.JoinAsync(id, CancellationToken.None);
+            }
+
+            return ids.Count;
+        });
+        state.NotifyDataChanged();
         await CountPastAsync();
     }
 
@@ -108,7 +153,20 @@ public sealed partial class ProductBudgetViewModel(IScopeRunner scopes, AppState
 
     private async Task CountPastAsync()
     {
-        PastCount = (await scopes.RunAsync(sp => sp.GetRequiredService<ReceiptSplitService>().CandidatesAsync(CancellationToken.None))).Count;
+        var (candidates, split, categories) = await scopes.RunAsync(async sp => (
+            await sp.GetRequiredService<ReceiptSplitService>().CandidatesAsync(CancellationToken.None),
+            await sp.GetRequiredService<ReceiptSplitService>().SplitByReceiptAsync(CancellationToken.None),
+            await sp.GetRequiredService<ILookupQueries>().CategoriesAsync(CancellationToken.None)));
+        var names = BudgetCategoryChoice.From(categories, "—").Where(c => c.Id is not null).ToDictionary(c => c.Id!.Value, c => c.Name);
+        Split.Clear();
+        foreach (var s in split)
+        {
+            Split.Add(new SplitPaymentRow(s, names));
+        }
+
+        OnPropertyChanged(nameof(HasSplit));
+        OnPropertyChanged(nameof(SplitTitle));
+        PastCount = candidates.Count;
         PastNote = PastCount == 0
             ? "Няма въведени плащания, които бележките им биха разделили."
             : $"{PastCount} вече въведени плащания с бележка биха се разделили по тези настройки.";
@@ -144,4 +202,17 @@ public sealed partial class ProductGroupRow : ObservableObject
         _saved = Choice ?? _saved;
         OnPropertyChanged(nameof(IsChanged));
     }
+}
+
+/// <summary>A payment split by its receipt: when, what, and into which categories.</summary>
+public sealed class SplitPaymentRow(SplitByReceipt split, IReadOnlyDictionary<Guid, string> categoryNames)
+{
+    public Guid PaymentId { get; } = split.PaymentId;
+
+    public string Title { get; } = $"{split.At.ToLocalTime():dd.MM.yyyy} · {(string.IsNullOrWhiteSpace(split.Note) ? "без бележка" : split.Note.Trim())}";
+
+    public string Total { get; } = Formats.Money(split.Total, split.Currency);
+
+    public string Parts { get; } = "сега е разделено на: " + string.Join(" и ", split.Parts.Select(p =>
+        $"{categoryNames.GetValueOrDefault(p.CategoryId, "?")} {Formats.Money(p.Amount, split.Currency)}"));
 }

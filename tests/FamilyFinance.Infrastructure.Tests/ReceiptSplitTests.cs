@@ -101,6 +101,39 @@ public sealed class ReceiptSplitTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task PaymentsSplitByTheReceipt_AreFound_AndJoinedBackInTheirOwnCategory()
+    {
+        var byReceipt = await PaidAsync(12.00m);
+        var byHand = await PaidAsync(12.00m);
+        await Budget().SetGroupAsync("напитки", _beer, default);
+        await Splits().SplitAsync(byReceipt.Id, default);
+        await new TransactionSplitService(new TransactionRepository(_db), new CategoryRepository(_db), _db)
+            .SaveAsync(byHand.Id, [new(_food, 5.00m), new(_beer, 7.00m)], default); // by hand: 7,00 is no sum of lines
+        await Budget().SetGroupAsync("напитки", null, default); // the settings changed afterwards: still found
+
+        var found = await Splits().SplitByReceiptAsync(default);
+
+        Assert.Equal([byReceipt.Id], found.Select(f => f.PaymentId));
+        Assert.Equal(12.00m, found[0].Total);
+
+        await Splits().JoinAsync(byReceipt.Id, default);
+
+        var joined = await _db.Transactions.AsNoTracking().SingleAsync(t => t.Id == byReceipt.Id);
+        Assert.Equal((_food, 12.00m, (Guid?)null), (joined.CategoryId!.Value, joined.Amount.Amount, joined.SplitGroupId));
+        Assert.Empty(await Splits().SplitByReceiptAsync(default));
+        Assert.Equal(2, await _db.Transactions.CountAsync(t => t.SplitGroupId == byHand.Id));
+    }
+
+    [Theory]
+    [InlineData(47.98, true)]   // one line
+    [InlineData(19.03, true)]   // two lines: 18,90 + 0,13
+    [InlineData(67.01, true)]   // all
+    [InlineData(20.00, false)]
+    [InlineData(0, false)]
+    public void APart_IsMatchedToLinesOfTheReceipt(decimal amount, bool matches) =>
+        Assert.Equal(matches, ReceiptSplitService.IsSumOfLines(amount, [18.90m, 0.13m, 47.98m]));
+
+    [Fact]
     public async Task AGroupSetAgain_KeepsOneSetting_AndEmptyTakesItAway()
     {
         await Budget().SetGroupAsync("напитки", _beer, default);

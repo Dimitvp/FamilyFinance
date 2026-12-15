@@ -12,6 +12,38 @@
     <TextBlock DockPanel.Dock="Top" Classes="muted" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"
                Text="По желание. Когато плащане има касова бележка, „Раздели по бележката“ слага всеки продукт в категорията на групата му: бирата в „Бира“, препаратите в „Домакински“. Група с „—“ остава в категорията на плащането. Един продукт може да се брои другаде от групата си — от „Редактирай“ в Цени." />
 
+    <!-- Payments already split by their receipt: to check, and join back the unwanted ones -->
+    <Border DockPanel.Dock="Top" Classes="card" Padding="12" Margin="0,0,0,12" IsVisible="{Binding HasSplit}">
+      <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+          <StackPanel>
+            <TextBlock Text="{Binding SplitTitle}" FontWeight="SemiBold" />
+            <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
+                       Text="Всеки ред е ЕДНО плащане, разделено на части по редовете на бележката си. „Върни в едно“ събира частите му обратно в едно плащане за цялата сума, в категорията на първата част. Ако някое си разделил сам нарочно, просто не го връщай." />
+          </StackPanel>
+          <Button Grid.Column="1" Content="Върни всички в едно" Command="{Binding JoinAllCommand}" VerticalAlignment="Top" Margin="10,0,0,0" />
+        </Grid>
+        <ScrollViewer MaxHeight="200">
+          <ItemsControl ItemsSource="{Binding Split}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="d:SplitPaymentRow">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="0,3">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Parts}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" Text="{Binding Total}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <Button Grid.Column="2" Classes="ghost" Content="Върни в едно" ToolTip.Tip="Частите на това плащане стават пак едно плащане" VerticalAlignment="Center"
+                          Command="{Binding $parent[UserControl].((d:ProductBudgetViewModel)DataContext).JoinCommand, FallbackValue={x:Null}}"
+                          CommandParameter="{Binding}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+
     <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
       <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
                  IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
