@@ -26,6 +26,15 @@ public sealed class PieChartTests
     }
 
     [Theory]
+    [InlineData(0.27, true)]   // a quarter of the pie: the share fits
+    [InlineData(0.06, true)]
+    [InlineData(0.02, false)]  // a sliver: the share stays only in the list
+    public void TheShare_IsWrittenOnlyOnSlicesWideEnough(double share, bool fits)
+    {
+        Assert.Equal(fits, PieChart3D.ShareFits(share * 2 * Math.PI, 0.62 * 170, textWidth: 26, textHeight: 16));
+    }
+
+    [Theory]
     [InlineData(Math.PI, true, false)]       // a slice starting on the left: its start face looks toward the viewer
     [InlineData(0.0, false, true)]           // a slice starting on the right: its end face would
     [InlineData(-Math.PI / 2 + 0.2, false, true)]

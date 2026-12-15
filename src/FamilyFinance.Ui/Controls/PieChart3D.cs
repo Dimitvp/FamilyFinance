@@ -9,6 +9,12 @@ using Avalonia.Threading;
 
 namespace FamilyFinance.Ui.Controls;
 
+/// <summary>A slice that brings its own share text ("17 %"), so the pie shows the same figure as the list beside it.</summary>
+public interface ISliceShare
+{
+    string Share { get; }
+}
+
 /// <summary>
 /// A pie seen slightly from above: the top is an ellipse and the front edge shows the pie's thickness. A slice under
 /// the mouse (or selected in the list) rises and moves out a little, animated. <see cref="HoveredSlice"/> tells the
@@ -40,6 +46,10 @@ public sealed class PieChart3D : Control
     private const double LiftUp = 8;
     private const double GapDegrees = 0.8;
     private const double TipHeight = 74;
+    private const double LabelAt = 0.62;
+
+    private static readonly IBrush DarkText = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.Parse("#101318")); // immutable: no UI thread needed when the class first loads
+    private static readonly IBrush LightText = Brushes.White;
 
     private readonly Dictionary<IDonutSlice, double> _lift = [];
     private readonly DispatcherTimer _timer;
@@ -184,7 +194,48 @@ public sealed class PieChart3D : Control
             var top = new SolidColorBrush(lift > 0.01 ? Shade(color, 1 + (0.12 * lift)) : color);
             context.DrawGeometry(top, new Pen(new SolidColorBrush(Shade(color, 0.8)), 0.6), Wedge(c, rx, ry, s.Start, s.End));
         }
+
+        // The share on every slice big enough to hold it; the small ones have it only in the list. Not while the fan opens.
+        if (_grow >= 0.999)
+        {
+            var total = slices.Sum(s => s.Slice.Value);
+            foreach (var s in slices)
+            {
+                DrawShare(context, s, center, rx, ry, total);
+            }
+        }
     }
+
+    private void DrawShare(DrawingContext context, SliceAngles s, Point center, double rx, double ry, double total)
+    {
+        var text = s.Slice is ISliceShare own ? own.Share : $"{Math.Round(s.Slice.Value / total * 100):0} %";
+        var color = Color.Parse(s.Slice.Color);
+        var label = new FormattedText(text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+            new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Bold), 13, IsLight(color) ? DarkText : LightText);
+        if (!ShareFits(s.End - s.Start, LabelAt * Math.Min(rx, ry * 1.6), label.Width, label.Height))
+        {
+            return;
+        }
+
+        var lift = _lift.GetValueOrDefault(s.Slice);
+        var x = center.X + (Math.Cos(s.Mid) * ((rx * LabelAt) + (LiftOut * lift)));
+        var y = center.Y + (Math.Sin(s.Mid) * ((ry * LabelAt) + (LiftOut * lift * Tilt))) - (LiftUp * lift);
+        context.DrawText(label, new Point(x - (label.Width / 2), y - (label.Height / 2)));
+    }
+
+    /// <summary>
+    /// Whether a label fits on a slice: the slice's width where the label sits must be wider than the text, with room
+    /// to spare, and a sliver narrower than the text's height never gets one.
+    /// </summary>
+    /// <param name="sweep">The slice's angle, in radians.</param>
+    /// <param name="radius">How far from the centre the label sits.</param>
+    public static bool ShareFits(double sweep, double radius, double textWidth, double textHeight)
+    {
+        var width = 2 * radius * Math.Sin(Math.Min(sweep, Math.PI) / 2);
+        return width >= textWidth + 10 && width >= textHeight * 1.6;
+    }
+
+    private static bool IsLight(Color c) => ((0.299 * c.R) + (0.587 * c.G) + (0.114 * c.B)) > 150;
 
     /// <summary>
     /// Back slices first, so the ones in front cover them. A lifted slice at the front moves toward the viewer and is

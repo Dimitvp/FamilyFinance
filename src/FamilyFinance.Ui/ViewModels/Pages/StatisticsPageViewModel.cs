@@ -121,7 +121,7 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
     }
 }
 
-public sealed partial class CategorySlice : ObservableObject, IDonutSlice
+public sealed partial class CategorySlice : ObservableObject, IDonutSlice, ISliceShare
 {
     [ObservableProperty]
     private bool _isHighlighted;
