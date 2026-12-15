@@ -32,7 +32,7 @@
         <Border x:Name="GroupsCard" Classes="card" Padding="8" VerticalAlignment="Top" Width="380">
           <StackPanel Spacing="6">
             <Grid ColumnDefinitions="*,Auto" Margin="4,0,0,4">
-              <TextBox Text="{Binding NewGroupName}" Watermark="Нова група…" />
+              <TextBox Text="{Binding NewGroupName}" PlaceholderText="Нова група…" />
               <Button Grid.Column="1" Classes="ghost" Command="{Binding CreateCommand}" ToolTip.Tip="Добави групата" Margin="4,0,0,0">
                 <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
               </Button>
@@ -64,7 +64,7 @@
           <StackPanel Spacing="8">
             <TextBlock Text="{Binding ProductsTitle}" Classes="h2" TextWrapping="Wrap" />
             <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding CanRename}">
-              <TextBox Text="{Binding RenameTo}" Watermark="Ново име на групата" ToolTip.Tip="С името на друга група двете се сливат" MinWidth="0" />
+              <TextBox Text="{Binding RenameTo}" PlaceholderText="Ново име на групата" ToolTip.Tip="С името на друга група двете се сливат" MinWidth="0" />
               <Button Grid.Column="1" Command="{Binding RenameCommand}" Content="Преименувай" ToolTip.Tip="С името на друга група двете се сливат" Margin="6,0,0,0" />
             </Grid>
             <TextBlock Text="Смени групата на продукт и натисни „Запази“ — дотогава нищо не се мести." Classes="muted" TextWrapping="Wrap"
