@@ -18,10 +18,11 @@ internal sealed class EfReportQueries(FinanceDbContext db, TimeZoneInfo timeZone
         var payslips = (await db.Payslips.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false)).Where(p => filter.Matches(p.Owner)).ToList();
 
         var entries = new List<StatementEntry>();
-        foreach (var t in transactions)
+
+        // A payment with a receipt counts by what it bought (variant „В“): one part per budget category.
+        foreach (var (t, categoryId, eur, _) in await ReceiptAllocation.PartsAsync(db, transactions, baseCurrency.Value, cancellationToken).ConfigureAwait(false))
         {
-            var group = GroupOf(categories, t.CategoryId);
-            var eur = TransactionPeriods.InBase(t, baseCurrency.Value);
+            var group = GroupOf(categories, categoryId);
             switch (t.Kind)
             {
                 case TransactionKind.Income:
@@ -50,6 +51,8 @@ internal sealed class EfReportQueries(FinanceDbContext db, TimeZoneInfo timeZone
     public async Task<IReadOnlyDictionary<Guid, decimal>> CategoryTotalsAsync(DateOnly from, int months, CancellationToken cancellationToken)
     {
         var transactions = await TransactionPeriods.LoadAsync(db, timeZone, from.Year, from.Month, months, OwnerFilter.Everyone, cancellationToken).ConfigureAwait(false);
+
+        // By the records as they are, not spread by receipts: these totals feed the tax year and the property costs.
         return transactions
             .Where(t => t.CategoryId is not null && t.Kind is TransactionKind.Income or TransactionKind.Expense or TransactionKind.Refund)
             .GroupBy(t => t.CategoryId!.Value)

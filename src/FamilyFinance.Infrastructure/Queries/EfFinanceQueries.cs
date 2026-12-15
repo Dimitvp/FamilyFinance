@@ -20,26 +20,32 @@ internal sealed class EfTransactionQueries(FinanceDbContext db, TimeZoneInfo tim
             ? category.ParentId is { } p && categories.TryGetValue(p, out var parent) ? parent.Name : category.Name
             : "Без категория";
 
-        var expenses = (await db.Transactions.AsNoTracking().Where(t => t.Kind == TransactionKind.Expense).ToListAsync(cancellationToken).ConfigureAwait(false))
+        var inPeriod = (await db.Transactions.AsNoTracking().Where(t => t.Kind == TransactionKind.Expense).ToListAsync(cancellationToken).ConfigureAwait(false))
             .Where(t => filter.Matches(t.Owner))
-            .Select(t => (Transaction: t, Local: DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(t.OccurredAt, timeZone).DateTime)))
-            .Select(x => (x.Transaction, Slot: ((x.Local.Year - first.Year) * 12) + x.Local.Month - first.Month))
-            .Where(x => x.Slot >= 0 && x.Slot <= months)
+            .Where(t => Slot(t) >= 0 && Slot(t) <= months)
+            .ToList();
+        int Slot(Transaction t) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(t.OccurredAt, timeZone).DateTime) is var local
+            ? ((local.Year - first.Year) * 12) + local.Month - first.Month
+            : 0;
+
+        // Counted by the receipt where its product groups say so (variant „В“), like every other report.
+        var expenses = (await ReceiptAllocation.PartsAsync(db, inPeriod, baseCurrency.Value, cancellationToken).ConfigureAwait(false))
+            .Select(p => (Part: p, Slot: Slot(p.Transaction)))
             .ToList();
 
-        return [.. expenses.GroupBy(x => Top(x.Transaction.CategoryId)).Select(g =>
+        return [.. expenses.GroupBy(x => Top(x.Part.CategoryId)).Select(g =>
         {
             var past = new decimal[months];
             foreach (var x in g.Where(x => x.Slot < months))
             {
-                past[x.Slot] += InBase(x.Transaction);
+                past[x.Slot] += x.Part.Amount;
             }
 
             return new Application.Reports.CategoryHistory(
                 g.Key,
                 past,
-                [.. g.Where(x => x.Slot < months).Select(x => InBase(x.Transaction))],
-                [.. g.Where(x => x.Slot == months).Select(x => (x.Transaction.Note ?? Top(x.Transaction.CategoryId), InBase(x.Transaction)))]);
+                [.. g.Where(x => x.Slot < months).Select(x => x.Part.Amount)],
+                [.. g.Where(x => x.Slot == months).Select(x => (x.Part.Transaction.Note ?? Top(x.Part.CategoryId), x.Part.Amount))]);
         })];
     }
 
@@ -111,9 +117,12 @@ internal sealed class EfTransactionQueries(FinanceDbContext db, TimeZoneInfo tim
             .ToList();
         var lookups = await LoadLookupsAsync(cancellationToken).ConfigureAwait(false);
         var categories = lookups.Categories;
-        var groups = selected
-            .GroupBy(t => TopLevel(categories, t.CategoryId))
-            .Select(g => (Category: g.Key, Amount: g.Sum(SpendingSign), Count: g.Count(), Entries: g.OrderByDescending(t => t.OccurredAt).Select(t => ToListItem(t, lookups)).ToList()))
+
+        // Variant „В“: a payment with a receipt counts by what it bought (ReceiptAllocation); the record is unchanged.
+        var parts = await ReceiptAllocation.PartsAsync(db, selected, baseCurrency.Value, cancellationToken).ConfigureAwait(false);
+        var groups = parts
+            .GroupBy(p => TopLevel(categories, p.CategoryId))
+            .Select(g => (Category: g.Key, Amount: g.Sum(SpendingSign), Count: g.Count(), Entries: g.OrderByDescending(p => p.Transaction.OccurredAt).Select(p => ToListItem(p, lookups)).ToList()))
             .Where(g => g.Amount > 0m)
             .ToList();
         var total = groups.Sum(g => g.Amount);
@@ -126,7 +135,7 @@ internal sealed class EfTransactionQueries(FinanceDbContext db, TimeZoneInfo tim
                 Share(g.Amount, total),
                 g.Count)
             {
-                Subcategories = SubcategoriesOf(g.Category, g.Amount, selected, categories),
+                Subcategories = SubcategoriesOf(g.Category, g.Amount, parts, categories),
                 Entries = g.Entries,
             })
             .OrderByDescending(c => c.AmountEur)
@@ -137,8 +146,8 @@ internal sealed class EfTransactionQueries(FinanceDbContext db, TimeZoneInfo tim
     /// Splits a top-level category by its direct subcategories (deeper ones roll up into them).
     /// What was booked on the parent itself is its own line, so the parts always add up to the whole.
     /// </summary>
-    private List<SubcategorySpending> SubcategoriesOf(
-        Category? parent, decimal parentAmount, IEnumerable<Transaction> transactions, Dictionary<Guid, Category> categories)
+    private static List<SubcategorySpending> SubcategoriesOf(
+        Category? parent, decimal parentAmount, IEnumerable<CategoryPart> transactions, Dictionary<Guid, Category> categories)
     {
         if (parent is null)
         {
@@ -146,8 +155,8 @@ internal sealed class EfTransactionQueries(FinanceDbContext db, TimeZoneInfo tim
         }
 
         var parts = transactions
-            .Where(t => TopLevel(categories, t.CategoryId)?.Id == parent.Id)
-            .GroupBy(t => ChildOf(categories, parent.Id, t.CategoryId))
+            .Where(p => TopLevel(categories, p.CategoryId)?.Id == parent.Id)
+            .GroupBy(p => ChildOf(categories, parent.Id, p.CategoryId))
             .Select(g => (Category: g.Key, Amount: g.Sum(SpendingSign), Count: g.Count()))
             .Where(g => g.Amount > 0m)
             .ToList();
@@ -263,6 +272,15 @@ internal sealed class EfTransactionQueries(FinanceDbContext db, TimeZoneInfo tim
 
     /// <summary>Refunds count against spending; every other kind adds to its own total.</summary>
     private decimal SpendingSign(Transaction t) => t.Kind == TransactionKind.Refund ? -InBase(t) : InBase(t);
+
+    private static decimal SpendingSign(CategoryPart p) => p.Transaction.Kind == TransactionKind.Refund ? -p.Amount : p.Amount;
+
+    /// <summary>The transaction as a list row showing its part here; a part moved by its receipt says so.</summary>
+    private TransactionListItem ToListItem(CategoryPart part, Lookups lookups)
+    {
+        var item = ToListItem(part.Transaction, lookups);
+        return part.FromReceipt ? item with { AmountInBase = part.Amount, Amount = part.Amount, Currency = baseCurrency.Value.Code, ReceiptPart = true } : item;
+    }
 
     private decimal InBase(Transaction t) => TransactionPeriods.InBase(t, baseCurrency.Value);
 

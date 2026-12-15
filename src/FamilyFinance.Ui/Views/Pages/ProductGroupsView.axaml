@@ -1,0 +1,102 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             x:Class="FamilyFinance.Ui.Views.Pages.ProductGroupsView"
+             x:DataType="p:ProductGroupsViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.row.selected"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" /></Style>
+    <!-- Wide: groups on the left, the chosen group's products on the right. Phone: one under the other. -->
+    <Style Selector="Border#ProductsCard"><Setter Property="Margin" Value="12,0,0,0" /></Style>
+    <Style Selector="Grid.compact Border#ProductsCard">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Margin" Value="0,12,0,0" />
+    </Style>
+    <Style Selector="Grid.compact Border#GroupsCard">
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="Width" Value="NaN" />
+    </Style>
+    <Style Selector="Grid.compact :is(Control).productgroup"><Setter Property="Width" Value="150" /></Style>
+  </UserControl.Styles>
+
+  <ScrollViewer Padding="0,0,8,0">
+    <StackPanel Spacing="12">
+      <TextBlock Classes="muted" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left"
+                 Text="Продуктите от бележките са в групи. Когато група „се брои като“ категория, отчетите и статистиката броят тази част от плащането там — плащането си остава едно. Групите без категория остават в категорията на плащането." />
+      <TextBlock Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}"
+                 Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
+
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+        <Border x:Name="GroupsCard" Classes="card" Padding="8" VerticalAlignment="Top" Width="380">
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto" Margin="4,0,0,4">
+              <TextBox Text="{Binding NewGroupName}" Watermark="Нова група…" />
+              <Button Grid.Column="1" Classes="ghost" Command="{Binding CreateCommand}" ToolTip.Tip="Добави групата" Margin="4,0,0,0">
+                <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+              </Button>
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Groups}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:ProductGroupRow">
+                  <Button Classes="row" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="4">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1" Text="{Binding Count}" Classes="muted" Margin="8,0,0,0" />
+                      </Grid>
+                      <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding CanCount}">
+                        <TextBlock Text="брои се като" Classes="muted" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding Choices}" SelectedItem="{Binding Budget}" HorizontalAlignment="Stretch" FontSize="12" />
+                      </Grid>
+                      <TextBlock Text="непреместените продукти — остават в категорията на плащането" Classes="muted" FontSize="11"
+                                 TextWrapping="Wrap" IsVisible="{Binding IsOther}" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <Border x:Name="ProductsCard" Grid.Column="1" Grid.RowSpan="2" Classes="card" Padding="12" VerticalAlignment="Top">
+          <StackPanel Spacing="8">
+            <TextBlock Text="{Binding ProductsTitle}" Classes="h2" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding CanRename}">
+              <TextBox Text="{Binding RenameTo}" Watermark="Ново име на групата" ToolTip.Tip="С името на друга група двете се сливат" MinWidth="0" />
+              <Button Grid.Column="1" Command="{Binding RenameCommand}" Content="Преименувай" ToolTip.Tip="С името на друга група двете се сливат" Margin="6,0,0,0" />
+            </Grid>
+            <TextBlock Text="Смени групата на продукт и натисни „Запази“ — дотогава нищо не се мести." Classes="muted" TextWrapping="Wrap"
+                       IsVisible="{Binding HasSelection}" />
+            <WrapPanel IsVisible="{Binding HasSelection}" ItemSpacing="6" LineSpacing="6">
+              <Button Classes="primary" Command="{Binding SaveCommand}" Content="Запази" IsEnabled="{Binding HasChanges}" />
+              <Button Classes="ghost" Command="{Binding UndoCommand}" Content="Отказ" IsEnabled="{Binding HasChanges}" />
+              <Button Classes="ghost" Command="{Binding TakeSuggestionsCommand}" Content="Приеми предложенията" />
+            </WrapPanel>
+            <ItemsControl ItemsSource="{Binding Products}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:GroupedProductRow">
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Info}" Classes="muted" FontSize="11" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="2" Classes="productgroup" Width="200">
+                      <AutoCompleteBox Text="{Binding Group}" FilterMode="Contains" MinimumPrefixLength="0"
+                                       ItemsSource="{Binding $parent[ItemsControl].((p:ProductGroupsViewModel)DataContext).GroupNames}" />
+                      <Button Classes="ghost" Padding="4,0" FontSize="11" Command="{Binding UseSuggestionCommand}" IsVisible="{Binding HasSuggestion}"
+                              ToolTip.Tip="Сложи предложената група (запазва се с „Запази“)">
+                        <TextBlock Text="{Binding SuggestionText}" Foreground="{DynamicResource AccentBrush}" TextTrimming="CharacterEllipsis" />
+                      </Button>
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

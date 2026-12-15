@@ -27,6 +27,7 @@ public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState
 
     private Guid? _editingId;
     private ReceiptSuggestions _suggestions = new([], []);
+    private GroupHints _groupHints = GroupHints.Empty;
     private HashSet<Guid> _chosenPayments = [];
     private readonly List<string> _newPhotos = [];
     private bool _holdPaymentReload;
@@ -180,6 +181,7 @@ public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState
 
     private void AddRow(ReceiptLineEditRow row)
     {
+        row.UseHints(_groupHints);
         row.PropertyChanged += OnLineChanged;
         Lines.Add(row);
         Recalculate();
@@ -329,6 +331,7 @@ public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState
             (await sp.GetRequiredService<ILookupQueries>().MembersAsync(CancellationToken.None),
              await sp.GetRequiredService<IReceiptQueries>().SuggestionsAsync(CancellationToken.None)));
         _suggestions = suggestions;
+        _groupHints = await scopes.RunAsync(sp => sp.GetRequiredService<ProductGroupService>().HintsAsync(CancellationToken.None));
         CanRead = await scopes.RunAsync(sp => Task.FromResult(sp.GetRequiredService<ReceiptReadingService>().IsEnabled));
         Owners.Clear();
         Owners.Add(new OwnerOption(null, "Общо семейство"));
@@ -402,6 +405,49 @@ public sealed partial class ReceiptLineEditRow : ObservableObject
     [ObservableProperty]
     private string _lineTotal = string.Empty;
 
+    /// <summary>The product's group; filled in as the product is typed, and can be changed.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGroupGuess))]
+    private string _group = string.Empty;
+
+    private GroupHints _hints = GroupHints.Empty;
+
+    /// <summary>The last group filled in by the editor itself: replaced as the product changes, unlike a typed one.</summary>
+    private string _filledGroup = string.Empty;
+    private bool _filledIsGuess;
+
+    /// <summary>The group is a guess from the name of a new product — shown so it is checked.</summary>
+    public bool IsGroupGuess => _filledIsGuess && Group.Length > 0 && Group == _filledGroup;
+
+    public IReadOnlyList<string> GroupNames => _hints.Groups;
+
+    public void UseHints(GroupHints hints)
+    {
+        _hints = hints;
+        OnPropertyChanged(nameof(GroupNames));
+        if (Group.Length == 0)
+        {
+            FillGroup();
+        }
+    }
+
+    partial void OnProductChanged(string value)
+    {
+        if (Group.Length == 0 || Group == _filledGroup)
+        {
+            FillGroup();
+        }
+    }
+
+    private void FillGroup()
+    {
+        var (group, guessed) = _hints.For(Product);
+        _filledGroup = group ?? string.Empty;
+        _filledIsGuess = guessed;
+        Group = _filledGroup;
+        OnPropertyChanged(nameof(IsGroupGuess));
+    }
+
     public ReceiptLineEditRow(IReadOnlyList<string> products, Action<ReceiptLineEditRow> remove)
     {
         _products = products;
@@ -441,6 +487,7 @@ public sealed partial class ReceiptLineEditRow : ObservableObject
             Quantity = Numbers.Text(line.Quantity, "0.###"),
             Unit = UnitChoices.First(u => u.Value == line.Unit),
             UnitPrice = Numbers.Text(line.UnitPrice),
+            Group = line.Group ?? string.Empty,
 
             // A sum below quantity × price is shown as what it was: a discount.
             Discount = line.LineTotal is { } total && line.Quantity * line.UnitPrice is var gross && decimal.Round(gross, 2, MidpointRounding.AwayFromZero) - total is > 0m and var off
@@ -490,7 +537,7 @@ public sealed partial class ReceiptLineEditRow : ObservableObject
             total = typed == Gross ? null : typed;
         }
 
-        line = new ReceiptLineInput(Product, quantity, Unit.Value, price, total);
+        line = new ReceiptLineInput(Product, quantity, Unit.Value, price, total, string.IsNullOrWhiteSpace(Group) ? null : Group.Trim());
         problem = string.Empty;
         return true;
     }

@@ -69,10 +69,12 @@ public static class DependencyInjection
         services.AddScoped<PolicyPaymentsService>();
         services.AddScoped<IReceiptRepository, ReceiptRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<IProductGroupRepository, ProductGroupRepository>();
         services.AddScoped<IMerchantRepository, MerchantRepository>();
         services.AddScoped<ReceiptImportService>();
         services.AddScoped<ReceiptService>();
         services.AddScoped<ReceiptEntryService>();
+        services.AddScoped<ProductGroupService>();
         services.AddSingleton<AiReading.AnthropicVisionClient>(_ => new(AiHttp.Value));
         services.AddSingleton<AiReading.OpenAiVisionClient>(_ => new(AiHttp.Value));
         services.AddSingleton<AiReading.GeminiVisionClient>(_ => new(AiHttp.Value));

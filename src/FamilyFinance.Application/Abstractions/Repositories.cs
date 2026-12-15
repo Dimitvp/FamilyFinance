@@ -164,6 +164,16 @@ public interface IProductRepository
     void Remove(Product product);
 }
 
+/// <summary>The named product groups and the budget category each counts in (<see cref="ProductGroup"/>).</summary>
+public interface IProductGroupRepository
+{
+    Task<IReadOnlyList<ProductGroup>> ListAsync(CancellationToken cancellationToken);
+
+    void Add(ProductGroup group);
+
+    void Remove(ProductGroup group);
+}
+
 public interface IMerchantRepository
 {
     Task<IReadOnlyList<Merchant>> ListAsync(CancellationToken cancellationToken);

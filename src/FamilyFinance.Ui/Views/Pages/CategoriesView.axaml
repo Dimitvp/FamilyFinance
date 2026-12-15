@@ -2,12 +2,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mi="using:Material.Icons.Avalonia"
              xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
+             xmlns:v="using:FamilyFinance.Ui.Views.Pages"
              x:Class="FamilyFinance.Ui.Views.Pages.CategoriesView"
              x:DataType="p:CategoriesPageViewModel">
   <Grid RowDefinitions="Auto,Auto,*">
     <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,16">
       <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" VerticalAlignment="Center" />
-      <Button Grid.Column="1" Classes="primary" Command="{Binding AddCommand}">
+      <Button Grid.Column="1" Classes="primary" Command="{Binding AddCommand}" IsVisible="{Binding ShowsCategories}">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
           <TextBlock Text="Нова категория" />
@@ -19,10 +20,13 @@
       <StackPanel Orientation="Horizontal">
         <RadioButton Classes="segment" GroupName="categoryKind" Content="Разходи" IsChecked="{Binding ShowsExpenses}" />
         <RadioButton Classes="segment" GroupName="categoryKind" Content="Приходи" IsChecked="{Binding ShowsIncome}" />
+        <RadioButton Classes="segment" GroupName="categoryKind" Content="Групи продукти" IsChecked="{Binding ShowsProductGroups}" />
       </StackPanel>
     </Border>
 
-    <ScrollViewer Grid.Row="2" Padding="0,0,8,0">
+    <v:ProductGroupsView Grid.Row="2" DataContext="{Binding Groups}" IsVisible="{Binding $parent[UserControl].((p:CategoriesPageViewModel)DataContext).ShowsGroups}" />
+
+    <ScrollViewer Grid.Row="2" Padding="0,0,8,0" IsVisible="{Binding ShowsCategories}">
       <Border Classes="card" Padding="8" MaxWidth="900" HorizontalAlignment="Left">
         <ItemsControl ItemsSource="{Binding Rows}">
           <ItemsControl.ItemTemplate>

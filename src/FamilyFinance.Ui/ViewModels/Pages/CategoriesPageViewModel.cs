@@ -19,29 +19,62 @@ public sealed partial class CategoriesPageViewModel(AppState state, IScopeRunner
     [ObservableProperty]
     private CategoryKind _kind = CategoryKind.Expense;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsCategories))]
+    private bool _showsGroups;
+
+    /// <summary>The third segment: the groups of products from the receipts.</summary>
+    public ProductGroupsViewModel Groups { get; } = new(scopes);
+
+    public bool ShowsCategories => !ShowsGroups;
+
     public override string Title => "Категории";
 
     public bool ShowsExpenses
     {
-        get => Kind == CategoryKind.Expense;
-        set
-        {
-            if (value)
-            {
-                Kind = CategoryKind.Expense;
-            }
-        }
+        get => Kind == CategoryKind.Expense && !ShowsGroups;
+        set => Show(value, CategoryKind.Expense);
     }
 
     public bool ShowsIncome
     {
-        get => Kind == CategoryKind.Income;
+        get => Kind == CategoryKind.Income && !ShowsGroups;
+        set => Show(value, CategoryKind.Income);
+    }
+
+    public bool ShowsProductGroups
+    {
+        get => ShowsGroups;
         set
         {
-            if (value)
+            if (value && !ShowsGroups)
             {
-                Kind = CategoryKind.Income;
+                ShowsGroups = true;
+                OnPropertyChanged(nameof(ShowsExpenses));
+                OnPropertyChanged(nameof(ShowsIncome));
+                _ = Groups.LoadAsync();
             }
+        }
+    }
+
+    private void Show(bool value, CategoryKind kind)
+    {
+        if (!value)
+        {
+            return;
+        }
+
+        var wasGroups = ShowsGroups;
+        ShowsGroups = false;
+        OnPropertyChanged(nameof(ShowsProductGroups));
+        if (Kind != kind)
+        {
+            Kind = kind;
+        }
+        else if (wasGroups)
+        {
+            OnPropertyChanged(nameof(ShowsExpenses));
+            OnPropertyChanged(nameof(ShowsIncome));
         }
     }
 
@@ -49,6 +82,11 @@ public sealed partial class CategoriesPageViewModel(AppState state, IScopeRunner
 
     public override async Task LoadAsync()
     {
+        if (ShowsGroups)
+        {
+            await Groups.LoadAsync();
+        }
+
         var (categories, usage) = await scopes.RunAsync(async sp =>
         {
             var lookups = sp.GetRequiredService<ILookupQueries>();

@@ -9,7 +9,8 @@ namespace FamilyFinance.Application.Receipts;
 
 /// <summary>One line as typed: the product, how much (pieces, kg or l) and the price for one.</summary>
 /// <param name="LineTotal">What the line cost when it differs from quantity × price (a discount); otherwise null.</param>
-public sealed record ReceiptLineInput(string Product, decimal Quantity, QuantityUnit Unit, decimal UnitPrice, decimal? LineTotal = null)
+/// <param name="Group">The product's group (Категории → „Групи продукти“); blank keeps the product's own, or „друго“ for a new one.</param>
+public sealed record ReceiptLineInput(string Product, decimal Quantity, QuantityUnit Unit, decimal UnitPrice, decimal? LineTotal = null, string? Group = null)
 {
     public decimal Total => LineTotal ?? decimal.Round(Quantity * UnitPrice, 2, MidpointRounding.AwayFromZero);
 }
@@ -60,7 +61,8 @@ public sealed class ReceiptEntryService(
                 l.Quantity,
                 l.Unit,
                 l.UnitPrice.Amount,
-                l.LineTotal.Amount == decimal.Round(l.Quantity * l.UnitPrice.Amount, 2, MidpointRounding.AwayFromZero) ? null : l.LineTotal.Amount))
+                l.LineTotal.Amount == decimal.Round(l.Quantity * l.UnitPrice.Amount, 2, MidpointRounding.AwayFromZero) ? null : l.LineTotal.Amount,
+                l.ProductId is { } pid && catalog.Find(pid) is { } p ? p.Category : null))
             .ToList();
         var total = receipt.Total.Amount == lines.Sum(l => l.Total) ? (decimal?)null : receipt.Total.Amount;
         return new ReceiptInput(receipt.StoreName, receipt.IssuedAt, total, receipt.Owner.MemberId, lines, [.. paidBy.Select(t => t.Id)]);
@@ -103,6 +105,13 @@ public sealed class ReceiptEntryService(
             var name = line.Product.Trim();
             var added = receipt.AddLine(name, line.Quantity, line.Unit, new Money(line.UnitPrice, currency), new Money(line.Total, currency));
             catalog.Assign(added, name);
+
+            // The group belongs to the product, so it moves for every receipt the product is on.
+            if (line.Group?.Trim() is { Length: > 0 } group && added.ProductId is { } productId && catalog.Find(productId) is { } product
+                && !string.Equals(product.Category.Trim(), group, StringComparison.OrdinalIgnoreCase))
+            {
+                product.ChangeCategory(group);
+            }
         }
 
         foreach (var photo in input.NewPhotos ?? [])

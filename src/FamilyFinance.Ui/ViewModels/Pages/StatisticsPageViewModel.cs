@@ -290,6 +290,7 @@ public sealed class CategoryEntryRow
             string.IsNullOrWhiteSpace(item.Note) || item.ParentCategory is null ? null : item.Title,
             item.AccountName,
             item.Kind == TransactionKind.Refund ? "възстановени" : null,
+            item.ReceiptPart ? "част от плащането, по бележката" : null,
         }.Where(x => x is not null));
         Amount = (item.Kind == TransactionKind.Refund ? "−" : string.Empty) + Formats.Money(item.AmountInBase);
     }

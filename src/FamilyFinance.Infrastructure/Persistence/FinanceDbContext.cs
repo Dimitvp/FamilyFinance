@@ -40,6 +40,8 @@ public sealed class FinanceDbContext(DbContextOptions<FinanceDbContext> options)
 
     public DbSet<Product> Products => Set<Product>();
 
+    public DbSet<ProductGroup> ProductGroups => Set<ProductGroup>();
+
     public DbSet<Merchant> Merchants => Set<Merchant>();
 
     public DbSet<AttachmentOrientation> AttachmentOrientations => Set<AttachmentOrientation>();

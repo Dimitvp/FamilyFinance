@@ -46,6 +46,12 @@ public sealed record TransactionListItem(
 {
     /// <summary>The payment the record is a part of, when it is split across categories (the main part's id).</summary>
     public Guid? SplitGroupId { get; init; }
+
+    /// <summary>
+    /// Only the part of the payment counted here by its receipt (variant „В“): the amount is that part, the payment
+    /// itself is whole.
+    /// </summary>
+    public bool ReceiptPart { get; init; }
 }
 
 /// <summary>Icon and colour the user chose for a category (a subcategory inherits its parent's); nulls mean "pick by name".</summary>

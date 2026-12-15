@@ -99,6 +99,20 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
     }
 }
 
+/// <summary>
+/// No foreign key to the category (a group pointing at a deleted category simply counts in the payment's), and the
+/// name is not unique, so two devices naming the same group never clash in sync — the oldest row is read.
+/// </summary>
+internal sealed class ProductGroupConfiguration : IEntityTypeConfiguration<ProductGroup>
+{
+    public void Configure(EntityTypeBuilder<ProductGroup> builder)
+    {
+        builder.HasKey(g => g.Id);
+        builder.Property(g => g.Name).HasMaxLength(60);
+        builder.HasIndex(g => g.Name);
+    }
+}
+
 internal sealed class HouseholdSettingsConfiguration : IEntityTypeConfiguration<Domain.Household.HouseholdSettings>
 {
     public void Configure(EntityTypeBuilder<Domain.Household.HouseholdSettings> builder)
