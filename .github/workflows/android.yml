@@ -15,8 +15,10 @@ on:
 permissions:
   contents: write
 
+# One queue per branch: a newer push cancels the older build of the same branch, but a pull request never cancels
+# the build on main (which publishes the APK), nor main a pull request's check.
 concurrency:
-  group: android
+  group: android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
