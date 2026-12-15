@@ -1,12 +1,15 @@
 ﻿# Пробна версия на „Семейни финанси“ от pull request: върху КОПИЕ на твоите данни и без синхронизация.
 # Пуска се с „Start-Preview.cmd“ от същата папка. Истинските данни, телефоните и семейството не се пипат.
-param([switch]$Keep)  # -Keep: продължава със старото копие, вместо да вземе ново
+param(
+    [switch]$Keep,     # -Keep: продължава със старото копие, вместо да вземе ново
+    [string]$App       # друг FamilyFinance.exe (run-branch.ps1 го дава); иначе app\FamilyFinance.exe до скрипта
+)
 
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $real = Join-Path $env:LOCALAPPDATA 'FamilyFinance'
 $copy = Join-Path $env:LOCALAPPDATA 'FamilyFinance-preview'
-$exe = Join-Path $here 'app\FamilyFinance.exe'
+$exe = if ($App) { $App } else { Join-Path $here 'app\FamilyFinance.exe' }
 
 if (-not (Test-Path (Join-Path $real 'finance.db'))) {
     Write-Host "Няма данни в $real — пробата ще започне празна."
