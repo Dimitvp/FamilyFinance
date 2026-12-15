@@ -92,10 +92,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view android >/dev/null 2>&1 || gh release create android --prerelease --title "Android (APK)" --notes "The latest Android build. Install the APK on the phone; a newer one installs over it."
-          gh release upload android out/FamilyFinance-*.apk --clobber
-          # Only the newest APK stays (the old "-fast" ones go too), so there is no doubt which to install.
           keep=$(cd out && ls FamilyFinance-*.apk)
-          gh release view android --json assets --jq ".assets[].name" | grep -vxF "$keep" | while read -r old; do gh release delete-asset android "$old" --yes; done
+          # The same file under a name that never changes, for the download link on the site.
+          cp "out/$keep" out/FamilyFinance.apk
+          gh release upload android "out/$keep" out/FamilyFinance.apk --clobber
+          # Only the newest APK stays (the old "-fast" ones go too), so there is no doubt which to install.
+          gh release view android --json assets --jq ".assets[].name" | grep -vxF -e "$keep" -e FamilyFinance.apk | while read -r old; do gh release delete-asset android "$old" --yes; done
 
   # Does it start? The same app, built for the emulator's processor (the phone APK is for ARM only), installed on an
   # Android emulator and started: it must still be running and on the screen, with no crash in the system log.
