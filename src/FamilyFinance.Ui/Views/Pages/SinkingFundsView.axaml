@@ -49,7 +49,7 @@
       <Button Classes="primary tool2" Command="{Binding AddCommand}" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
-          <TextBlock Text="Нова копчинка" />
+          <TextBlock Text="Нова купчинка" />
         </StackPanel>
       </Button>
     </Grid>

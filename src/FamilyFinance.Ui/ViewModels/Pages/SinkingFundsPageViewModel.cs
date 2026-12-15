@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FamilyFinance.Ui.ViewModels.Pages;
 
 /// <summary>
-/// "Копчинки": certain payments and how much to set aside each month so a big bill never comes as a shock.
+/// "Купчинки": certain payments and how much to set aside each month so a big bill never comes as a shock.
 /// Monthly bills are listed separately; periodic ones show a 12-month strip with due months marked.
 /// </summary>
 public sealed partial class SinkingFundsPageViewModel(AppState state, IScopeRunner scopes, IDialogHost dialogs, Func<SinkingFundEditorViewModel> newEditor)
@@ -29,7 +29,7 @@ public sealed partial class SinkingFundsPageViewModel(AppState state, IScopeRunn
     [ObservableProperty]
     private string _annualTotal = Formats.Money(0);
 
-    public override string Title => "Копчинки";
+    public override string Title => "Купчинки";
 
     public ObservableCollection<FundRow> Periodic { get; } = [];
 

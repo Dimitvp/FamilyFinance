@@ -102,6 +102,9 @@ public sealed record CategorySpending(Guid? CategoryId, string Category, decimal
 {
     /// <summary>How the category's amount splits between its subcategories; empty when nothing was booked on one.</summary>
     public IReadOnlyList<SubcategorySpending> Subcategories { get; init; } = [];
+
+    /// <summary>The month's records in the category, newest first (refunds included).</summary>
+    public IReadOnlyList<TransactionListItem> Entries { get; init; } = [];
 }
 
 /// <param name="CategoryId">The subcategory; null for what was booked on the parent category itself.</param>

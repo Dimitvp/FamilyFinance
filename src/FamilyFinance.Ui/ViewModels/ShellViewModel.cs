@@ -182,7 +182,7 @@ public sealed partial class ShellViewModel : ViewModelBase
             Group(
                 "СПЕСТЯВАНЕ И БЪДЕЩЕ",
                 new NavItem("Цели", MaterialIconKind.FlagCheckered, goals),
-                new NavItem("Копчинки", MaterialIconKind.PiggyBank, sinkingFunds),
+                new NavItem("Купчинки", MaterialIconKind.PiggyBank, sinkingFunds),
                 new NavItem("Инвестиции", MaterialIconKind.ChartLine, investments),
                 new NavItem("Инвестиционна торта", MaterialIconKind.CakeVariant, cake),
                 new NavItem("Дивиденти", MaterialIconKind.CashPlus, dividends),

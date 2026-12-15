@@ -25,7 +25,7 @@ public sealed partial class SinkingFundEditorViewModel(IScopeRunner scopes, AppS
     [ObservableProperty]
     private OwnerOption? _owner;
 
-    public override string Title => _editingId is null ? "Нова копчинка" : "Копчинка";
+    public override string Title => _editingId is null ? "Нова купчинка" : "Купчинка";
 
     public bool IsEditing => _editingId is not null;
 

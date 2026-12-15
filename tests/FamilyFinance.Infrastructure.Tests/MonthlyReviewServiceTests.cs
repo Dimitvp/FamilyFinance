@@ -28,7 +28,7 @@ public sealed class MonthlyReviewServiceTests : IAsyncLifetime
     public async Task NotesAndMarks_AreKeptPerMonth()
     {
         var rule = await Run(s => s.AddPrincipleAsync("Не купувам на изплащане", default));
-        await Run(s => s.SaveNotesAsync(new DateOnly(2026, 11, 20), "Без заеми", "Повече в копчинките", default));
+        await Run(s => s.SaveNotesAsync(new DateOnly(2026, 11, 20), "Без заеми", "Повече в купчинките", default));
         await Run(s => s.MarkAsync(November, rule, PrincipleOutcome.Kept, default));
 
         var november = await Run(s => s.LoadAsync(November, Everyone, default));

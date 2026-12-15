@@ -76,7 +76,7 @@
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="p:CategorySlice">
                   <StackPanel>
-                  <Grid ColumnDefinitions="Auto,Auto,*,Auto" Classes="legendrow" Classes.hot="{Binding IsHovered}" Background="Transparent">
+                  <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" Classes="legendrow" Classes.hot="{Binding IsHovered}" Background="Transparent">
                     <Border Width="52" Padding="0,3" CornerRadius="7" Background="{Binding Color, Converter={StaticResource Hex}}" VerticalAlignment="Center">
                       <TextBlock Text="{Binding Share}" Foreground="#101318" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" />
                     </Border>
@@ -90,7 +90,12 @@
                       <TextBlock Text="{Binding SubcategoryHint}" Classes="muted" FontSize="11" IsVisible="{Binding HasSubcategories}" TextWrapping="Wrap" />
                     </StackPanel>
                     <TextBlock Grid.Column="3" Text="{Binding Amount}" Classes="amount" VerticalAlignment="Center" />
-                    <Border Grid.ColumnSpan="4" Classes="legendmark" Background="{Binding Color, Converter={StaticResource Hex}}" />
+                    <!-- Click opens the category's records; a second click closes it -->
+                    <Panel Grid.Column="4" Width="18" Margin="8,0,0,0" VerticalAlignment="Center">
+                      <mi:MaterialIcon Kind="ChevronDown" Width="18" Height="18" IsVisible="{Binding IsHighlighted}" Foreground="{DynamicResource MutedBrush}" />
+                      <mi:MaterialIcon Kind="ChevronRight" Width="18" Height="18" IsVisible="{Binding !IsHighlighted}" Foreground="{DynamicResource MutedBrush}" />
+                    </Panel>
+                    <Border Grid.ColumnSpan="5" Classes="legendmark" Background="{Binding Color, Converter={StaticResource Hex}}" />
                   </Grid>
                   <!-- Subcategories: the selected category's split -->
                   <ItemsControl ItemsSource="{Binding Subcategories}" Margin="64,6,0,4">
@@ -115,6 +120,21 @@
                           <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Minimum="0" Maximum="100" Value="{Binding SharePercent}"
                                        Height="4" MinHeight="4" Margin="0,4,0,0"
                                        Foreground="{Binding $parent[ListBoxItem].((p:CategorySlice)DataContext).Color, Converter={StaticResource Hex}}" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <!-- Records: the opened category's entries of the month -->
+                  <ItemsControl ItemsSource="{Binding Entries}" IsVisible="{Binding IsHighlighted}" Margin="64,6,26,8">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="p:CategoryEntryRow">
+                        <Grid ColumnDefinitions="44,*,Auto" Margin="0,3">
+                          <TextBlock Text="{Binding Date}" Classes="muted" FontSize="12" />
+                          <StackPanel Grid.Column="1">
+                            <TextBlock Text="{Binding Title}" FontSize="12" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+                          </StackPanel>
+                          <TextBlock Grid.Column="2" Text="{Binding Amount}" FontSize="12" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
                         </Grid>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>

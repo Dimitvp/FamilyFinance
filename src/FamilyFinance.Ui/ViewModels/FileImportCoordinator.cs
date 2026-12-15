@@ -79,7 +79,7 @@ public sealed class FileImportCoordinator(
                     {
                         using var json = new MemoryStream(file.Content, writable: false);
                         var r = await sp.GetRequiredService<SetupImportService>().ImportAsync(SetupImportService.Parse(json), CancellationToken.None);
-                        return $"Начални данни: нови членове {r.MembersAdded}, нови сметки {r.AccountsAdded}, изравнени салда {r.BalancesReconciled}, копчинки +{r.PaymentsAdded} / обновени {r.PaymentsUpdated}, фишове {r.PayslipsImported}.";
+                        return $"Начални данни: нови членове {r.MembersAdded}, нови сметки {r.AccountsAdded}, изравнени салда {r.BalancesReconciled}, купчинки +{r.PaymentsAdded} / обновени {r.PaymentsUpdated}, фишове {r.PayslipsImported}.";
                     }));
                     state.NotifyDataChanged();
                     break;

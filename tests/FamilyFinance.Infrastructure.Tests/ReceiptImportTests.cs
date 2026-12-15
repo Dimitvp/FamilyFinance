@@ -87,6 +87,10 @@ public sealed class ReceiptImportTests : IAsyncLifetime
         var stores = await Queries().MerchantIndexAsync(OwnerFilter.Everyone, default);
         Assert.Equal("Lidl", stores[0].Merchant);
         Assert.True(stores[0].Index < 100m && stores[1].Index > 100m);
+        Assert.Equal(stores[0].ComparedProducts, stores[0].Products.Count);
+        Assert.All(stores[0].Products, p => Assert.True(p.DifferencePercent < 0m));
+        var breadAtLidl = stores[0].Products.Single(p => p.ProductId == bread.Id);
+        Assert.Equal((2.10m, 2.31m, -9.1m), (breadAtLidl.Here, breadAtLidl.Everywhere, breadAtLidl.DifferencePercent)); // (2.00+2.20)/2 against (2.00+2.40+2.20+2.64)/4
 
         var index = await Queries().PersonalInflationAsync(OwnerFilter.Everyone, default);
         Assert.Equal(2, index.Count);

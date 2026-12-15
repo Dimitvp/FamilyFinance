@@ -100,6 +100,17 @@ public sealed class AppUnderTest : IAsyncDisposable
         await SettleAsync();
     }
 
+    /// <summary>Clicks a visible text that is not a button (a row in a list), as a person would.</summary>
+    public async Task ClickTextAsync(string text)
+    {
+        var block = Window.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.IsEffectivelyVisible && t.Text == text)
+            ?? throw new InvalidOperationException($"Няма видим текст „{text}“.");
+        var centre = block.TranslatePoint(new Point(block.Bounds.Width / 2, block.Bounds.Height / 2), Window)!.Value;
+        Window.MouseDown(centre, MouseButton.Left);
+        Window.MouseUp(centre, MouseButton.Left);
+        await SettleAsync();
+    }
+
     /// <summary>Types into the visible field with this placeholder, then presses Enter if asked.</summary>
     public async Task TypeAsync(string placeholder, string text, bool enter = false)
     {
