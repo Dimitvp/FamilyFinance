@@ -31,10 +31,17 @@
           <TextBox Text="{Binding Name}" PlaceholderText="напр. Бира Пиринско кен 0,5 л" />
         </StackPanel>
         <StackPanel Grid.Column="2">
-          <TextBlock Text="Категория" Classes="label" />
+          <TextBlock Text="Група (от бележките)" Classes="label" />
           <AutoCompleteBox Text="{Binding Category}" ItemsSource="{Binding Categories}" FilterMode="Contains" MinimumPrefixLength="0" />
         </StackPanel>
       </Grid>
+      <!-- Optional: only matters for „Раздели по бележката“ -->
+      <TextBlock Text="В бюджета се брои като (по желание — при „Раздели по бележката“)" Classes="label" />
+      <ComboBox ItemsSource="{Binding BudgetCategories}" SelectedItem="{Binding BudgetCategory}" MinWidth="260" HorizontalAlignment="Left">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="d:BudgetCategoryChoice"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
       <TextBlock Text="{Binding MergeNote}" FontSize="12" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
                  IsVisible="{Binding MergeNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <TextBlock Text="Разфасовка — по нея се сравнява цената за кг, л или брой" Classes="label" />

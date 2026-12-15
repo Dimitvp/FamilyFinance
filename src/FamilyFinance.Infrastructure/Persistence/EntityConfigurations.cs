@@ -99,6 +99,20 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
     }
 }
 
+/// <summary>
+/// No foreign key to the category: a mapping to a deleted category is simply ignored, and the group is not unique,
+/// so two devices that set the same group never clash in sync (one of the two is read; setting the group again leaves one).
+/// </summary>
+internal sealed class ProductGroupCategoryConfiguration : IEntityTypeConfiguration<ProductGroupCategory>
+{
+    public void Configure(EntityTypeBuilder<ProductGroupCategory> builder)
+    {
+        builder.HasKey(g => g.Id);
+        builder.Property(g => g.Group).HasMaxLength(60);
+        builder.HasIndex(g => g.Group);
+    }
+}
+
 internal sealed class HouseholdSettingsConfiguration : IEntityTypeConfiguration<Domain.Household.HouseholdSettings>
 {
     public void Configure(EntityTypeBuilder<Domain.Household.HouseholdSettings> builder)

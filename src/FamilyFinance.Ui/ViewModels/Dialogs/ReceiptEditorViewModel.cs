@@ -20,7 +20,7 @@ namespace FamilyFinance.Ui.ViewModels.Dialogs;
 /// A receipt typed in by hand, or one being corrected: the store, when, each product with quantity and price,
 /// and the payment it belongs to. Lines count as the named products, so prices and inflation follow at once.
 /// </summary>
-public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState state, TimeZoneInfo timeZone, IFilePicker files) : DialogViewModel
+public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState state, TimeZoneInfo timeZone, IFilePicker files, IReceiptSplitStore splitStore) : DialogViewModel
 {
     /// <summary>How far from the receipt's date a payment may be and still be offered.</summary>
     private const int PaymentWindowDays = 3;
@@ -141,7 +141,14 @@ public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState
         {
             // Off the screen's thread: saving loads the whole product list to match every line, copies the photos and
             // writes — over half a second on a phone, during which the screen used to freeze.
-            await scopes.RunInBackgroundAsync(sp => sp.GetRequiredService<ReceiptEntryService>().SaveAsync(_editingId, input, CancellationToken.None));
+            var split = splitStore.SplitNewReceipts;
+            await scopes.RunInBackgroundAsync(async sp =>
+            {
+                var receiptId = await sp.GetRequiredService<ReceiptEntryService>().SaveAsync(_editingId, input, CancellationToken.None);
+
+                // Only when turned on (Цени → „Продукти в бюджета“): the payment split by the receipt, as if by hand.
+                return split ? await sp.GetRequiredService<ReceiptSplitService>().SplitPaymentsOfAsync(receiptId, CancellationToken.None) : 0;
+            });
             Host?.Close();
             state.NotifyDataChanged();
         }

@@ -53,6 +53,14 @@ public interface IShoppingListViewStore
     void SaveShoppingGroupClosed(string group, bool closed);
 }
 
+/// <summary>Whether a receipt saved on this device splits its payment by itself (off unless the person turns it on).</summary>
+public interface IReceiptSplitStore
+{
+    bool SplitNewReceipts { get; }
+
+    void SaveSplitNewReceipts(bool split);
+}
+
 /// <summary>How the app looks: dark (the default), light, or as the operating system is set.</summary>
 public enum AppTheme
 {
@@ -72,7 +80,7 @@ public interface IThemeStore
 /// settings.json in the data folder. On Windows the token is encrypted with DPAPI for the current Windows user,
 /// so a copied settings file is useless elsewhere.
 /// </summary>
-internal sealed class JsonAppSettingsStore : IAppSettingsStore, IShopFilterStore, ISidebarStore, IThemeStore, IShoppingListViewStore, Application.Receipts.Reading.IAiReaderSettingsStore
+internal sealed class JsonAppSettingsStore : IAppSettingsStore, IShopFilterStore, ISidebarStore, IThemeStore, IShoppingListViewStore, IReceiptSplitStore, Application.Receipts.Reading.IAiReaderSettingsStore
 {
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("FamilyFinance.Settings");
     private readonly string _file = Path.Combine(AppPaths.DataFolder, "settings.json");
@@ -155,6 +163,10 @@ internal sealed class JsonAppSettingsStore : IAppSettingsStore, IShopFilterStore
     public AppTheme Theme => Load().Theme ?? AppTheme.Dark;
 
     public void SaveTheme(AppTheme theme) => Save(Load() with { Theme = theme });
+
+    public bool SplitNewReceipts => Load().SplitNewReceipts;
+
+    public void SaveSplitNewReceipts(bool split) => Save(Load() with { SplitNewReceipts = split });
 
     public bool ShoppingByName => Load().ShoppingByName;
 
@@ -239,5 +251,6 @@ internal sealed class JsonAppSettingsStore : IAppSettingsStore, IShopFilterStore
         Guid? OwnerFilterMemberId = null,
         AppTheme? Theme = null,
         bool ShoppingByName = false,
-        List<string>? ShoppingClosedGroups = null);
+        List<string>? ShoppingClosedGroups = null,
+        bool SplitNewReceipts = false);
 }

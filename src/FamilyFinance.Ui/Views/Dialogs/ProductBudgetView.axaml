@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.ProductBudgetView"
+             x:DataType="d:ProductBudgetViewModel">
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+      <TextBlock Text="{Binding Title}" Classes="h1" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+    </Grid>
+    <TextBlock DockPanel.Dock="Top" Classes="muted" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"
+               Text="По желание. Когато плащане има касова бележка, „Раздели по бележката“ слага всеки продукт в категорията на групата му: бирата в „Бира“, препаратите в „Домакински“. Група с „—“ остава в категорията на плащането. Един продукт може да се брои другаде от групата си — от „Редактирай“ в Цени." />
+
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <CheckBox IsChecked="{Binding SplitNewReceipts}">
+        <TextBlock TextWrapping="Wrap" Text="Разделяй сам плащането на всяка нова бележка, въведена на това устройство" />
+      </CheckBox>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+        <TextBlock Text="{Binding PastNote}" Classes="muted" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Content="Раздели ги" Command="{Binding SplitPastCommand}" IsVisible="{Binding HasPast}"
+                ToolTip.Tip="Разделя вече въведените плащания по бележките им (всяко може да се върне от „Раздели по категории“)" />
+      </Grid>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Button Content="Затвори" Command="{Binding CancelCommand}" />
+        <Button Classes="primary" Content="Запази" Command="{Binding SaveCommand}" />
+      </StackPanel>
+    </StackPanel>
+
+    <ScrollViewer>
+      <ItemsControl ItemsSource="{Binding Groups}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="d:ProductGroupRow">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,3">
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding Group}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Products}" Classes="muted" FontSize="11" />
+              </StackPanel>
+              <ComboBox Grid.Column="1" Width="230" ItemsSource="{Binding $parent[UserControl].((d:ProductBudgetViewModel)DataContext).Choices, FallbackValue={x:Null}}"
+                        SelectedItem="{Binding Choice}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="d:BudgetCategoryChoice"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

@@ -69,6 +69,7 @@ public static class DependencyInjection
         services.AddScoped<PolicyPaymentsService>();
         services.AddScoped<IReceiptRepository, ReceiptRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<IProductGroupCategoryRepository, ProductGroupCategoryRepository>();
         services.AddScoped<IMerchantRepository, MerchantRepository>();
         services.AddScoped<ReceiptImportService>();
         services.AddScoped<ReceiptService>();
@@ -87,6 +88,8 @@ public static class DependencyInjection
         services.AddSingleton<IAllocationPolicy, EvenMonthlyAllocationPolicy>();
         services.AddScoped<TransactionService>();
         services.AddScoped<TransactionSplitService>();
+        services.AddScoped<ReceiptSplitService>();
+        services.AddScoped<ProductBudgetService>();
         services.AddSingleton<IAttachmentStore>(new Storage.FileAttachmentStore(attachmentsFolder));
         if (provider == DatabaseProvider.Sqlite)
         {
