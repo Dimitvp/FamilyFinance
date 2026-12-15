@@ -22,6 +22,9 @@ public sealed record ReceiptSplit(IReadOnlyList<SplitPart> Parts, string? Proble
     public static ReceiptSplit Cannot(string problem, bool hasReceipt = true) => new([], problem, []) { HasReceipt = hasReceipt };
 }
 
+/// <summary>A payment split exactly as its receipt says under the current settings — most likely split by the receipt.</summary>
+public sealed record SplitByReceipt(Guid PaymentId, DateTimeOffset At, string? Note, string Currency, decimal Total, IReadOnlyList<SplitPart> Parts);
+
 /// <summary>
 /// "Раздели по бележката". All optional: with no product or group given a category, nothing is ever split, and the
 /// payment counts in one category as before.
@@ -84,6 +87,43 @@ public sealed class ReceiptSplitService(
 
         return split;
     }
+
+    /// <summary>
+    /// Split payments whose parts are exactly what their receipt gives under the current settings: the ones split by
+    /// the receipt (by hand, by „Раздели ги“ or by themselves). A split made by hand almost never matches to the cent,
+    /// so it is left out. Newest first.
+    /// </summary>
+    public async Task<IReadOnlyList<SplitByReceipt>> SplitByReceiptAsync(CancellationToken cancellationToken)
+    {
+        var budget = await BudgetCategories.LoadAsync(products, groups, categories, cancellationToken).ConfigureAwait(false);
+        var result = new List<SplitByReceipt>();
+        foreach (var main in (await transactions.ListExpensesAsync(cancellationToken).ConfigureAwait(false))
+                     .Where(t => t.SplitGroupId == t.Id && t.ReceiptId is not null)
+                     .OrderByDescending(t => t.OccurredAt))
+        {
+            var now = await splitter.GetAsync(main.Id, cancellationToken).ConfigureAwait(false);
+            var proposal = await ProposeAsync(main.Id, budget, cancellationToken).ConfigureAwait(false);
+            if (proposal.SplitsAnything && Same(now.Parts, proposal.Parts))
+            {
+                result.Add(new SplitByReceipt(main.Id, main.OccurredAt, main.Note, now.Currency, now.Total, now.Parts));
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Puts a split payment back together, in the category of its first part — the payment's own category, unless
+    /// every line of the receipt had a category of its own (then the largest one's).
+    /// </summary>
+    public async Task JoinAsync(Guid paymentId, CancellationToken cancellationToken)
+    {
+        var now = await splitter.GetAsync(paymentId, cancellationToken).ConfigureAwait(false);
+        await splitter.SaveAsync(now.MainId, [new SplitPart(now.Parts[0].CategoryId, now.Total)], cancellationToken).ConfigureAwait(false);
+    }
+
+    private static bool Same(IReadOnlyList<SplitPart> a, IReadOnlyList<SplitPart> b) =>
+        a.Count == b.Count && a.OrderBy(p => p.CategoryId).ThenBy(p => p.Amount).SequenceEqual(b.OrderBy(p => p.CategoryId).ThenBy(p => p.Amount));
 
     /// <summary>The payments the receipts would split now: with a receipt, not split yet, and a line in another category.</summary>
     public async Task<IReadOnlyList<Guid>> CandidatesAsync(CancellationToken cancellationToken)
