@@ -133,6 +133,9 @@ public interface ITransactionQueries
 
     Task<IReadOnlyList<CategorySpending>> GetByCategoryAsync(int year, int month, TransactionKind kind, OwnerFilter filter, CancellationToken cancellationToken);
 
+    /// <summary>The same for <paramref name="months"/> months from the given one (12 from January: the year).</summary>
+    Task<IReadOnlyList<CategorySpending>> GetByCategoryAsync(int year, int month, int months, TransactionKind kind, OwnerFilter filter, CancellationToken cancellationToken);
+
     /// <summary>Income and expense for the <paramref name="months"/> months ending with the given one.</summary>
     Task<IReadOnlyList<MonthTotals>> GetTrendAsync(int year, int month, int months, OwnerFilter filter, CancellationToken cancellationToken);
 

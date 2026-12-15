@@ -194,6 +194,11 @@
           </Grid>
         </Border>
 
+        <!-- A test environment says so on top of every page, in red (the background is red too) -->
+        <Border DockPanel.Dock="Top" IsVisible="{Binding IsTestEnvironment}" Background="#C62828" Padding="20,6">
+          <TextBlock Text="{Binding TestEnvironmentText}" Foreground="White" FontWeight="Bold" TextWrapping="Wrap" HorizontalAlignment="Center" />
+        </Border>
+
         <!-- Start-up notice (e.g. a restore) -->
         <Border DockPanel.Dock="Top" IsVisible="{Binding HasNotice}" Background="{DynamicResource AccentSoftBrush}" Padding="28,10">
           <Grid ColumnDefinitions="Auto,*,Auto">

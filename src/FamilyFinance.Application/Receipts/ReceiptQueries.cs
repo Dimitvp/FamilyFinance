@@ -86,6 +86,9 @@ public interface IReceiptQueries
     /// <summary>What was bought in the month, by the products' groups from the receipts (Статистика → „По продукти“).</summary>
     Task<IReadOnlyList<ProductGroupSpending>> GroupSpendingAsync(int year, int month, OwnerFilter filter, CancellationToken cancellationToken);
 
+    /// <summary>The same for <paramref name="months"/> months from the given one (12 from January: the year).</summary>
+    Task<IReadOnlyList<ProductGroupSpending>> GroupSpendingAsync(int year, int month, int months, OwnerFilter filter, CancellationToken cancellationToken);
+
     /// <summary>
     /// Expenses within <paramref name="days"/> days of <paramref name="day"/> that pay no other receipt, plus those
     /// already paying <paramref name="receiptId"/>; nearest first.

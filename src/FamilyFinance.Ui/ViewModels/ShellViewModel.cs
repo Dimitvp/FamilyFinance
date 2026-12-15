@@ -79,6 +79,11 @@ public sealed partial class ShellViewModel : ViewModelBase
 
     public bool HasNotice => Notice is not null;
 
+    /// <summary>FAMILYFINANCE_ENVIRONMENT names a test environment: a red banner and background.</summary>
+    public bool IsTestEnvironment { get; } = AppPaths.TestEnvironment is not null;
+
+    public string TestEnvironmentText { get; } = $"ТЕСТОВА СРЕДА „{AppPaths.TestEnvironment}“ — не са истинските ти данни";
+
     [RelayCommand]
     private void DismissNotice() => Notice = null;
 

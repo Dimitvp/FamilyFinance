@@ -45,6 +45,7 @@ public sealed partial class App : Avalonia.Application
         _started.Start();
         _log.Info($"Старт ({Environment.OSVersion}, {Environment.ProcessorCount} ядра)");
         ApplyTheme(new JsonAppSettingsStore().Theme);
+        MarkTestEnvironment();
         var root = new ContentControl();
         Open(root);
 
@@ -173,6 +174,22 @@ public sealed partial class App : Avalonia.Application
                 _ => Avalonia.Styling.ThemeVariant.Dark,
             };
         }
+    }
+
+    /// <summary>
+    /// A test environment (FAMILYFINANCE_ENVIRONMENT) is red at a glance: the background and the side bar, in both
+    /// themes (entries of the app's own resources come before its theme dictionaries), with a banner on top.
+    /// </summary>
+    private void MarkTestEnvironment()
+    {
+        if (AppPaths.TestEnvironment is null)
+        {
+            return;
+        }
+
+        Resources["BgColor"] = Avalonia.Media.Color.Parse("#3A0D12");
+        Resources["BgBrush"] = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#3A0D12"));
+        Resources["SidebarBrush"] = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#4A1118"));
     }
 
     /// <summary>An archive chosen in Settings → "Възстанови" is applied here, before anything opens the database.</summary>

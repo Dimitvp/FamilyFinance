@@ -182,12 +182,17 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
     /// <summary>The group a line counts in: its product's, or "без продукт" for a line never matched to one.</summary>
     internal const string NoProduct = "без продукт";
 
-    public async Task<IReadOnlyList<ProductGroupSpending>> GroupSpendingAsync(int year, int month, OwnerFilter filter, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<ProductGroupSpending>> GroupSpendingAsync(int year, int month, OwnerFilter filter, CancellationToken cancellationToken) =>
+        GroupSpendingAsync(year, month, 1, filter, cancellationToken);
+
+    public async Task<IReadOnlyList<ProductGroupSpending>> GroupSpendingAsync(int year, int month, int months, OwnerFilter filter, CancellationToken cancellationToken)
     {
         var data = await LoadAsync(filter, cancellationToken).ConfigureAwait(false);
+        var first = new DateOnly(year, month, 1);
+        var after = first.AddMonths(months);
         return data.Receipts
             .Where(r => r.Total.Currency == data.BaseCurrency)
-            .Where(r => TimeZoneInfo.ConvertTime(r.IssuedAt, timeZone) is var local && local.Year == year && local.Month == month)
+            .Where(r => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(r.IssuedAt, timeZone).DateTime) is var day && day >= first && day < after)
             .SelectMany(r => r.Lines)
             .Select(l => (Line: l, Product: l.ProductId is { } id && data.Products.TryGetValue(id, out var p) ? p : null))
             .GroupBy(x => x.Product?.Category.Trim() is { Length: > 0 } g ? g : NoProduct, StringComparer.OrdinalIgnoreCase)
