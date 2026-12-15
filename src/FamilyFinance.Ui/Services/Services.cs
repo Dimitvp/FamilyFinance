@@ -156,7 +156,14 @@ internal sealed class AvaloniaFilePicker(Func<TopLevel?> topLevel) : IFilePicker
             FileTypeFilter = [new FilePickerFileType(typeName) { Patterns = extensions.Select(e => $"*{e}").ToList() }],
         });
 
-        return files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
+        var paths = new List<string>();
+        foreach (var file in files)
+        {
+            paths.Add(file.TryGetLocalPath() ?? await PickedCopies.SaveAsync(file.Name, file.OpenReadAsync));
+            file.Dispose();
+        }
+
+        return paths;
     }
 
     public async Task<PickedFile?> PickFileAsync(string title, string typeName, IReadOnlyList<string> extensions)
