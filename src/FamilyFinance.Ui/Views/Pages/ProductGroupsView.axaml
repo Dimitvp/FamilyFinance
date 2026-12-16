@@ -9,6 +9,13 @@
     <!-- Wide: groups on the left, the chosen group's products on the right. Phone: one under the other. -->
     <Style Selector="Border#ProductsCard"><Setter Property="Margin" Value="12,0,0,0" /></Style>
     <!-- A long list: every other row a shade lighter, and the row under the mouse lit, so a box is easy to match to its product -->
+    <Style Selector="Button.groupfield">
+      <Setter Property="Background" Value="{DynamicResource BgBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="MinHeight" Value="32" />
+    </Style>
     <Style Selector="Border.prow">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="CornerRadius" Value="6" />
@@ -86,6 +93,7 @@
               <Button Classes="ghost" Command="{Binding UndoCommand}" Content="Отказ" IsEnabled="{Binding HasChanges}" />
               <Button Classes="ghost" Command="{Binding TakeSuggestionsCommand}" Content="Приеми предложенията" />
             </WrapPanel>
+            <TextBox Text="{Binding Search}" PlaceholderText="Търси продукт или група…" IsVisible="{Binding HasSelection}" />
             <ItemsControl x:Name="ProductList" ItemsSource="{Binding Products}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="p:GroupedProductRow">
@@ -96,8 +104,19 @@
                       <TextBlock Text="{Binding Info}" Classes="muted" FontSize="11" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="2" Classes="productgroup" Width="200">
-                      <AutoCompleteBox Text="{Binding Group}" FilterMode="Contains" MinimumPrefixLength="0"
-                                       ItemsSource="{Binding $parent[ItemsControl].((p:ProductGroupsViewModel)DataContext).GroupNames}" />
+                      <!-- A plain button until clicked: a group box on every row of a long list made the page slow to draw -->
+                      <Button Classes="groupfield" Command="{Binding EditCommand}" IsVisible="{Binding !IsEditing}" HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Left" ToolTip.Tip="Смени групата">
+                        <TextBlock Text="{Binding Group}" TextTrimming="CharacterEllipsis" />
+                      </Button>
+                      <ContentControl Content="{Binding Editor}" IsVisible="{Binding IsEditing}">
+                        <ContentControl.ContentTemplate>
+                          <DataTemplate x:DataType="p:GroupedProductRow">
+                            <AutoCompleteBox Text="{Binding Group}" FilterMode="Contains" MinimumPrefixLength="0" ItemsSource="{Binding GroupNames}"
+                                             AttachedToVisualTree="OnEditorShown" />
+                          </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                      </ContentControl>
                       <Button Classes="ghost" Padding="4,0" FontSize="11" Command="{Binding UseSuggestionCommand}" IsVisible="{Binding HasSuggestion}"
                               ToolTip.Tip="Сложи предложената група (запазва се с „Запази“)">
                         <TextBlock Text="{Binding SuggestionText}" Foreground="{DynamicResource AccentBrush}" TextTrimming="CharacterEllipsis" />
@@ -108,6 +127,7 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <Button Classes="ghost" Content="{Binding MoreText}" Command="{Binding ShowMoreCommand}" IsVisible="{Binding HasMore}" HorizontalAlignment="Center" />
           </StackPanel>
         </Border>
       </Grid>

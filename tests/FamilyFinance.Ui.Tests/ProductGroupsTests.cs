@@ -25,6 +25,15 @@ public sealed class ProductGroupsTests
         Assert.Empty(Layout.Problems(app.Window));
         app.Snap("computer-product-groups");
 
+        // One group box at a time, drawn only on click; a search narrows the long list.
+        var bananas = groups.Products.Single(p => p.Name == "Банани");
+        bananas.EditCommand.Execute(null);
+        water.EditCommand.Execute(null);
+        Assert.Equal((false, true), (bananas.IsEditing, water.IsEditing));
+        groups.Search = "банкя";
+        Assert.Equal([water], groups.Products);
+        groups.Search = string.Empty;
+
         water.UseSuggestionCommand.Execute(null);
         Assert.True(groups.HasChanges);
         await groups.SaveCommand.ExecuteAsync(null);

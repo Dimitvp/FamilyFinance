@@ -28,6 +28,14 @@ public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : Observ
     [ObservableProperty]
     private string? _message;
 
+    private IReadOnlyList<ProductGroupInfo> _shown = [];
+    private List<GroupedProductRow> _all = [];
+    private List<GroupedProductRow> _matching = [];
+
+    [ObservableProperty]
+    private string _search = string.Empty;
+    private GroupedProductRow? _editing;
+
     public ObservableCollection<ProductGroupRow> Groups { get; } = [];
 
     public ObservableCollection<GroupedProductRow> Products { get; } = [];
@@ -43,7 +51,17 @@ public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : Observ
     /// <summary>„друго“ is where the ungrouped products wait; it is not renamed.</summary>
     public bool CanRename => Selected is { IsOther: false };
 
-    public bool HasChanges => Products.Any(p => p.IsChanged);
+    public bool HasChanges => _all.Any(p => p.IsChanged);
+
+    /// <summary>How many more products match than are drawn (the list is drawn a page at a time).</summary>
+    public int More => _matching.Count - Products.Count;
+
+    public bool HasMore => More > 0;
+
+    public string MoreText => $"Покажи още ({More})";
+
+    /// <summary>Products are drawn this many at a time: hundreds of rows made the page slow to open.</summary>
+    public const int PageSize = 40;
 
     public string ProductsTitle => Selected is null ? "Избери група" : $"Продукти в „{Selected.Name}“";
 
@@ -63,6 +81,13 @@ public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : Observ
             }
         }
 
+        // Coming back to the page usually finds the same groups: keep what is drawn (the product list is long).
+        if (groups.SequenceEqual(_shown))
+        {
+            return;
+        }
+
+        _shown = groups;
         var keep = Selected?.Name;
         Groups.Clear();
         GroupNames.Clear();
@@ -109,8 +134,9 @@ public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : Observ
     private async Task LoadProductsAsync()
     {
         var group = Selected?.Name;
-        Products.Clear();
-        OnPropertyChanged(nameof(HasChanges));
+        _editing = null;
+        _all = [];
+        Show();
         if (group is null)
         {
             return;
@@ -122,9 +148,9 @@ public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : Observ
             return;
         }
 
-        foreach (var product in products)
+        _all = [.. products.Select(product =>
         {
-            var row = new GroupedProductRow(product);
+            var row = new GroupedProductRow(product, GroupNames, Edit);
             row.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(GroupedProductRow.Group))
@@ -132,14 +158,63 @@ public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : Observ
                     OnPropertyChanged(nameof(HasChanges));
                 }
             };
+            return row;
+        })];
+        Show();
+    }
+
+    partial void OnSearchChanged(string value) => Show();
+
+    /// <summary>Draws the first page of the products that match the search.</summary>
+    private void Show()
+    {
+        var search = Search.Trim();
+        _matching = search.Length == 0
+            ? _all
+            : [.. _all.Where(p => p.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase) || p.Group.Contains(search, StringComparison.CurrentCultureIgnoreCase))];
+        Products.Clear();
+        foreach (var row in _matching.Take(PageSize))
+        {
             Products.Add(row);
         }
 
+        OnMoreChanged();
+    }
+
+    [RelayCommand]
+    private void ShowMore()
+    {
+        foreach (var row in _matching.Skip(Products.Count).Take(PageSize))
+        {
+            Products.Add(row);
+        }
+
+        OnMoreChanged();
+    }
+
+    private void OnMoreChanged()
+    {
+        OnPropertyChanged(nameof(More));
+        OnPropertyChanged(nameof(HasMore));
+        OnPropertyChanged(nameof(MoreText));
         OnPropertyChanged(nameof(HasChanges));
+    }
+
+    /// <summary>One product's group box at a time: a box per row would make the long list slow to draw.</summary>
+    private void Edit(GroupedProductRow row)
+    {
+        if (_editing is not null && !ReferenceEquals(_editing, row))
+        {
+            _editing.IsEditing = false;
+        }
+
+        _editing = row;
+        row.IsEditing = true;
     }
 
     private async Task SetBudgetAsync(ProductGroupRow row, Guid? categoryId)
     {
+        _shown = [.. _shown.Select(g => g.Name == row.Name ? g with { BudgetCategoryId = categoryId } : g)];
         await ChangeAsync(s => s.SetBudgetAsync(row.Name, categoryId, CancellationToken.None));
         Message = categoryId is null
             ? $"„{row.Name}“ остава в категорията на плащането."
@@ -156,6 +231,7 @@ public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : Observ
         }
 
         await ChangeAsync(s => s.CreateAsync(name, CancellationToken.None));
+        _shown = [];
         NewGroupName = string.Empty;
         Selected = null;
         await LoadAsync();
@@ -175,6 +251,7 @@ public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : Observ
 
         var merges = Groups.Any(g => !ReferenceEquals(g, Selected) && string.Equals(g.Name, to, StringComparison.OrdinalIgnoreCase));
         await ChangeAsync(s => s.RenameAsync(from, to, CancellationToken.None));
+        _shown = [];
         Selected = null;
         await LoadAsync();
         Selected = Groups.FirstOrDefault(g => string.Equals(g.Name, to, StringComparison.OrdinalIgnoreCase)) ?? Selected;
@@ -185,7 +262,7 @@ public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : Observ
     [RelayCommand]
     private void TakeSuggestions()
     {
-        foreach (var p in Products.Where(p => p.Suggestion is not null))
+        foreach (var p in _all.Where(p => p.Suggestion is not null))
         {
             p.Group = p.Suggestion!;
         }
@@ -195,13 +272,14 @@ public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : Observ
     [RelayCommand]
     private async Task SaveAsync()
     {
-        var moves = Products.Where(p => p.IsChanged).ToDictionary(p => p.Id, p => p.Group.Trim());
+        var moves = _all.Where(p => p.IsChanged).ToDictionary(p => p.Id, p => p.Group.Trim());
         if (moves.Count == 0)
         {
             return;
         }
 
         await ChangeAsync(s => s.MoveAsync(moves, CancellationToken.None));
+        _shown = [];
         await LoadAsync();
         Message = moves.Count == 1 ? "1 продукт е преместен." : $"{moves.Count} продукта са преместени.";
     }
@@ -288,8 +366,14 @@ public sealed partial class GroupedProductRow : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsChanged), nameof(IsSuggested))]
     private string _group;
 
-    public GroupedProductRow(GroupedProduct product)
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Editor))]
+    private bool _isEditing;
+
+    public GroupedProductRow(GroupedProduct product, IReadOnlyList<string> groupNames, Action<GroupedProductRow> edit)
     {
+        GroupNames = groupNames;
+        EditCommand = new RelayCommand(() => edit(this));
         Id = product.Id;
         Name = product.Name;
         _original = product.Group;
@@ -299,6 +383,13 @@ public sealed partial class GroupedProductRow : ObservableObject
     }
 
     public Guid Id { get; }
+
+    public IReadOnlyList<string> GroupNames { get; }
+
+    /// <summary>The row itself while its group is being edited (the box is drawn only then), otherwise null.</summary>
+    public GroupedProductRow? Editor => IsEditing ? this : null;
+
+    public IRelayCommand EditCommand { get; }
 
     public string Name { get; }
 
