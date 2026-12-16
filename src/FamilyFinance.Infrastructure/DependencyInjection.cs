@@ -117,7 +117,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Investments.BrokerImportService>();
         services.AddScoped<AccountService>();
         services.AddScoped<AccountDeletionService>();
-        services.AddScoped<ScheduledPaymentService>();
+        services.AddScoped<IScheduledPaymentService, ScheduledPaymentService>();
         services.AddScoped<SetupImportService>();
         services.AddScoped<ILookupQueries, EfLookupQueries>();
 
@@ -145,7 +145,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Law.StatutoryRatesService>();
         services.AddScoped<IImportProfileRepository, ImportProfileRepository>();
         services.AddScoped<Application.Currencies.CurrencyService>();
-        services.AddScoped<Application.Reports.BalanceSheetService>();
+        services.AddScoped<Application.Reports.IBalanceSheetService, Application.Reports.BalanceSheetService>();
         services.AddScoped<IAccountQueries, EfAccountQueries>();
         services.AddScoped<IShoppingListRepository, ShoppingListRepository>();
         services.AddScoped<IShoppingGroupRepository, ShoppingGroupRepository>();
@@ -160,7 +160,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Investments.DividendService>();
         services.AddScoped<IAssetValuationRepository, AssetValuationRepository>();
         services.AddScoped<Application.Assets.AssetValuationRecorder>();
-        services.AddScoped<Application.Assets.PropertyService>();
+        services.AddScoped<Application.Assets.IPropertyService, Application.Assets.PropertyService>();
         services.AddScoped<Application.Investments.TaxYearService>();
         services.AddScoped<Application.Investments.CakeService>();
         services.AddSingleton<Application.Export.ITableWriter, Export.CsvTableWriter>();

@@ -9,12 +9,11 @@ using FamilyFinance.Ui.Visuals;
 using FamilyFinance.Domain.Assets;
 using FamilyFinance.Domain.Common;
 using FamilyFinance.Domain.Transactions;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Dialogs;
 
 /// <summary>A home, car, furniture or gold valued by hand for the personal balance.</summary>
-public sealed partial class AssetEditorViewModel(IScopeRunner scopes, AppState state) : DialogViewModel
+public sealed partial class AssetEditorViewModel(IScoped<IBalanceSheetService> balanceSheet, IScoped<ILookupQueries> lookups, AppState state) : DialogViewModel
 {
     private Guid? _id;
 
@@ -101,15 +100,13 @@ public sealed partial class AssetEditorViewModel(IScopeRunner scopes, AppState s
     public async Task InitializeAsync(Guid? id, AssetKind? kind = null)
     {
         _id = id;
-        var (members, input, accounts, categories) = await scopes.RunAsync(async sp =>
-        {
-            var lookups = sp.GetRequiredService<ILookupQueries>();
-            return (
-                await lookups.MembersAsync(CancellationToken.None),
-                id is { } existing ? await sp.GetRequiredService<BalanceSheetService>().GetAssetAsync(existing, CancellationToken.None) : null,
-                await lookups.AccountsAsync(CancellationToken.None),
-                await lookups.CategoriesAsync(CancellationToken.None));
-        });
+        var (members, accounts, categories) = await lookups.RunAsync(async queries => (
+            await queries.MembersAsync(CancellationToken.None),
+            await queries.AccountsAsync(CancellationToken.None),
+            await queries.CategoriesAsync(CancellationToken.None)));
+        var input = id is { } existing
+            ? await balanceSheet.RunAsync(service => service.GetAssetAsync(existing, CancellationToken.None))
+            : null;
         Fill(Loans, accounts.Where(a => a.Type == "Loan").Select(a => new Choice(a.Id, a.Name)));
         Fill(IncomeCategories, categories.Where(c => c.Kind == CategoryKind.Income).Select(c => new Choice(c.Id, c.Name)));
         Fill(ExpenseCategories, categories.Where(c => c.Kind == CategoryKind.Expense).Select(c => new Choice(c.Id, c.Name)));
@@ -178,7 +175,7 @@ public sealed partial class AssetEditorViewModel(IScopeRunner scopes, AppState s
             IsGold ? pieces : null, IsGold ? PricePages : null, property);
         try
         {
-            await scopes.RunAsync(sp => sp.GetRequiredService<BalanceSheetService>().SaveAssetAsync(_id, input, CancellationToken.None));
+            await balanceSheet.RunAsync(service => service.SaveAssetAsync(_id, input, CancellationToken.None));
             Host?.Close();
             state.NotifyDataChanged();
         }
@@ -212,11 +209,7 @@ public sealed partial class AssetEditorViewModel(IScopeRunner scopes, AppState s
             return;
         }
 
-        await scopes.RunAsync(async sp =>
-        {
-            await sp.GetRequiredService<BalanceSheetService>().DeleteAssetAsync(id, CancellationToken.None);
-            return true;
-        });
+        await balanceSheet.RunAsync(service => service.DeleteAssetAsync(id, CancellationToken.None));
         Host?.Close();
         state.NotifyDataChanged();
     }

@@ -63,6 +63,19 @@ public sealed record BalanceSheet(DateOnly AsOf, IReadOnlyList<BalanceLine> Line
 public sealed record AssetInput(string Name, AssetKind Kind, decimal Value, DateOnly ValuedOn, Guid? OwnerMemberId, string? Note, int? Pieces = null, string? PricePages = null, PropertyDetails? Property = null);
 
 /// <summary>Builds the balance from accounts (investments at market value), life policies, hand-valued assets and loans.</summary>
+public interface IBalanceSheetService
+{
+    Task<BalanceSheet> GetAsync(OwnerFilter filter, DateOnly today, CancellationToken cancellationToken);
+
+    /// <summary>Creates the asset when <paramref name="id"/> is null, otherwise updates it.</summary>
+    Task<Guid> SaveAssetAsync(Guid? id, AssetInput input, CancellationToken cancellationToken);
+
+    Task<AssetInput> GetAssetAsync(Guid id, CancellationToken cancellationToken);
+
+    Task DeleteAssetAsync(Guid id, CancellationToken cancellationToken);
+}
+
+/// <inheritdoc cref="IBalanceSheetService"/>
 public sealed class BalanceSheetService(
     IAccountQueries accounts,
     IInsuranceService insurance,
@@ -71,7 +84,7 @@ public sealed class BalanceSheetService(
     ICurrencyRateRepository rates,
     IUnitOfWork unitOfWork,
     Currencies.BaseCurrency baseCurrency,
-    Assets.AssetValuationRecorder valuationRecorder)
+    Assets.AssetValuationRecorder valuationRecorder) : IBalanceSheetService
 {
     public async Task<BalanceSheet> GetAsync(OwnerFilter filter, DateOnly today, CancellationToken cancellationToken)
     {

@@ -21,7 +21,21 @@ public sealed record SinkingFundView(
 
 public sealed record SinkingFundOverview(IReadOnlyList<SinkingFundView> Funds, IReadOnlyList<decimal> TotalSetAsideByMonth, IReadOnlyList<decimal> TotalOutflowByMonth);
 
+/// <summary>The "купчинки": certain payments and what to set aside for them each month.</summary>
+public interface IScheduledPaymentService
+{
+    Task<SinkingFundOverview> GetOverviewAsync(CancellationToken cancellationToken);
+
+    Task<Guid> CreateAsync(ScheduledPaymentInput input, CancellationToken cancellationToken);
+
+    Task UpdateAsync(Guid id, ScheduledPaymentInput input, CancellationToken cancellationToken);
+
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken);
+}
+
+/// <inheritdoc cref="IScheduledPaymentService"/>
 public sealed class ScheduledPaymentService(IScheduledPaymentRepository payments, IAllocationPolicy policy, IUnitOfWork unitOfWork, Currencies.BaseCurrency baseCurrency)
+    : IScheduledPaymentService
 {
     public async Task<SinkingFundOverview> GetOverviewAsync(CancellationToken cancellationToken)
     {

@@ -8,11 +8,10 @@ using FamilyFinance.Application.SinkingFunds;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.Visuals;
 using FamilyFinance.Domain.Common;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Dialogs;
 
-public sealed partial class SinkingFundEditorViewModel(IScopeRunner scopes, AppState state) : DialogViewModel
+public sealed partial class SinkingFundEditorViewModel(IScoped<IScheduledPaymentService> scheduledPayments, IScoped<ILookupQueries> lookups, AppState state) : DialogViewModel
 {
     private Guid? _editingId;
 
@@ -43,7 +42,7 @@ public sealed partial class SinkingFundEditorViewModel(IScopeRunner scopes, AppS
     {
         _editingId = id;
         await LoadOwnersAsync();
-        var fund = (await scopes.RunAsync(sp => sp.GetRequiredService<ScheduledPaymentService>().GetOverviewAsync(CancellationToken.None)))
+        var fund = (await scheduledPayments.RunAsync(service => service.GetOverviewAsync(CancellationToken.None)))
             .Funds.Single(f => f.Id == id);
         Name = fund.Name;
         Amount = fund.AmountPerPayment.ToString("0.00", CultureInfo.InvariantCulture);
@@ -86,20 +85,9 @@ public sealed partial class SinkingFundEditorViewModel(IScopeRunner scopes, AppS
         var input = new ScheduledPaymentInput(Name, amount, due, Owner?.MemberId);
         try
         {
-            await scopes.RunAsync(async sp =>
-            {
-                var service = sp.GetRequiredService<ScheduledPaymentService>();
-                if (_editingId is { } id)
-                {
-                    await service.UpdateAsync(id, input, CancellationToken.None);
-                }
-                else
-                {
-                    await service.CreateAsync(input, CancellationToken.None);
-                }
-
-                return true;
-            });
+            await scheduledPayments.RunAsync(service => _editingId is { } id
+                ? service.UpdateAsync(id, input, CancellationToken.None)
+                : service.CreateAsync(input, CancellationToken.None));
             Host?.Close();
             state.NotifyDataChanged();
         }
@@ -117,18 +105,14 @@ public sealed partial class SinkingFundEditorViewModel(IScopeRunner scopes, AppS
             return;
         }
 
-        await scopes.RunAsync(async sp =>
-        {
-            await sp.GetRequiredService<ScheduledPaymentService>().DeleteAsync(id, CancellationToken.None);
-            return true;
-        });
+        await scheduledPayments.RunAsync(service => service.DeleteAsync(id, CancellationToken.None));
         Host?.Close();
         state.NotifyDataChanged();
     }
 
     private async Task LoadOwnersAsync()
     {
-        var members = await scopes.RunAsync(sp => sp.GetRequiredService<ILookupQueries>().MembersAsync(CancellationToken.None));
+        var members = await lookups.RunAsync(queries => queries.MembersAsync(CancellationToken.None));
         Owners.Clear();
         Owners.Add(new OwnerOption(null, "Общо семейство"));
         foreach (var m in members)

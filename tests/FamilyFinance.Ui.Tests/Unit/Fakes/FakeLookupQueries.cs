@@ -10,6 +10,8 @@ internal sealed class FakeLookupQueries : ILookupQueries
 
     public List<AccountOption> Accounts { get; } = [];
 
+    public List<CategoryOption> Categories { get; } = [];
+
     public Task<IReadOnlyList<AccountOption>> AccountsAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<AccountOption>>([.. Accounts]);
 
@@ -17,7 +19,7 @@ internal sealed class FakeLookupQueries : ILookupQueries
         Task.FromResult<IReadOnlyList<MemberOption>>([.. Members]);
 
     public Task<IReadOnlyList<CategoryOption>> CategoriesAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<CategoryOption>>([]);
+        Task.FromResult<IReadOnlyList<CategoryOption>>([.. Categories]);
 
     public Task<IReadOnlyDictionary<Guid, int>> CategoryUsageAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyDictionary<Guid, int>>(new Dictionary<Guid, int>());
