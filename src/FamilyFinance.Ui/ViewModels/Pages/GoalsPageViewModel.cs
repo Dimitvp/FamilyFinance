@@ -6,12 +6,11 @@ using FamilyFinance.Domain.Goals;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.ViewModels.Dialogs;
 using FamilyFinance.Ui.Visuals;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Pages;
 
 /// <summary>„Цели“: the household's goals by horizon, how far each is, what it needs a month and whether all fit.</summary>
-public sealed partial class GoalsPageViewModel(AppState state, IScopeRunner scopes, IDialogHost dialogs, Func<GoalEditorViewModel> newEditor)
+public sealed partial class GoalsPageViewModel(AppState state, IScoped<IGoalService> goals, IDialogHost dialogs, Func<GoalEditorViewModel> newEditor)
     : PageViewModel(state)
 {
     /// <summary>„Умни пари“ asks for the top three short-term and the top three long-term goals.</summary>
@@ -40,7 +39,7 @@ public sealed partial class GoalsPageViewModel(AppState state, IScopeRunner scop
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
         var filter = State.Filter;
-        var overview = await scopes.RunInBackgroundAsync(sp => sp.GetRequiredService<GoalService>().ListAsync(filter, today, CancellationToken.None));
+        var overview = await goals.RunInBackgroundAsync(service => service.ListAsync(filter, today, CancellationToken.None));
 
         Sections.Clear();
         var open = overview.Goals.Where(g => !g.IsAchieved).ToList();
@@ -98,20 +97,9 @@ public sealed partial class GoalsPageViewModel(AppState state, IScopeRunner scop
 
     private async Task ToggleAchievedAsync(GoalView goal)
     {
-        await scopes.RunAsync(async sp =>
-        {
-            var service = sp.GetRequiredService<GoalService>();
-            if (goal.IsAchieved)
-            {
-                await service.ReopenAsync(goal.Id, CancellationToken.None);
-            }
-            else
-            {
-                await service.MarkAchievedAsync(goal.Id, CancellationToken.None);
-            }
-
-            return true;
-        });
+        await goals.RunAsync(service => goal.IsAchieved
+            ? service.ReopenAsync(goal.Id, CancellationToken.None)
+            : service.MarkAchievedAsync(goal.Id, CancellationToken.None));
         State.NotifyDataChanged();
     }
 }

@@ -7,12 +7,11 @@ using FamilyFinance.Application.Queries;
 using FamilyFinance.Domain.Common;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.Visuals;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Dialogs;
 
 /// <summary>A goal as „Умни пари“ wants it: what, why, how much, by when — and which money fills it.</summary>
-public sealed partial class GoalEditorViewModel(IScopeRunner scopes, AppState state) : DialogViewModel
+public sealed partial class GoalEditorViewModel(IScoped<IGoalService> goals, IScoped<ILookupQueries> lookups, AppState state) : DialogViewModel
 {
     private Guid? _editingId;
 
@@ -59,7 +58,7 @@ public sealed partial class GoalEditorViewModel(IScopeRunner scopes, AppState st
         _editingId = id;
         await LoadChoicesAsync();
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var goal = (await scopes.RunAsync(sp => sp.GetRequiredService<GoalService>().ListAsync(OwnerFilter.Everyone, today, CancellationToken.None)))
+        var goal = (await goals.RunAsync(service => service.ListAsync(OwnerFilter.Everyone, today, CancellationToken.None)))
             .Goals.Single(g => g.Id == id);
         Name = goal.Name;
         Why = goal.Why;
@@ -117,20 +116,9 @@ public sealed partial class GoalEditorViewModel(IScopeRunner scopes, AppState st
             [.. Accounts.Where(a => a.IsSelected).Select(a => a.Id)], elsewhere, expected);
         try
         {
-            await scopes.RunAsync(async sp =>
-            {
-                var service = sp.GetRequiredService<GoalService>();
-                if (_editingId is { } id)
-                {
-                    await service.UpdateAsync(id, input, CancellationToken.None);
-                }
-                else
-                {
-                    await service.CreateAsync(input, CancellationToken.None);
-                }
-
-                return true;
-            });
+            await goals.RunAsync(service => _editingId is { } id
+                ? service.UpdateAsync(id, input, CancellationToken.None)
+                : service.CreateAsync(input, CancellationToken.None));
             Host?.Close();
             state.NotifyDataChanged();
         }
@@ -148,22 +136,15 @@ public sealed partial class GoalEditorViewModel(IScopeRunner scopes, AppState st
             return;
         }
 
-        await scopes.RunAsync(async sp =>
-        {
-            await sp.GetRequiredService<GoalService>().DeleteAsync(id, CancellationToken.None);
-            return true;
-        });
+        await goals.RunAsync(service => service.DeleteAsync(id, CancellationToken.None));
         Host?.Close();
         state.NotifyDataChanged();
     }
 
     private async Task LoadChoicesAsync()
     {
-        var (members, accounts) = await scopes.RunAsync(async sp =>
-        {
-            var lookups = sp.GetRequiredService<ILookupQueries>();
-            return (await lookups.MembersAsync(CancellationToken.None), await lookups.AccountsAsync(CancellationToken.None));
-        });
+        var (members, accounts) = await lookups.RunAsync(async queries =>
+            (await queries.MembersAsync(CancellationToken.None), await queries.AccountsAsync(CancellationToken.None)));
         Owners.Clear();
         Owners.Add(new OwnerOption(null, "Общо семейство"));
         foreach (var m in members)

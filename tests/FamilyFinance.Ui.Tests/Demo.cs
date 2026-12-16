@@ -182,7 +182,7 @@ public static class Demo
 
         await In(services, async sp =>
         {
-            var gs = sp.GetRequiredService<GoalService>();
+            var gs = sp.GetRequiredService<IGoalService>();
             await gs.CreateAsync(new GoalInput("Авариен фонд за 6 месеца", "Спокойствие", 12000m, new DateOnly(2027, 12, 31), null, [A("Авариен фонд")]), Ct);
             await gs.CreateAsync(new GoalInput("Почивка на море", null, 2500m, new DateOnly(2027, 7, 1), null, [A("Ваканция (сейф)")]), Ct);
             await gs.CreateAsync(new GoalInput("Образование на Ани — университет в чужбина", "Да има избор", 40000m, new DateOnly(2040, 9, 1), M("Ани"), [A("Брокерска сметка")], 0m, 7m), Ct);
