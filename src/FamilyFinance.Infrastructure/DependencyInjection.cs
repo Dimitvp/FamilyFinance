@@ -105,7 +105,7 @@ public static class DependencyInjection
             sp.GetService<TimeProvider>() ?? TimeProvider.System));
         services.AddScoped<Application.Attachments.IAttachmentCopies>(sp => sp.GetRequiredService<Sync.AttachmentCopies>());
         services.AddScoped<Application.Attachments.IAttachmentSharing>(sp => sp.GetRequiredService<Sync.AttachmentCopies>());
-        services.AddScoped<Application.Categories.CategoryService>();
+        services.AddScoped<Application.Categories.ICategoryService, Application.Categories.CategoryService>();
         services.AddScoped<Application.IncomeReview.IIncomeReviewService, Application.IncomeReview.IncomeReviewService>();
         services.AddScoped<IInstrumentRepository, InstrumentRepository>();
         services.AddScoped<IHoldingRepository, HoldingRepository>();
@@ -139,7 +139,7 @@ public static class DependencyInjection
         services.AddScoped<ICurrencyRateRepository, CurrencyRateRepository>();
         services.AddScoped<Application.Law.IStatutoryRatesRepository, StatutoryRatesRepository>();
         services.AddScoped<Application.Household.IMemberUsage, Queries.EfMemberUsage>();
-        services.AddScoped<Application.Household.MemberService>();
+        services.AddScoped<Application.Household.IMemberService, Application.Household.MemberService>();
         services.AddSingleton<Application.Currencies.BaseCurrency>();
         services.AddScoped<Application.Currencies.IHouseholdSettingsRepository, HouseholdSettingsRepository>();
         services.AddScoped<Application.Currencies.BaseCurrencyService>();

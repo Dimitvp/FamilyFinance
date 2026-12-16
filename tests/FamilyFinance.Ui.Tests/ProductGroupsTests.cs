@@ -76,7 +76,7 @@ public sealed class CategoriesReloadTests
         {
             var categories = scope.ServiceProvider.GetRequiredService<FamilyFinance.Application.Queries.ILookupQueries>();
             var option = (await categories.CategoriesAsync(CancellationToken.None)).Single(c => c.Name == top.Name && c.ParentId is null);
-            await scope.ServiceProvider.GetRequiredService<FamilyFinance.Application.Categories.CategoryService>().UpdateAsync(
+            await scope.ServiceProvider.GetRequiredService<FamilyFinance.Application.Categories.ICategoryService>().UpdateAsync(
                 option.Id, new(option.Name + " (нова)", option.Kind, null, option.Look.Icon, option.Look.Color, option.BudgetGroup), CancellationToken.None);
         }
 

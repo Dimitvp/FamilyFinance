@@ -10,12 +10,11 @@ using FamilyFinance.Ui.Visuals;
 using FamilyFinance.Domain.Common;
 using FamilyFinance.Domain.Transactions;
 using Material.Icons;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Dialogs;
 
 /// <summary>Add / edit / delete a category: name, place (main or subcategory), icon, colour and Стойне's budget row.</summary>
-public sealed partial class CategoryEditorViewModel(IScopeRunner scopes, AppState state) : DialogViewModel
+public sealed partial class CategoryEditorViewModel(IScoped<ICategoryService> categories, IScoped<ILookupQueries> lookups, AppState state) : DialogViewModel
 {
     private static readonly MaterialIconKind[] IconChoices =
     [
@@ -141,7 +140,7 @@ public sealed partial class CategoryEditorViewModel(IScopeRunner scopes, AppStat
         Icon = Icons.FirstOrDefault(i => i.Value == category.OwnIcon) ?? Icons[0];
         Color = Colors.FirstOrDefault(c => c.Value == category.OwnColor) ?? Colors[0];
         BudgetGroup = BudgetGroups.First(g => g.Value == category.BudgetGroup);
-        Usage = await scopes.RunAsync(sp => sp.GetRequiredService<CategoryService>().UsageAsync(id, CancellationToken.None));
+        Usage = await categories.RunAsync(service => service.UsageAsync(id, CancellationToken.None));
         Replacements.Clear();
         foreach (var option in Options(c => c.Kind == Kind && c.Id != id))
         {
@@ -197,20 +196,9 @@ public sealed partial class CategoryEditorViewModel(IScopeRunner scopes, AppStat
         var input = new CategoryInput(Name, Kind, Parent?.Id, Icon?.Value, Color?.Value, BudgetGroup?.Value ?? Domain.Transactions.BudgetGroup.Other);
         try
         {
-            await scopes.RunAsync(async sp =>
-            {
-                var service = sp.GetRequiredService<CategoryService>();
-                if (_editingId is { } id)
-                {
-                    await service.UpdateAsync(id, input, CancellationToken.None);
-                }
-                else
-                {
-                    await service.CreateAsync(input, CancellationToken.None);
-                }
-
-                return true;
-            });
+            await categories.RunAsync(service => _editingId is { } id
+                ? service.UpdateAsync(id, input, CancellationToken.None)
+                : service.CreateAsync(input, CancellationToken.None));
             Host?.Close();
             state.NotifyDataChanged();
         }
@@ -238,11 +226,7 @@ public sealed partial class CategoryEditorViewModel(IScopeRunner scopes, AppStat
 
         try
         {
-            await scopes.RunAsync(async sp =>
-            {
-                await sp.GetRequiredService<CategoryService>().DeleteAsync(id, Replacement?.Id, CancellationToken.None);
-                return true;
-            });
+            await categories.RunAsync(service => service.DeleteAsync(id, Replacement?.Id, CancellationToken.None));
             Host?.Close();
             state.NotifyDataChanged();
         }
@@ -254,7 +238,7 @@ public sealed partial class CategoryEditorViewModel(IScopeRunner scopes, AppStat
 
     private async Task LoadAsync()
     {
-        _all = await scopes.RunAsync(sp => sp.GetRequiredService<ILookupQueries>().CategoriesAsync(CancellationToken.None));
+        _all = await lookups.RunAsync(queries => queries.CategoriesAsync(CancellationToken.None));
         Icons.Clear();
         Icons.Add(new ChoiceItem(null, MaterialIconKind.AutoFix, null, "Автоматично по името", item => Icon = item));
         foreach (var kind in IconChoices)

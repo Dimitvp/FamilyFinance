@@ -8,12 +8,16 @@ using FamilyFinance.Ui.ViewModels.Dialogs;
 using FamilyFinance.Ui.Visuals;
 using FamilyFinance.Domain.Transactions;
 using Material.Icons;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Pages;
 
 /// <summary>Expense and income categories with their subcategories; add, edit and delete them here.</summary>
-public sealed partial class CategoriesPageViewModel(AppState state, IScopeRunner scopes, IDialogHost dialogs, Func<CategoryEditorViewModel> newEditor)
+public sealed partial class CategoriesPageViewModel(
+    AppState state,
+    IScoped<ILookupQueries> lookups,
+    ProductGroupsViewModel groups,
+    IDialogHost dialogs,
+    Func<CategoryEditorViewModel> newEditor)
     : PageViewModel(state)
 {
     [ObservableProperty]
@@ -24,7 +28,7 @@ public sealed partial class CategoriesPageViewModel(AppState state, IScopeRunner
     private bool _showsGroups;
 
     /// <summary>The third segment: the groups of products from the receipts.</summary>
-    public ProductGroupsViewModel Groups { get; } = new(scopes);
+    public ProductGroupsViewModel Groups { get; } = groups;
 
     public bool ShowsCategories => !ShowsGroups;
 
@@ -87,11 +91,8 @@ public sealed partial class CategoriesPageViewModel(AppState state, IScopeRunner
             await Groups.LoadAsync();
         }
 
-        var (categories, usage) = await scopes.RunAsync(async sp =>
-        {
-            var lookups = sp.GetRequiredService<ILookupQueries>();
-            return (await lookups.CategoriesAsync(CancellationToken.None), await lookups.CategoryUsageAsync(CancellationToken.None));
-        });
+        var (categories, usage) = await lookups.RunAsync(async queries =>
+            (await queries.CategoriesAsync(CancellationToken.None), await queries.CategoryUsageAsync(CancellationToken.None)));
 
         var wanted = new List<(CategoryOption Category, string? Parent, int Transactions)>();
         var ofKind = categories.Where(c => c.Kind == Kind).ToList();

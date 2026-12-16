@@ -6,12 +6,11 @@ using FamilyFinance.Application.Queries;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Domain.Common;
 using FamilyFinance.Domain.Household;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Dialogs;
 
 /// <summary>Add, rename or remove a person in the household; the name then shows everywhere an owner is picked.</summary>
-public sealed partial class MemberEditorViewModel(IScopeRunner scopes, AppState state) : DialogViewModel
+public sealed partial class MemberEditorViewModel(IScoped<IMemberService> members, IScoped<ILookupQueries> lookups, AppState state) : DialogViewModel
 {
     private Guid? _editingId;
 
@@ -41,7 +40,7 @@ public sealed partial class MemberEditorViewModel(IScopeRunner scopes, AppState 
 
     public async Task InitializeForEditAsync(Guid id)
     {
-        var member = (await scopes.RunAsync(sp => sp.GetRequiredService<ILookupQueries>().MembersAsync(CancellationToken.None)))
+        var member = (await lookups.RunAsync(queries => queries.MembersAsync(CancellationToken.None)))
             .FirstOrDefault(m => m.Id == id) ?? throw new NotFoundException("Member", id);
         _editingId = id;
         Name = member.Name;
@@ -82,16 +81,12 @@ public sealed partial class MemberEditorViewModel(IScopeRunner scopes, AppState 
         return RunAsync(service => service.DeleteAsync(id, CancellationToken.None));
     }
 
-    private async Task RunAsync(Func<MemberService, Task> work)
+    private async Task RunAsync(Func<IMemberService, Task> work)
     {
         Error = null;
         try
         {
-            await scopes.RunAsync(async sp =>
-            {
-                await work(sp.GetRequiredService<MemberService>());
-                return true;
-            });
+            await members.RunAsync(work);
             Host?.Close();
             state.NotifyDataChanged();
         }
