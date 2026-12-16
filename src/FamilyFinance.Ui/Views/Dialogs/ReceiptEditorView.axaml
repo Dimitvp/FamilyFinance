@@ -136,7 +136,7 @@
         <ItemsControl ItemsSource="{Binding Lines}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="d:ReceiptLineEditRow">
-              <Grid Classes="line" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,6">
+              <Grid Classes="line" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,0,0,6">
                 <AutoCompleteBox Classes="product" Text="{Binding Product}" AsyncPopulator="{Binding ProductPopulator}" FilterMode="None"
                                  MinimumPrefixLength="1" MaxDropDownHeight="260" PlaceholderText="продукт" HorizontalAlignment="Stretch" />
                 <TextBox Grid.Column="1" Classes="figure qty" Text="{Binding Quantity}" TextAlignment="Right" />
@@ -147,6 +147,14 @@
                 <Button Grid.Column="6" Classes="ghost figure" Command="{Binding RemoveCommand}" Padding="4" ToolTip.Tip="Махни реда">
                   <mi:MaterialIcon Kind="Close" Width="16" Height="16" />
                 </Button>
+                <!-- The product's group (Категории → „Групи продукти“): its own for a known product, a guess for a new one -->
+                <StackPanel Grid.Row="2" Grid.ColumnSpan="7" Orientation="Horizontal" Spacing="6" Margin="0,3,0,0">
+                  <TextBlock Text="група" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                  <AutoCompleteBox Classes="group" Text="{Binding Group}" ItemsSource="{Binding GroupNames}" FilterMode="Contains" MinimumPrefixLength="0"
+                                   PlaceholderText="друго" Width="200" FontSize="12" MinHeight="0" Padding="6,2" />
+                  <TextBlock Text="предложение — провери" Foreground="{DynamicResource AccentBrush}" FontSize="11" VerticalAlignment="Center"
+                             IsVisible="{Binding IsGroupGuess}" />
+                </StackPanel>
               </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>

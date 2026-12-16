@@ -949,6 +949,27 @@ namespace FamilyFinance.Infrastructure.Persistence.Migrations
                     b.ToTable("Products");
                 });
 
+            modelBuilder.Entity("FamilyFinance.Domain.Receipts.ProductGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("BudgetCategoryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("ProductGroups");
+                });
+
             modelBuilder.Entity("FamilyFinance.Domain.Receipts.Receipt", b =>
                 {
                     b.Property<Guid>("Id")

@@ -218,11 +218,12 @@ public static class Demo
                 var d = new DateTimeOffset(today.AddDays(-i * 9), tz);
                 await rs.SaveAsync(null, new ReceiptInput(shops[i % shops.Length], d, null, null,
                 [
-                    new("Хляб Добруджа 500 г", 1, QuantityUnit.Piece, 1.29m + i * 0.02m),
-                    new("Прясно мляко Верея 3,6 % 1 л", 2, QuantityUnit.Piece, 1.79m + i * 0.03m),
+                    new("Хляб Добруджа 500 г", 1, QuantityUnit.Piece, 1.29m + i * 0.02m, Group: "хляб"),
+                    new("Прясно мляко Верея 3,6 % 1 л", 2, QuantityUnit.Piece, 1.79m + i * 0.03m, Group: "мляко"),
                     new("Банани", 1.234m, QuantityUnit.Kilogram, 1.89m),
                     new("Кашкавал от краве мляко Витоша 400 г", 1, QuantityUnit.Piece, 6.49m + i * 0.1m),
-                    new("Минерална вода Девин 1,5 л", 6, QuantityUnit.Piece, 0.69m),
+                    new("Минерална вода Девин 1,5 л", 6, QuantityUnit.Piece, 0.69m, Group: "напитки"),
+                    new("Минерална вода Банкя 1,5 л", 2, QuantityUnit.Piece, 0.65m),
                 ], []), Ct);
             }
         });

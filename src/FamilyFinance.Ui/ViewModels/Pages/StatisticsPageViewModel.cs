@@ -72,9 +72,9 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
 
     public string TotalLabel => Mode switch
     {
-        StatisticsMode.Income => "Приходи",
-        StatisticsMode.Products => "По бележките",
-        _ => "Разходи",
+        StatisticsMode.Income => "Приходи от „Транзакции“",
+        StatisticsMode.Products => "Продукти от „Бележки“",
+        _ => "Разходи от „Транзакции“",
     };
 
     /// <summary>The three switch buttons; each sets the mode when chosen (a radio button never sets false on itself).</summary>
@@ -290,6 +290,7 @@ public sealed class CategoryEntryRow
             string.IsNullOrWhiteSpace(item.Note) || item.ParentCategory is null ? null : item.Title,
             item.AccountName,
             item.Kind == TransactionKind.Refund ? "възстановени" : null,
+            item.ReceiptPart ? "част от плащането, по бележката" : null,
         }.Where(x => x is not null));
         Amount = (item.Kind == TransactionKind.Refund ? "−" : string.Empty) + Formats.Money(item.AmountInBase);
     }

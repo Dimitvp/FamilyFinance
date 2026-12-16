@@ -208,6 +208,16 @@ internal sealed class ProductRepository(FinanceDbContext db) : IProductRepositor
     public void Remove(Product product) => db.Products.Remove(product);
 }
 
+internal sealed class ProductGroupRepository(FinanceDbContext db) : IProductGroupRepository
+{
+    public async Task<IReadOnlyList<ProductGroup>> ListAsync(CancellationToken cancellationToken) =>
+        await db.ProductGroups.ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public void Add(ProductGroup group) => db.ProductGroups.Add(group);
+
+    public void Remove(ProductGroup group) => db.ProductGroups.Remove(group);
+}
+
 internal sealed class MerchantRepository(FinanceDbContext db) : IMerchantRepository
 {
     public async Task<IReadOnlyList<Merchant>> ListAsync(CancellationToken cancellationToken) =>
