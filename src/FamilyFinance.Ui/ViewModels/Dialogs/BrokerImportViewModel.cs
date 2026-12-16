@@ -80,7 +80,7 @@ public sealed partial class BrokerImportViewModel(IScopeRunner scopes, AppState 
                     statement,
                     chosen.Select(r => new BrokerImportChoice(r.Symbol, r.QuoteSymbol, r.Account!.Id)).ToList(),
                     CancellationToken.None),
-                await sp.GetRequiredService<DividendService>().ImportAsync(
+                await sp.GetRequiredService<IDividendService>().ImportAsync(
                     statement.Dividends ?? [],
                     symbol => accountOf.TryGetValue(symbol, out var id) ? id : brokerage,
                     CancellationToken.None)));

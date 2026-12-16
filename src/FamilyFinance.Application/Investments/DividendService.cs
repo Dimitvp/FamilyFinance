@@ -48,13 +48,27 @@ public sealed record DividendYearView(
 public sealed record DividendImportResult(int Added, int AlreadyThere);
 
 /// <summary>Dividends by year: what came in, what was kept abroad and the Bulgarian tax still to pay (ROADMAP 7.1, 7.15).</summary>
+public interface IDividendService
+{
+    Task<DividendYearView> ListAsync(int year, OwnerFilter filter, CancellationToken cancellationToken);
+
+    Task<Guid> AddAsync(DividendInput input, CancellationToken cancellationToken);
+
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<DividendImportResult> ImportAsync(IReadOnlyList<BrokerDividend> paid, Func<string, Guid?> accountFor, CancellationToken cancellationToken);
+
+    Task<int> ExportAsync(int year, OwnerFilter filter, ExportFormat format, Stream destination, CancellationToken cancellationToken);
+}
+
+/// <inheritdoc cref="IDividendService"/>
 public sealed class DividendService(
     IDividendRepository dividends,
     IAccountRepository accounts,
     ICurrencyRateRepository rates,
     BaseCurrency baseCurrency,
     IEnumerable<ITableWriter> writers,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork) : IDividendService
 {
     public static readonly IReadOnlyList<string> Columns =
         ["Дата", "Символ", "ISIN", "Държава (по ISIN)", "Сметка", "Валута", "Бруто", "Удържан в чужбина", "Данък 5 %", "Приспада се", "Дължим в БГ", "Бруто в основна валута", "Дължим в основна валута", "Бележка"];

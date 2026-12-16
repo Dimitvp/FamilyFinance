@@ -62,7 +62,7 @@ public sealed class TaxYearService(
     IReportQueries reports,
     ICurrencyRateRepository rates,
     BaseCurrency baseCurrency,
-    DividendService dividends,
+    IDividendService dividends,
     ILookupQueries lookups)
 {
     public async Task<TaxYearView> GetAsync(int year, OwnerFilter filter, CancellationToken cancellationToken)

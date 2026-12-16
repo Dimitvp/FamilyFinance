@@ -24,7 +24,14 @@ public sealed record InvestmentsAtRetirement(
 /// monthly investing, grown at the same real returns as the II pillar scenarios, then drawn at a fixed yearly rate.
 /// All in today's money; the return and the rate are assumptions, not forecasts.
 /// </summary>
-public sealed class RetirementInvestmentsService(PortfolioService portfolio, CurrencyService currencies, TimeProvider clock)
+public interface IRetirementInvestmentsService
+{
+    /// <summary>The investments of <paramref name="owner"/> (the pension's member), not the whole family's.</summary>
+    Task<InvestmentsAtRetirement> ProjectAsync(DateOnly retirement, CancellationToken cancellationToken, OwnerFilter? owner = null);
+}
+
+/// <inheritdoc cref="IRetirementInvestmentsService"/>
+public sealed class RetirementInvestmentsService(PortfolioService portfolio, CurrencyService currencies, TimeProvider clock) : IRetirementInvestmentsService
 {
     /// <summary>The common "4 % rule" (Bengen, 1994): a yearly withdrawal that lasted 30 years in US history.</summary>
     public const decimal WithdrawalRatePercent = 4m;

@@ -63,7 +63,7 @@ public static class DependencyInjection
         services.AddScoped<IIncomeSourceRepository, IncomeSourceRepository>();
         services.AddScoped<IncomeSourceService>();
         services.AddScoped<IPensionProfileRepository, PensionProfileRepository>();
-        services.AddScoped<PensionService>();
+        services.AddScoped<IPensionService, PensionService>();
         services.AddScoped<IInsurancePolicyRepository, InsurancePolicyRepository>();
         services.AddScoped<IInsuranceService, InsuranceService>();
         services.AddScoped<IPolicyPaymentsService, PolicyPaymentsService>();
@@ -112,7 +112,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Investments.InvestmentService>();
         services.AddScoped<Application.Investments.LinkedTradeService>();
         services.AddScoped<Application.Investments.PortfolioService>();
-        services.AddScoped<RetirementInvestmentsService>(); // needs the portfolio's prices
+        services.AddScoped<IRetirementInvestmentsService, RetirementInvestmentsService>(); // needs the portfolio's prices
         services.AddScoped<Application.Investments.PortfolioHistoryService>();
         services.AddScoped<Application.Investments.BrokerImportService>();
         services.AddScoped<AccountService>();
@@ -142,7 +142,7 @@ public static class DependencyInjection
         services.AddSingleton<Application.Currencies.BaseCurrency>();
         services.AddScoped<Application.Currencies.IHouseholdSettingsRepository, HouseholdSettingsRepository>();
         services.AddScoped<Application.Currencies.BaseCurrencyService>();
-        services.AddScoped<Application.Law.StatutoryRatesService>();
+        services.AddScoped<Application.Law.IStatutoryRatesService, Application.Law.StatutoryRatesService>();
         services.AddScoped<IImportProfileRepository, ImportProfileRepository>();
         services.AddScoped<Application.Currencies.CurrencyService>();
         services.AddScoped<Application.Reports.IBalanceSheetService, Application.Reports.BalanceSheetService>();
@@ -157,7 +157,7 @@ public static class DependencyInjection
         services.AddScoped<IGoalRepository, GoalRepository>();
         services.AddScoped<Application.Goals.IGoalService, Application.Goals.GoalService>();
         services.AddScoped<IDividendRepository, DividendRepository>();
-        services.AddScoped<Application.Investments.DividendService>();
+        services.AddScoped<Application.Investments.IDividendService, Application.Investments.DividendService>();
         services.AddScoped<IAssetValuationRepository, AssetValuationRepository>();
         services.AddScoped<Application.Assets.AssetValuationRecorder>();
         services.AddScoped<Application.Assets.IPropertyService, Application.Assets.PropertyService>();

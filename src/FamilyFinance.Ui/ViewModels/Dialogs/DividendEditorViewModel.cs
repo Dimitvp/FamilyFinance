@@ -7,12 +7,11 @@ using FamilyFinance.Application.Queries;
 using FamilyFinance.Domain.Common;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.Visuals;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Dialogs;
 
 /// <summary>A dividend typed in by hand — from Revolut or any broker without an import.</summary>
-public sealed partial class DividendEditorViewModel(IScopeRunner scopes, AppState state) : DialogViewModel
+public sealed partial class DividendEditorViewModel(IScoped<IDividendService> dividends, IScoped<ILookupQueries> lookups, AppState state) : DialogViewModel
 {
     private IReadOnlyList<AccountOption> _options = [];
 
@@ -46,7 +45,7 @@ public sealed partial class DividendEditorViewModel(IScopeRunner scopes, AppStat
 
     public async Task InitializeAsync()
     {
-        _options = await scopes.RunAsync(sp => sp.GetRequiredService<ILookupQueries>().AccountsAsync(CancellationToken.None));
+        _options = await lookups.RunAsync(queries => queries.AccountsAsync(CancellationToken.None));
         Accounts.Clear();
         foreach (var a in _options.Where(a => a.Type is "Brokerage" or "Card" or "BankCurrent" or "Savings").OrderBy(a => a.Type != "Brokerage"))
         {
@@ -85,7 +84,7 @@ public sealed partial class DividendEditorViewModel(IScopeRunner scopes, AppStat
         var input = new DividendInput(Account.Id, Symbol, Isin, DateOnly.FromDateTime(PaidOn.Value), gross, withheld, Currency, Note);
         try
         {
-            await scopes.RunAsync(sp => sp.GetRequiredService<DividendService>().AddAsync(input, CancellationToken.None));
+            await dividends.RunAsync(service => service.AddAsync(input, CancellationToken.None));
             Host?.Close();
             state.NotifyDataChanged();
         }

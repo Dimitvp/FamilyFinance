@@ -11,7 +11,7 @@ public sealed record IncomeSourceInput(string Name, Guid? OwnerMemberId, decimal
 public sealed record IncomeSourceView(Guid Id, string Name, Guid? OwnerMemberId, decimal NetMonthly, decimal? Gross, bool IsGrossEstimated);
 
 /// <summary>Regular incomes known only by their net (e.g. the spouse's salary): CRUD and the gross estimate.</summary>
-public sealed class IncomeSourceService(IIncomeSourceRepository sources, Law.StatutoryRatesService statutory, IUnitOfWork unitOfWork)
+public sealed class IncomeSourceService(IIncomeSourceRepository sources, Law.IStatutoryRatesService statutory, IUnitOfWork unitOfWork)
 {
     public async Task<IReadOnlyList<IncomeSourceView>> ListAsync(OwnerFilter filter, CancellationToken cancellationToken)
     {

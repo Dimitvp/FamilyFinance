@@ -23,7 +23,21 @@ public sealed record StatutoryRatesView(Guid Id, StatutoryRatesInput Values, boo
 /// The yearly law figures (Settings → Законови стойности): kept as data so each year's budget is an edit, not a new
 /// version of the app. The set in force today is what payroll estimates and buying back service use.
 /// </summary>
-public sealed class StatutoryRatesService(IStatutoryRatesRepository rates, IUnitOfWork unitOfWork, TimeProvider clock)
+public interface IStatutoryRatesService
+{
+    Task<StatutoryRates> InForceAsync(CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<StatutoryRatesView>> ListAsync(CancellationToken cancellationToken);
+
+    Task<Guid> SaveAsync(Guid? id, StatutoryRatesInput input, CancellationToken cancellationToken);
+
+    Task<StatutoryRatesInput> DraftNextAsync(CancellationToken cancellationToken);
+
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken);
+}
+
+/// <inheritdoc cref="IStatutoryRatesService"/>
+public sealed class StatutoryRatesService(IStatutoryRatesRepository rates, IUnitOfWork unitOfWork, TimeProvider clock) : IStatutoryRatesService
 {
     public async Task<StatutoryRates> InForceAsync(CancellationToken cancellationToken) =>
         StatutoryRates.InForce(await rates.ListAsync(cancellationToken).ConfigureAwait(false), Today())
