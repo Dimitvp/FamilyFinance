@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mi="using:Material.Icons.Avalonia"
              xmlns:c="using:FamilyFinance.Ui.Controls"
@@ -20,6 +20,25 @@
       <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
     <Style Selector="ComboBox.quickaccount"><Setter Property="MinWidth" Value="150" /></Style>
+    <!-- Filter panel positions: set only by styles (a value written on the control would win over the phone styles) -->
+    <Style Selector="StackPanel#FilterCategory"><Setter Property="Grid.Column" Value="2" /></Style>
+    <Style Selector="StackPanel#FilterAccount"><Setter Property="Grid.Column" Value="4" /></Style>
+    <Style Selector="StackPanel#FilterKind"><Setter Property="Grid.Row" Value="1" /><Setter Property="Margin" Value="0,14,0,0" /></Style>
+    <Style Selector="StackPanel#FilterAmount"><Setter Property="Grid.Row" Value="1" /><Setter Property="Grid.Column" Value="2" /><Setter Property="Margin" Value="0,14,0,0" /></Style>
+    <Style Selector="StackPanel#FilterButtons"><Setter Property="Grid.Row" Value="1" /><Setter Property="Grid.Column" Value="4" /><Setter Property="Margin" Value="0,14,0,0" /></Style>
+    <Style Selector="TextBlock#FilterHint"><Setter Property="Grid.Row" Value="2" /><Setter Property="Grid.ColumnSpan" Value="5" /><Setter Property="Margin" Value="0,12,0,0" /></Style>
+    <Style Selector="Grid.compact Grid#Filters > :is(Control)">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="5" />
+      <Setter Property="Margin" Value="0,12,0,0" />
+    </Style>
+    <Style Selector="Grid.compact StackPanel#FilterPeriod"><Setter Property="Margin" Value="0" /></Style>
+    <Style Selector="Grid.compact StackPanel#FilterCategory"><Setter Property="Grid.Row" Value="1" /></Style>
+    <Style Selector="Grid.compact StackPanel#FilterAccount"><Setter Property="Grid.Row" Value="2" /></Style>
+    <Style Selector="Grid.compact StackPanel#FilterKind"><Setter Property="Grid.Row" Value="3" /></Style>
+    <Style Selector="Grid.compact StackPanel#FilterAmount"><Setter Property="Grid.Row" Value="4" /></Style>
+    <Style Selector="Grid.compact TextBlock#FilterHint"><Setter Property="Grid.Row" Value="5" /></Style>
+    <Style Selector="Grid.compact StackPanel#FilterButtons"><Setter Property="Grid.Row" Value="6" /></Style>
     <Style Selector="Grid.compact ComboBox.quickaccount"><Setter Property="MinWidth" Value="0" /><Setter Property="MaxWidth" Value="110" /></Style>
     <Style Selector="TextBlock.problem"><Setter Property="Foreground" Value="{DynamicResource ExpenseBrush}" /></Style>
   </UserControl.Styles>
@@ -117,10 +136,10 @@
         </StackPanel>
       </Border>
 
-      <!-- Filter panel -->
+      <!-- Filter panel: three columns on a computer, one under another on a phone (styles above) -->
       <Border Classes="card" IsVisible="{Binding Search.IsPanelOpen}" Padding="18,14">
-        <Grid ColumnDefinitions="*,16,*,16,*" RowDefinitions="Auto,Auto,Auto">
-          <StackPanel Spacing="6">
+        <Grid x:Name="Filters" ColumnDefinitions="*,16,*,16,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+          <StackPanel x:Name="FilterPeriod" Spacing="6">
             <TextBlock Text="Период" Classes="muted" FontSize="12" />
             <ComboBox ItemsSource="{Binding Search.Periods}" SelectedItem="{Binding Search.Period}" HorizontalAlignment="Stretch" />
             <Grid ColumnDefinitions="*,8,*" IsVisible="{Binding Search.IsCustomPeriod}">
@@ -128,37 +147,37 @@
               <CalendarDatePicker Grid.Column="2" SelectedDate="{Binding Search.To}" PlaceholderText="до" HorizontalAlignment="Stretch" />
             </Grid>
           </StackPanel>
-          <StackPanel Grid.Column="2" Spacing="6">
+          <StackPanel x:Name="FilterCategory" Spacing="6">
             <TextBlock Text="Категория" Classes="muted" FontSize="12" />
             <ComboBox ItemsSource="{Binding Search.Categories}" SelectedItem="{Binding Search.Category}" HorizontalAlignment="Stretch" MaxDropDownHeight="420" />
           </StackPanel>
-          <StackPanel Grid.Column="4" Spacing="6">
+          <StackPanel x:Name="FilterAccount" Spacing="6">
             <TextBlock Text="Сметка" Classes="muted" FontSize="12" />
             <ComboBox ItemsSource="{Binding Search.Accounts}" SelectedItem="{Binding Search.Account}" HorizontalAlignment="Stretch" MaxDropDownHeight="420" />
           </StackPanel>
 
-          <StackPanel Grid.Row="1" Spacing="6" Margin="0,14,0,0">
+          <StackPanel x:Name="FilterKind" Spacing="6">
             <TextBlock Text="Вид" Classes="muted" FontSize="12" />
-            <StackPanel Orientation="Horizontal" Spacing="6">
+            <WrapPanel ItemSpacing="6" LineSpacing="6">
               <ToggleButton Classes="chip" Content="Разходи" IsChecked="{Binding Search.Expenses}" />
               <ToggleButton Classes="chip" Content="Приходи" IsChecked="{Binding Search.Incomes}" />
               <ToggleButton Classes="chip" Content="Трансфери" IsChecked="{Binding Search.Transfers}" />
-            </StackPanel>
+            </WrapPanel>
           </StackPanel>
-          <StackPanel Grid.Row="1" Grid.Column="2" Spacing="6" Margin="0,14,0,0">
+          <StackPanel x:Name="FilterAmount" Spacing="6">
             <TextBlock Text="Сума" Classes="muted" FontSize="12" />
             <Grid ColumnDefinitions="*,Auto,*">
-              <TextBox Text="{Binding Search.AmountMin}" PlaceholderText="от" />
+              <TextBox Text="{Binding Search.AmountMin}" PlaceholderText="от" MinWidth="0" />
               <TextBlock Grid.Column="1" Text="–" Margin="8,0" VerticalAlignment="Center" Classes="muted" />
-              <TextBox Grid.Column="2" Text="{Binding Search.AmountMax}" PlaceholderText="до" />
+              <TextBox Grid.Column="2" Text="{Binding Search.AmountMax}" PlaceholderText="до" MinWidth="0" />
             </Grid>
           </StackPanel>
-          <StackPanel Grid.Row="1" Grid.Column="4" VerticalAlignment="Bottom" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8" Margin="0,14,0,0">
+          <StackPanel x:Name="FilterButtons" VerticalAlignment="Bottom" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
             <Button Content="Изчисти всичко" Command="{Binding Search.ClearCommand}" />
             <Button Classes="primary" Content="Готово" Command="{Binding Search.TogglePanelCommand}" />
           </StackPanel>
 
-          <TextBlock Grid.Row="2" Grid.ColumnSpan="5" Classes="muted" FontSize="11" Margin="0,12,0,0" TextWrapping="Wrap"
+          <TextBlock x:Name="FilterHint" Classes="muted" FontSize="11" TextWrapping="Wrap"
                      Text="Търсачката: думите трябва да присъстват всички (без значение главни/малки букви). Число е сума: 12,50 точно, &gt;50 над, &lt;20 под, 10-20 между. Сумата се търси и в оригиналната валута, и в основната." />
         </Grid>
       </Border>
