@@ -6,7 +6,6 @@ using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.ViewModels.Dialogs;
 using FamilyFinance.Ui.Visuals;
 using Material.Icons;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Pages;
 
@@ -14,7 +13,7 @@ namespace FamilyFinance.Ui.ViewModels.Pages;
 /// "Купчинки": certain payments and how much to set aside each month so a big bill never comes as a shock.
 /// Monthly bills are listed separately; periodic ones show a 12-month strip with due months marked.
 /// </summary>
-public sealed partial class SinkingFundsPageViewModel(AppState state, IScopeRunner scopes, IDialogHost dialogs, Func<SinkingFundEditorViewModel> newEditor)
+public sealed partial class SinkingFundsPageViewModel(AppState state, IScoped<IScheduledPaymentService> scheduledPayments, IDialogHost dialogs, Func<SinkingFundEditorViewModel> newEditor)
     : PageViewModel(state)
 {
     [ObservableProperty]
@@ -39,7 +38,7 @@ public sealed partial class SinkingFundsPageViewModel(AppState state, IScopeRunn
 
     public override async Task LoadAsync()
     {
-        var overview = await scopes.RunAsync(sp => sp.GetRequiredService<ScheduledPaymentService>().GetOverviewAsync(CancellationToken.None));
+        var overview = await scheduledPayments.RunAsync(service => service.GetOverviewAsync(CancellationToken.None));
         var funds = overview.Funds.Where(f => State.Filter.Kind == Application.Queries.OwnerFilterKind.Everyone
             || (State.Filter.Kind == Application.Queries.OwnerFilterKind.SharedOnly ? f.OwnerMemberId is null : f.OwnerMemberId == State.Filter.MemberId)).ToList();
         var m = State.Month.Month - 1;

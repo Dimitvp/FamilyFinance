@@ -37,6 +37,17 @@ public sealed record PropertyView(
     decimal RentTax,
     IReadOnlyList<ValuationPoint> History);
 
+/// <summary>„Имоти“: each property with its value over time, what is owed on it, rent, costs and return.</summary>
+public interface IPropertyService
+{
+    Task<IReadOnlyList<PropertyView>> ListAsync(OwnerFilter filter, DateOnly today, CancellationToken cancellationToken);
+
+    Task SaveDetailsAsync(Guid assetId, PropertyDetails details, CancellationToken cancellationToken);
+
+    /// <summary>A new market valuation: the asset takes the value, and the history keeps it.</summary>
+    Task RevalueAsync(Guid assetId, decimal value, DateOnly valuedOn, CancellationToken cancellationToken);
+}
+
 /// <summary>
 /// „Имоти“ (ROADMAP 7.2): the value over time, the mortgage as what is owed, the rent as income and the return as
 /// „Умни пари“ counts it — net yield on today's value and years to pay back.
@@ -48,7 +59,7 @@ public sealed class PropertyService(
     IAccountQueries accounts,
     IReportQueries reports,
     BaseCurrency baseCurrency,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork) : IPropertyService
 {
     /// <summary>The rent and costs window: the last complete year of months.</summary>
     public const int Months = 12;
@@ -95,10 +106,10 @@ public sealed class PropertyService(
     }
 
     /// <summary>A new market valuation: the asset takes the value, and the history keeps it.</summary>
-    public async Task RevalueAsync(Guid assetId, decimal value, DateOnly on, CancellationToken cancellationToken)
+    public async Task RevalueAsync(Guid assetId, decimal value, DateOnly valuedOn, CancellationToken cancellationToken)
     {
         var asset = await GetAsync(assetId, cancellationToken).ConfigureAwait(false);
-        asset.Update(asset.Name, asset.Kind, baseCurrency.Of(value), on, asset.Owner, asset.Note);
+        asset.Update(asset.Name, asset.Kind, baseCurrency.Of(value), valuedOn, asset.Owner, asset.Note);
         await recorder.RecordAsync(asset, cancellationToken).ConfigureAwait(false);
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }

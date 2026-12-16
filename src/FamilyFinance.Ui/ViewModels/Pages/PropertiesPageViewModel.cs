@@ -7,12 +7,11 @@ using FamilyFinance.Domain.Calculators;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.ViewModels.Dialogs;
 using FamilyFinance.Ui.Visuals;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Pages;
 
 /// <summary>„Имоти“: each home or property to let — value over time, what is owed, rent, costs and return.</summary>
-public sealed partial class PropertiesPageViewModel(AppState state, IScopeRunner scopes, IDialogHost dialogs, Func<AssetEditorViewModel> newEditor)
+public sealed partial class PropertiesPageViewModel(AppState state, IScoped<IPropertyService> properties, IDialogHost dialogs, Func<AssetEditorViewModel> newEditor)
     : PageViewModel(state)
 {
     [ObservableProperty]
@@ -26,9 +25,9 @@ public sealed partial class PropertiesPageViewModel(AppState state, IScopeRunner
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
         var filter = State.Filter;
-        var properties = await scopes.RunInBackgroundAsync(sp => sp.GetRequiredService<PropertyService>().ListAsync(filter, today, CancellationToken.None));
+        var list = await properties.RunInBackgroundAsync(service => service.ListAsync(filter, today, CancellationToken.None));
         Properties.Clear();
-        foreach (var p in properties)
+        foreach (var p in list)
         {
             Properties.Add(new PropertyCard(p, EditAsync));
         }

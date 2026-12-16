@@ -139,7 +139,7 @@ public sealed partial class ReportsPageViewModel(AppState state, IScopeRunner sc
         var (statement, budget, balance) = await scopes.RunAsync(async sp => (
             await sp.GetRequiredService<IReportQueries>().IncomeStatementAsync(State.Month.Year, State.Month.Month, State.Filter, CancellationToken.None),
             await sp.GetRequiredService<BudgetService>().GetAsync(State.Month.Year, State.Month.Month, State.Filter, CancellationToken.None),
-            await sp.GetRequiredService<BalanceSheetService>().GetAsync(State.Filter, DateOnly.FromDateTime(DateTime.Today), CancellationToken.None)));
+            await sp.GetRequiredService<IBalanceSheetService>().GetAsync(State.Filter, DateOnly.FromDateTime(DateTime.Today), CancellationToken.None)));
         ShowBalance(balance);
         await ShowHealthAsync(balance);
 
