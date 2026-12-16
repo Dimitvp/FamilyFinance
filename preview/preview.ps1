@@ -35,6 +35,8 @@ if (-not $Keep -or -not (Test-Path $copy)) {
 }
 
 $env:FAMILYFINANCE_DATA_FOLDER = $copy
+# A test environment: red background and a banner, so it is never mistaken for the real app.
+$env:FAMILYFINANCE_ENVIRONMENT = 'проба'
 # Nowhere: the trial never reaches the family's sync server, so nothing it does leaves this computer.
 $env:FAMILYFINANCE_RELAY = 'http://127.0.0.1:9'
 Start-Process -FilePath $exe

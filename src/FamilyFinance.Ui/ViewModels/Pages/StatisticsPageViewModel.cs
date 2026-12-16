@@ -20,7 +20,32 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
     [NotifyPropertyChangedFor(nameof(ExpensesMode), nameof(IncomeMode), nameof(ProductsMode), nameof(TotalLabel))]
     private StatisticsMode _mode = StatisticsMode.Expenses;
 
-    /// <summary>„По продукти“: how much of the month's expenses the receipts with lines explain.</summary>
+    /// <summary>The whole year of the chosen month instead of the month.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PeriodTitle), nameof(TrendTitle), nameof(MonthMode))]
+    private bool _wholeYear;
+
+    public bool MonthMode
+    {
+        get => !WholeYear;
+        set => WholeYear = !value;
+    }
+
+    /// <summary>„Декември 2026“, or „2026 г.“ for the year.</summary>
+    public string PeriodTitle => WholeYear ? $"{State.Month.Year} г." : State.MonthTitle;
+
+    public string TrendTitle => WholeYear ? $"Месеците на {State.Month.Year} г." : "Последните 6 месеца";
+
+    partial void OnWholeYearChanged(bool value) => _ = LoadAsync();
+
+    /// <summary>A month back, or a year back when the year is shown.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void PreviousPeriod() => State.Month = State.Month.AddMonths(WholeYear ? -12 : -1);
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void NextPeriod() => State.Month = State.Month.AddMonths(WholeYear ? 12 : 1);
+
+    /// <summary>„Продукти“: how much of the month's expenses the receipts with lines explain.</summary>
     [ObservableProperty]
     private string _coverage = string.Empty;
 
@@ -124,15 +149,21 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
     {
         var kind = Mode == StatisticsMode.Income ? TransactionKind.Income : TransactionKind.Expense;
         var products = Mode == StatisticsMode.Products;
+        OnPropertyChanged(nameof(PeriodTitle));
+        OnPropertyChanged(nameof(TrendTitle));
+
+        // The year: its 12 months from January, and the trend over all of them.
+        var (fromMonth, months, trendEnd, trendMonths) = WholeYear ? (1, 12, 12, 12) : (State.Month.Month, 1, State.Month.Month, TrendMonths);
+        var year = State.Month.Year;
         var (byCategory, byGroup, trend) = await _scopes.RunAsync(async sp =>
         {
             var queries = sp.GetRequiredService<ITransactionQueries>();
-            var categories = await queries.GetByCategoryAsync(State.Month.Year, State.Month.Month, kind, State.Filter, CancellationToken.None);
+            var categories = await queries.GetByCategoryAsync(year, fromMonth, months, kind, State.Filter, CancellationToken.None);
             var groups = products
-                ? await sp.GetRequiredService<Application.Receipts.IReceiptQueries>().GroupSpendingAsync(State.Month.Year, State.Month.Month, State.Filter, CancellationToken.None)
+                ? await sp.GetRequiredService<Application.Receipts.IReceiptQueries>().GroupSpendingAsync(year, fromMonth, months, State.Filter, CancellationToken.None)
                 : [];
-            var months = await queries.GetTrendAsync(State.Month.Year, State.Month.Month, TrendMonths, State.Filter, CancellationToken.None);
-            return (categories, groups, months);
+            var history = await queries.GetTrendAsync(year, trendEnd, trendMonths, State.Filter, CancellationToken.None);
+            return (categories, groups, history);
         });
 
         Hovered = null;
@@ -149,8 +180,8 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
             var spent = byCategory.Sum(c => c.AmountEur);
             Total = Formats.Money(bought);
             Coverage = spent == 0m
-                ? "Няма разходи за месеца."
-                : $"Само покупките с касова бележка с артикули: {Formats.Money(bought)} от {Formats.Money(spent)} разходи за месеца ({bought / spent * 100:0} %). Бюджетът и категориите не се променят от този изглед.";
+                ? $"Няма разходи за {(WholeYear ? "годината" : "месеца")}."
+                : $"Само покупките с касова бележка с артикули: {Formats.Money(bought)} от {Formats.Money(spent)} разходи за {(WholeYear ? "годината" : "месеца")} ({bought / spent * 100:0} %). Бюджетът и категориите не се променят от този изглед.";
         }
         else
         {

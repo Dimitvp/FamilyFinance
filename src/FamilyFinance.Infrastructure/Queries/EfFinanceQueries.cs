@@ -100,10 +100,13 @@ internal sealed class EfTransactionQueries(FinanceDbContext db, TimeZoneInfo tim
             matches.Where(i => i.Kind == TransactionKind.Expense).Sum(i => i.AmountInBase) - matches.Where(i => i.Kind == TransactionKind.Refund).Sum(i => i.AmountInBase));
     }
 
-    public async Task<IReadOnlyList<CategorySpending>> GetByCategoryAsync(int year, int month, TransactionKind kind, OwnerFilter filter, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<CategorySpending>> GetByCategoryAsync(int year, int month, TransactionKind kind, OwnerFilter filter, CancellationToken cancellationToken) =>
+        GetByCategoryAsync(year, month, 1, kind, filter, cancellationToken);
+
+    public async Task<IReadOnlyList<CategorySpending>> GetByCategoryAsync(int year, int month, int months, TransactionKind kind, OwnerFilter filter, CancellationToken cancellationToken)
     {
         // Spending per category is net of refunds: a refunded doctor's bill does not count as health spending.
-        var selected = (await LoadAsync(year, month, 1, filter, cancellationToken).ConfigureAwait(false))
+        var selected = (await LoadAsync(year, month, months, filter, cancellationToken).ConfigureAwait(false))
             .Where(t => t.Kind == kind || (kind == TransactionKind.Expense && t.Kind == TransactionKind.Refund))
             .ToList();
         var lookups = await LoadLookupsAsync(cancellationToken).ConfigureAwait(false);

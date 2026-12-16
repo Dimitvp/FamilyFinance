@@ -31,4 +31,7 @@ Write-Host 'Билдвам (първия път отнема няколко ми
 dotnet publish (Join-Path $source 'src\FamilyFinance.Desktop') -c Release -r win-x64 --self-contained -o $app --nologo -v q
 if ($LASTEXITCODE -ne 0) { throw 'Билдът не мина.' }
 
-& (Join-Path $PSScriptRoot 'preview.ps1') -App (Join-Path $app 'FamilyFinance.exe') -Keep:$Keep
+# The branch's own start script when it has one: what the trial sets up is part of what is being tried.
+$start = Join-Path $source 'preview\preview.ps1'
+if (-not (Test-Path $start)) { $start = Join-Path $PSScriptRoot 'preview.ps1' }
+& $start -App (Join-Path $app 'FamilyFinance.exe') -Keep:$Keep

@@ -37,6 +37,7 @@ function Start-Copy([string]$name, [string]$size) {
     $psi = New-Object System.Diagnostics.ProcessStartInfo $exe.FullName
     $psi.UseShellExecute = $false
     $psi.EnvironmentVariables['FAMILYFINANCE_DATA_FOLDER'] = Join-Path $lab $name
+    $psi.EnvironmentVariables['FAMILYFINANCE_ENVIRONMENT'] = 'лаборатория'   # red background and banner: a test, not the real app
     $psi.EnvironmentVariables['FAMILYFINANCE_RELAY'] = 'http://localhost:8090'
     if ($size) { $psi.EnvironmentVariables['FAMILYFINANCE_WINDOW_SIZE'] = $size }
     [System.Diagnostics.Process]::Start($psi) | Out-Null

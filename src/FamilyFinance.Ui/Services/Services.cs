@@ -22,6 +22,13 @@ public static class AppPaths
     /// <summary>FAMILYFINANCE_DATA_FOLDER: the folder of a trial copy of the app; null for the real one.</summary>
     public static string? TrialFolder => Environment.GetEnvironmentVariable("FAMILYFINANCE_DATA_FOLDER") is { Length: > 0 } given ? given : null;
 
+    /// <summary>
+    /// FAMILYFINANCE_ENVIRONMENT: the name of a test environment ("проба" for preview\preview.ps1, "лаборатория" for
+    /// docker/lab.ps1); empty or "production" for the real app. A test environment looks unmistakably different.
+    /// </summary>
+    public static string? TestEnvironment => Environment.GetEnvironmentVariable("FAMILYFINANCE_ENVIRONMENT")?.Trim() is { Length: > 0 } name
+        && !string.Equals(name, "production", StringComparison.OrdinalIgnoreCase) ? name : null;
+
     /// <summary>The sync server; FAMILYFINANCE_RELAY points a trial copy at a local one (docker/compose.yml).</summary>
     public static Uri RelayAddress => Environment.GetEnvironmentVariable("FAMILYFINANCE_RELAY") is { Length: > 0 } given
         ? new Uri(given)
