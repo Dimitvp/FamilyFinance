@@ -9,8 +9,15 @@
       <StackPanel>
         <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
         <TextBlock Text="{Binding Summary}" Classes="muted" />
+        <ToggleButton Classes="chip" IsChecked="{Binding ShowUnlinkedOnly}" IsVisible="{Binding CanFilterUnlinked}" Margin="0,6,0,0"
+                      HorizontalAlignment="Left" ToolTip.Tip="Бележки от всички месеци, които не са свързани с плащане">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="LinkVariantOff" Width="16" Height="16" />
+            <TextBlock Text="{Binding UnlinkedFilterText}" />
+          </StackPanel>
+        </ToggleButton>
       </StackPanel>
-      <Border Classes="tool1" Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="4" VerticalAlignment="Center">
+      <Border Classes="tool1" IsVisible="{Binding !ShowUnlinkedOnly}" Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="4" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal" Spacing="4">
           <Button Classes="ghost" Command="{Binding PreviousMonthCommand}"><mi:MaterialIcon Kind="ChevronLeft" Width="20" Height="20" /></Button>
           <TextBlock Text="{Binding State.MonthTitle}" FontWeight="SemiBold" MinWidth="140" TextAlignment="Center" VerticalAlignment="Center" />
@@ -59,8 +66,8 @@
 
     <StackPanel Grid.Row="1" IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
       <mi:MaterialIcon Kind="ReceiptTextOutline" Width="56" Height="56" Foreground="{DynamicResource MutedBrush}" />
-      <TextBlock Text="Няма бележки за този месец" HorizontalAlignment="Center" Classes="h2" />
-      <TextBlock Text="Добави я с „Нова бележка“ или внеси „Касови бележки.json“ от Настройки." Classes="muted" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+      <TextBlock Text="{Binding EmptyTitle}" HorizontalAlignment="Center" Classes="h2" />
+      <TextBlock Text="{Binding EmptyHint}" Classes="muted" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
     </StackPanel>
   </Grid>
 </UserControl>
