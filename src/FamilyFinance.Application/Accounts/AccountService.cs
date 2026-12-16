@@ -9,7 +9,20 @@ namespace FamilyFinance.Application.Accounts;
 /// <param name="InterestRate">Yearly interest in percent, for a loan.</param>
 public sealed record AccountInput(string Name, AccountType Type, string Currency, Guid? OwnerMemberId, decimal? CurrentBalance, bool IsEmergencyFund, decimal? InterestRate = null, bool IsPrivate = false);
 
-public sealed class AccountService(IAccountRepository accounts, ITransactionRepository transactions, IUnitOfWork unitOfWork)
+/// <summary>Accounts: create, change, archive and the balance as the records make it.</summary>
+public interface IAccountService
+{
+    Task<Guid> CreateAsync(AccountInput input, CancellationToken cancellationToken);
+
+    Task UpdateAsync(Guid id, AccountInput input, CancellationToken cancellationToken);
+
+    Task ArchiveAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<Money> BalanceAsync(Account account, CancellationToken cancellationToken);
+}
+
+/// <inheritdoc cref="IAccountService"/>
+public sealed class AccountService(IAccountRepository accounts, ITransactionRepository transactions, IUnitOfWork unitOfWork) : IAccountService
 {
     public async Task<Guid> CreateAsync(AccountInput input, CancellationToken cancellationToken)
     {

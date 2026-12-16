@@ -115,8 +115,9 @@ public static class DependencyInjection
         services.AddScoped<IRetirementInvestmentsService, RetirementInvestmentsService>(); // needs the portfolio's prices
         services.AddScoped<Application.Investments.PortfolioHistoryService>();
         services.AddScoped<Application.Investments.BrokerImportService>();
-        services.AddScoped<AccountService>();
-        services.AddScoped<AccountDeletionService>();
+        services.AddScoped<AccountService>(); // the setup import reconciles balances through it (internal)
+        services.AddScoped<IAccountService>(sp => sp.GetRequiredService<AccountService>());
+        services.AddScoped<IAccountDeletionService, AccountDeletionService>();
         services.AddScoped<IScheduledPaymentService, ScheduledPaymentService>();
         services.AddScoped<SetupImportService>();
         services.AddScoped<ILookupQueries, EfLookupQueries>();

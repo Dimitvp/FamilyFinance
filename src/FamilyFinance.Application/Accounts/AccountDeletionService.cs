@@ -16,6 +16,15 @@ public sealed record AccountDeletionPreview(
 /// <summary>Another account and how many transfers it shares with the deleted one.</summary>
 public sealed record TransferPartner(string Name, int Transfers);
 
+/// <summary>Deletes an account for good, after showing what goes with it.</summary>
+public interface IAccountDeletionService
+{
+    Task<AccountDeletionPreview> PreviewAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Deletes only when <paramref name="confirmedName"/> is the account's name, as typed by the person.</summary>
+    Task DeleteAsync(Guid id, string confirmedName, CancellationToken cancellationToken);
+}
+
 /// <summary>
 /// Deletes an account for good with every record on it: its own records, the transfers to and from it and its
 /// investment positions and dividends. Archiving only hides an account; this is for one that should not exist at all.
@@ -25,7 +34,7 @@ public sealed class AccountDeletionService(
     ITransactionRepository transactions,
     IHoldingRepository holdings,
     IDividendRepository dividends,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork) : IAccountDeletionService
 {
     public async Task<AccountDeletionPreview> PreviewAsync(Guid id, CancellationToken cancellationToken)
     {

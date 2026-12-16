@@ -5,7 +5,6 @@ using FamilyFinance.Application.Abstractions;
 using FamilyFinance.Application.Accounts;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Domain.Common;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Dialogs;
 
@@ -13,7 +12,11 @@ namespace FamilyFinance.Ui.ViewModels.Dialogs;
 /// Deleting an account for good: says what goes with it, offers hiding instead, makes an archive of all data first
 /// and deletes only after the account's name is typed.
 /// </summary>
-public sealed partial class AccountDeleteViewModel(IScopeRunner scopes, AppState state) : DialogViewModel
+public sealed partial class AccountDeleteViewModel(
+    IScoped<IAccountDeletionService> deletion,
+    IScoped<IAccountService> accounts,
+    IScoped<IDataArchive> archive,
+    AppState state) : DialogViewModel
 {
     private AccountDeletionPreview? _preview;
 
@@ -41,7 +44,7 @@ public sealed partial class AccountDeleteViewModel(IScopeRunner scopes, AppState
 
     public async Task InitializeAsync(Guid accountId)
     {
-        _preview = await scopes.RunAsync(sp => sp.GetRequiredService<AccountDeletionService>().PreviewAsync(accountId, CancellationToken.None));
+        _preview = await deletion.RunAsync(service => service.PreviewAsync(accountId, CancellationToken.None));
         What = $"Изтрива сметката „{_preview.Name}“ завинаги заедно с {_preview.Records} {(_preview.Records == 1 ? "запис" : "записа")} по нея"
             + (_preview.Positions > 0 ? $" и {_preview.Positions} инвестиционни позиции" : string.Empty) + ".";
         Partners.Clear();
@@ -58,11 +61,7 @@ public sealed partial class AccountDeleteViewModel(IScopeRunner scopes, AppState
     [RelayCommand]
     private async Task HideInsteadAsync()
     {
-        await scopes.RunAsync(async sp =>
-        {
-            await sp.GetRequiredService<AccountService>().ArchiveAsync(_preview!.AccountId, CancellationToken.None);
-            return true;
-        });
+        await accounts.RunAsync(service => service.ArchiveAsync(_preview!.AccountId, CancellationToken.None));
         Host?.Close();
         state.NotifyDataChanged();
     }
@@ -81,11 +80,7 @@ public sealed partial class AccountDeleteViewModel(IScopeRunner scopes, AppState
         try
         {
             var backup = await BackupAsync();
-            await scopes.RunAsync(async sp =>
-            {
-                await sp.GetRequiredService<AccountDeletionService>().DeleteAsync(_preview.AccountId, TypedName, CancellationToken.None);
-                return true;
-            });
+            await deletion.RunAsync(service => service.DeleteAsync(_preview.AccountId, TypedName, CancellationToken.None));
             Host?.Close();
             state.NotifyDataChanged();
             state.Announce($"Сметката „{_preview.Name}“ е изтрита. Архив отпреди изтриването: {backup}");
@@ -108,7 +103,7 @@ public sealed partial class AccountDeleteViewModel(IScopeRunner scopes, AppState
         var safeName = string.Concat(_preview!.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
         var file = Path.Combine(folder, $"преди изтриване на {safeName} {DateTime.Now:yyyy-MM-dd HH-mm}.zip");
         await using var stream = File.Create(file);
-        await scopes.RunAsync(sp => sp.GetRequiredService<IDataArchive>().CreateAsync(stream, CancellationToken.None));
+        await archive.RunAsync(service => service.CreateAsync(stream, CancellationToken.None));
         return file;
     }
 }
