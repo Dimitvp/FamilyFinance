@@ -93,16 +93,31 @@ public sealed partial class CategoriesPageViewModel(AppState state, IScopeRunner
             return (await lookups.CategoriesAsync(CancellationToken.None), await lookups.CategoryUsageAsync(CancellationToken.None));
         });
 
-        Rows.Clear();
+        var wanted = new List<(CategoryOption Category, string? Parent, int Transactions)>();
         var ofKind = categories.Where(c => c.Kind == Kind).ToList();
         foreach (var top in ofKind.Where(c => c.ParentId is null).OrderBy(c => c.Name, StringComparer.CurrentCulture))
         {
             var subs = ofKind.Where(c => c.ParentId == top.Id).OrderBy(c => c.Name, StringComparer.CurrentCulture).ToList();
-            Rows.Add(new CategoryRow(top, null, usage.GetValueOrDefault(top.Id) + subs.Sum(c => usage.GetValueOrDefault(c.Id)), Edit, AddSubcategory));
-            foreach (var sub in subs)
+            wanted.Add((top, null, usage.GetValueOrDefault(top.Id) + subs.Sum(c => usage.GetValueOrDefault(c.Id))));
+            wanted.AddRange(subs.Select(sub => (sub, (string?)top.Name, usage.GetValueOrDefault(sub.Id))));
+        }
+
+        // Coming back to the page usually finds the same categories: only the counts are updated, so the list is not
+        // drawn again row by row (that was most of the time the page took to open).
+        if (Rows.Count == wanted.Count && Rows.Zip(wanted).All(x => x.First.Shows(x.Second.Category, x.Second.Parent)))
+        {
+            foreach (var (row, want) in Rows.Zip(wanted))
             {
-                Rows.Add(new CategoryRow(sub, top.Name, usage.GetValueOrDefault(sub.Id), Edit, AddSubcategory));
+                row.Transactions = want.Transactions;
             }
+
+            return;
+        }
+
+        Rows.Clear();
+        foreach (var (category, parent, transactions) in wanted)
+        {
+            Rows.Add(new CategoryRow(category, parent, transactions, Edit, AddSubcategory));
         }
     }
 
@@ -136,21 +151,23 @@ public sealed partial class CategoriesPageViewModel(AppState state, IScopeRunner
     }
 }
 
-public sealed class CategoryRow
+public sealed partial class CategoryRow : ObservableObject
 {
+    private readonly CategoryOption _category;
+    private readonly string? _parent;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Usage))]
+    private int _transactions;
+
     public CategoryRow(CategoryOption category, string? parent, int transactions, Action<Guid> edit, Action<Guid> addSubcategory)
     {
+        (_category, _parent, _transactions) = (category, parent, transactions);
         Name = category.Name;
         IsSubcategory = parent is not null;
         var visual = CategoryVisuals.For(category.Look.Icon, category.Look.Color, parent is null ? category.Name : $"{parent} {category.Name}");
         Icon = visual.Icon;
         Color = visual.Color;
-        Usage = transactions switch
-        {
-            0 => "няма записи",
-            1 => "1 запис",
-            _ => $"{transactions} записа",
-        };
         BudgetGroup = BudgetGroupNames.Of(category.BudgetGroup);
         EditCommand = new RelayCommand(() => edit(category.Id));
         AddSubcategoryCommand = new RelayCommand(() => addSubcategory(category.Id));
@@ -166,7 +183,15 @@ public sealed class CategoryRow
 
     public string Color { get; }
 
-    public string Usage { get; }
+    public string Usage => Transactions switch
+    {
+        0 => "няма записи",
+        1 => "1 запис",
+        _ => $"{Transactions} записа",
+    };
+
+    /// <summary>Whether the row already shows this category (same name, look, budget line, parent): only the count may differ.</summary>
+    public bool Shows(CategoryOption category, string? parent) => category == _category && parent == _parent;
 
     public string BudgetGroup { get; }
 
