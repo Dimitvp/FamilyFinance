@@ -279,6 +279,7 @@ public sealed partial class App : Avalonia.Application
 
         // Dialogs are created fresh each time they open.
         services.AddTransient<TransactionEditorViewModel>();
+        services.AddTransient<TransactionAttachmentsViewModel>();
         services.AddTransient<AccountEditorViewModel>();
         services.AddTransient<AccountDeleteViewModel>();
         services.AddSingleton<Func<AccountDeleteViewModel>>(sp => sp.GetRequiredService<AccountDeleteViewModel>);

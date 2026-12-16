@@ -97,13 +97,13 @@
       <Grid ColumnDefinitions="Auto,*" Margin="0,12,0,0">
         <StackPanel>
           <TextBlock Text="Обща сума" Classes="label" Margin="0,0,0,4" />
-          <TextBox Text="{Binding Total}" PlaceholderText="{Binding TotalHint}" Width="140" FontWeight="SemiBold" TextAlignment="Right"
+          <TextBox Text="{Binding Lines.Total}" PlaceholderText="{Binding Lines.TotalHint}" Width="140" FontWeight="SemiBold" TextAlignment="Right"
                    ToolTip.Tip="Пиши я само ако на бележката е друга от сбора на продуктите" />
         </StackPanel>
         <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Bottom" Spacing="2">
-          <TextBlock Text="{Binding LinesSummary}" Classes="muted" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Lines.Summary}" Classes="muted" TextWrapping="Wrap" />
           <TextBlock Text="Сборът на продуктите не е колкото общата сума — пропуснат ред или отстъпка?" Classes="expense" FontSize="12"
-                     TextWrapping="Wrap" IsVisible="{Binding TotalDiffers}" />
+                     TextWrapping="Wrap" IsVisible="{Binding Lines.TotalDiffers}" />
         </StackPanel>
       </Grid>
       <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
@@ -133,7 +133,7 @@
           <TextBlock Grid.Column="4" Text="Отстъпка" Classes="head off" ToolTip.Tip="Отстъпката под продукта на бележката (Лидл, Кауфланд: „−0,50“) — с или без минус" />
           <TextBlock Grid.Column="5" Text="Сума" Classes="head sum" ToolTip.Tip="Количество × цена − отстъпката; пиши я само ако на бележката е друга" />
         </Grid>
-        <ItemsControl ItemsSource="{Binding Lines}">
+        <ItemsControl ItemsSource="{Binding Lines.Rows}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="d:ReceiptLineEditRow">
               <Grid Classes="line" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,0,0,6">
@@ -159,7 +159,7 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <Button Classes="ghost" Command="{Binding AddLineCommand}" HorizontalAlignment="Left">
+        <Button Classes="ghost" Command="{Binding Lines.AddCommand}" HorizontalAlignment="Left">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
             <TextBlock Text="Продукт" />
@@ -167,10 +167,10 @@
         </Button>
 
         <TextBlock Text="Платено с" Classes="h2" Margin="0,12,0,0" />
-        <TextBlock Text="{Binding PaymentsNote}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
-        <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="6" IsVisible="{Binding HasPayments}">
+        <TextBlock Text="{Binding Payments.Note}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+        <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="6" IsVisible="{Binding Payments.HasRows}">
           <ScrollViewer MaxHeight="200">
-            <ItemsControl ItemsSource="{Binding Payments}">
+            <ItemsControl ItemsSource="{Binding Payments.Rows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="d:ReceiptPaymentRow">
                   <CheckBox IsChecked="{Binding IsChosen}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="4,0">

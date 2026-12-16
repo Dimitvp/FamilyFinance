@@ -27,13 +27,13 @@ public sealed partial class TransactionEditorView : UserControl
     {
         if (_editor is not null)
         {
-            _editor.CategoryPicked -= OnCategoryPicked;
+            _editor.Categories.Picked -= OnCategoryPicked;
         }
 
         _editor = editor;
         if (_editor is not null)
         {
-            _editor.CategoryPicked += OnCategoryPicked;
+            _editor.Categories.Picked += OnCategoryPicked;
         }
     }
 
@@ -54,10 +54,10 @@ public sealed partial class TransactionEditorView : UserControl
         }
 
         e.Handled = true;
-        if (IsCompact && _editor.NeedsCategory && _editor.Category is null)
+        if (IsCompact && _editor.NeedsCategory && _editor.Categories.Selected is null)
         {
             CategoryField.Focus(); // the keyboard goes; the tiles take its place
-            _editor.IsPickingCategory = true;
+            _editor.Categories.IsPicking = true;
             CategoryTiles.BringIntoView();
             return;
         }

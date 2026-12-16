@@ -71,7 +71,7 @@ public sealed class ShoppingListTests
 
         await app.TypeAsync("Нова група, напр. Замразени", "Замразени", enter: true);
 
-        Assert.Contains(app.Shell.CurrentPage is ViewModels.Pages.ShoppingListPageViewModel page ? page.Groups.Select(g => g.Name) : [], n => n == "Замразени");
+        Assert.Contains(app.Shell.CurrentPage is ViewModels.Pages.ShoppingListPageViewModel page ? page.GroupsEditor.Rows.Select(g => g.Name) : [], n => n == "Замразени");
         Assert.Empty(Layout.Problems(app.Window));
     }
 }
