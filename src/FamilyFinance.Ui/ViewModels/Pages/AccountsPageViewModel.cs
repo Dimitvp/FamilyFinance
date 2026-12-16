@@ -6,7 +6,6 @@ using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.ViewModels.Dialogs;
 using FamilyFinance.Ui.Visuals;
 using Material.Icons;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Pages;
 
@@ -16,7 +15,9 @@ namespace FamilyFinance.Ui.ViewModels.Pages;
 /// </summary>
 public sealed partial class AccountsPageViewModel(
     AppState state,
-    IScopeRunner scopes,
+    IScoped<IAccountQueries> accountQueries,
+    IScoped<ITransactionQueries> transactionQueries,
+    IScoped<ILookupQueries> lookups,
     IDialogHost dialogs,
     Func<AccountEditorViewModel> newEditor,
     Func<MemberEditorViewModel> newMemberEditor)
@@ -64,14 +65,12 @@ public sealed partial class AccountsPageViewModel(
         // whatever month the app is showing.
         var lastComplete = Application.Reports.EmergencyCoverage.LastCompleteMonth(DateOnly.FromDateTime(DateTime.Today));
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var (balances, trend, members, cashFlow) = await scopes.RunAsync(async sp =>
-        {
-            var b = await sp.GetRequiredService<IAccountQueries>().GetBalancesAsync(State.Filter, CancellationToken.None);
-            var t = await sp.GetRequiredService<ITransactionQueries>().GetTrendAsync(lastComplete.Year, lastComplete.Month, Application.Reports.EmergencyCoverage.Window, State.Filter, CancellationToken.None);
-            var m = await sp.GetRequiredService<ILookupQueries>().MembersAsync(CancellationToken.None);
-            var f = await sp.GetRequiredService<IAccountQueries>().CashFlowAsync(State.Filter, new DateOnly(today.Year, today.Month, 1), Application.Reports.CashFlowForecasting.Months, CancellationToken.None);
-            return (b, t, m, f);
-        });
+        var (balances, cashFlow) = await accountQueries.RunAsync(async queries => (
+            await queries.GetBalancesAsync(State.Filter, CancellationToken.None),
+            await queries.CashFlowAsync(State.Filter, new DateOnly(today.Year, today.Month, 1), Application.Reports.CashFlowForecasting.Months, CancellationToken.None)));
+        var trend = await transactionQueries.RunAsync(queries =>
+            queries.GetTrendAsync(lastComplete.Year, lastComplete.Month, Application.Reports.EmergencyCoverage.Window, State.Filter, CancellationToken.None));
+        var members = await lookups.RunAsync(queries => queries.MembersAsync(CancellationToken.None));
 
         var (liquid, flows) = cashFlow;
         CashFlow = flows.Count == 0 ? null : new CashFlowCard(Application.Reports.CashFlowForecasting.Build(liquid, flows), today);

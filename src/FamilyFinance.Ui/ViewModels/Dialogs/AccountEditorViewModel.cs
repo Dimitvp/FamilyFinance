@@ -10,11 +10,16 @@ using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.ViewModels.Pages;
 using FamilyFinance.Domain.Accounts;
 using FamilyFinance.Domain.Common;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Dialogs;
 
-public sealed partial class AccountEditorViewModel(IScopeRunner scopes, AppState state, IDialogHost dialogs, Func<AccountDeleteViewModel> newDelete) : DialogViewModel
+public sealed partial class AccountEditorViewModel(
+    IScoped<IAccountService> accounts,
+    IScoped<IAccountRepository> accountRepository,
+    IScoped<ILookupQueries> lookups,
+    AppState state,
+    IDialogHost dialogs,
+    Func<AccountDeleteViewModel> newDelete) : DialogViewModel
 {
     private Guid? _editingId;
 
@@ -79,11 +84,9 @@ public sealed partial class AccountEditorViewModel(IScopeRunner scopes, AppState
     {
         _editingId = id;
         await LoadOwnersAsync();
-        var (account, balance) = await scopes.RunAsync(async sp =>
-        {
-            var a = await sp.GetRequiredService<IAccountRepository>().GetAsync(id, CancellationToken.None) ?? throw new NotFoundException("Account", id);
-            return (a, await sp.GetRequiredService<AccountService>().BalanceAsync(a, CancellationToken.None));
-        });
+        var account = await accountRepository.RunAsync(repository => repository.GetAsync(id, CancellationToken.None))
+            ?? throw new NotFoundException("Account", id);
+        var balance = await accounts.RunAsync(service => service.BalanceAsync(account, CancellationToken.None));
 
         Name = account.Name;
         Type = Types.FirstOrDefault(t => t.Value == account.Type);
@@ -128,20 +131,9 @@ public sealed partial class AccountEditorViewModel(IScopeRunner scopes, AppState
         var input = new AccountInput(Name, Type?.Value ?? AccountType.BankCurrent, Currency, Owner?.MemberId, balance, IsEmergencyFund, interest, IsPrivate);
         try
         {
-            await scopes.RunAsync(async sp =>
-            {
-                var service = sp.GetRequiredService<AccountService>();
-                if (_editingId is { } id)
-                {
-                    await service.UpdateAsync(id, input, CancellationToken.None);
-                }
-                else
-                {
-                    await service.CreateAsync(input, CancellationToken.None);
-                }
-
-                return true;
-            });
+            await accounts.RunAsync(service => _editingId is { } id
+                ? service.UpdateAsync(id, input, CancellationToken.None)
+                : service.CreateAsync(input, CancellationToken.None));
             Host?.Close();
             state.NotifyDataChanged();
         }
@@ -159,11 +151,7 @@ public sealed partial class AccountEditorViewModel(IScopeRunner scopes, AppState
             return;
         }
 
-        await scopes.RunAsync(async sp =>
-        {
-            await sp.GetRequiredService<AccountService>().ArchiveAsync(id, CancellationToken.None);
-            return true;
-        });
+        await accounts.RunAsync(service => service.ArchiveAsync(id, CancellationToken.None));
         Host?.Close();
         state.NotifyDataChanged();
     }
@@ -184,7 +172,7 @@ public sealed partial class AccountEditorViewModel(IScopeRunner scopes, AppState
 
     private async Task LoadOwnersAsync()
     {
-        var members = await scopes.RunAsync(sp => sp.GetRequiredService<ILookupQueries>().MembersAsync(CancellationToken.None));
+        var members = await lookups.RunAsync(queries => queries.MembersAsync(CancellationToken.None));
         Owners.Clear();
         Owners.Add(new OwnerOption(null, "Общо семейство"));
         foreach (var m in members)
