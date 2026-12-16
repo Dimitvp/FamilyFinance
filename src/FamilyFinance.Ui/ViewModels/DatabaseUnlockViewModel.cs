@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using FamilyFinance.Infrastructure.Persistence.Encryption;
+using FamilyFinance.Application.Abstractions;
 
 namespace FamilyFinance.Ui.ViewModels;
 
@@ -8,7 +8,8 @@ namespace FamilyFinance.Ui.ViewModels;
 /// Shown at start when the database is encrypted and this computer has no key that opens it: after Windows was
 /// reinstalled, on another computer, or after restoring an archive made elsewhere.
 /// </summary>
-public sealed partial class DatabaseUnlockViewModel(LocalDatabase database, Action<DatabaseUnlock.Unlocked> unlocked, Action quit) : ViewModelBase
+/// <param name="unlocker">Opens the database with the typed key and goes on into the app.</param>
+public sealed partial class DatabaseUnlockViewModel(IDatabaseUnlocker unlocker, Action quit) : ViewModelBase
 {
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(UnlockCommand))]
@@ -20,28 +21,12 @@ public sealed partial class DatabaseUnlockViewModel(LocalDatabase database, Acti
     private bool CanUnlock => !string.IsNullOrWhiteSpace(KeyText);
 
     [RelayCommand(CanExecute = nameof(CanUnlock))]
-    private void Unlock()
+    private void Unlock() => Error = unlocker.UnlockWith(KeyText) switch
     {
-        DatabaseKey key;
-        try
-        {
-            key = DatabaseKey.Parse(KeyText);
-        }
-        catch (FormatException)
-        {
-            Error = "Това не е ключ за базата. Започва с FFDB1 и има още 52 знака (тиретата и интервалите не са важни).";
-            return;
-        }
-
-        if (database.UnlockWith(key) is { } opened)
-        {
-            unlocked(opened);
-        }
-        else
-        {
-            Error = "Този ключ не отваря базата. Провери дали е от същия компютър или от същия архив.";
-        }
-    }
+        DatabaseUnlockResult.NotAKey => "Това не е ключ за базата. Започва с FFDB1 и има още 52 знака (тиретата и интервалите не са важни).",
+        DatabaseUnlockResult.WrongKey => "Този ключ не отваря базата. Провери дали е от същия компютър или от същия архив.",
+        _ => null,
+    };
 
     [RelayCommand]
     private void Quit() => quit();
