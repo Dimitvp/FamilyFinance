@@ -33,11 +33,11 @@ public sealed class ReadReceiptFromPhotoTests : IDisposable
         var editor = await OpenNewReceiptAsync(app);
 
         await app.ClickAsync("Прочети от снимка");
-        await AppUnderTest.WaitForAsync(() => editor.Lines.Count == 2, "прочетените продукти");
+        await AppUnderTest.WaitForAsync(() => editor.Lines.Rows.Count == 2, "прочетените продукти");
 
         Assert.Equal("Магазин Ябълка", editor.Store);
         Assert.Equal("18:42", editor.Time);
-        Assert.Equal(["Мляко 1 л", "Хляб"], editor.Lines.Select(l => l.Product));
+        Assert.Equal(["Мляко 1 л", "Хляб"], editor.Lines.Rows.Select(l => l.Product));
         Assert.Contains("провери", editor.ReadNotes, StringComparison.Ordinal);
         Assert.Null(editor.Error);
         Assert.Equal("модел-тест", vision.Request!.Model);
@@ -55,7 +55,7 @@ public sealed class ReadReceiptFromPhotoTests : IDisposable
         Assert.Empty(Layout.Problems(app.Window));
 
         await app.ClickAsync("Прочети от снимка");
-        await AppUnderTest.WaitForAsync(() => editor.Lines.Count == 2, "продуктите от снимката с камерата");
+        await AppUnderTest.WaitForAsync(() => editor.Lines.Rows.Count == 2, "продуктите от снимката с камерата");
 
         Assert.True(editor.CanTakePhoto);
         Assert.NotNull(vision.Request);
