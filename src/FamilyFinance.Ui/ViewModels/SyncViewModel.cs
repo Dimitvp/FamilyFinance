@@ -1,5 +1,4 @@
 using Avalonia.Media.Imaging;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FamilyFinance.Application.Attachments;
@@ -22,6 +21,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
     private readonly ISyncCodeFormat codes;
     private readonly AppLog log;
     private readonly AppActivity activity;
+    private readonly IUiThread screen;
     private bool _again;
     private bool _registered;
     private int _soonRequests;
@@ -29,9 +29,9 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
     /// <summary>How long one sync may spend putting photos on the server; the rest go with the next ones.</summary>
     private static readonly TimeSpan PhotoBudget = TimeSpan.FromSeconds(20);
 
-    public SyncViewModel(IScopeRunner scopes, ISyncConnection connection, AppState state, IFamilyChangeNotifications notifications, ILocalChangeNotifier logging, ISyncCodeFormat codes, AppLog log, AppActivity activity)
+    public SyncViewModel(IScopeRunner scopes, ISyncConnection connection, AppState state, IFamilyChangeNotifications notifications, ILocalChangeNotifier logging, ISyncCodeFormat codes, AppLog log, AppActivity activity, IUiThread screen)
     {
-        (this.scopes, this.connection, this.state, this.notifications, this.codes, this.log, this.activity) = (scopes, connection, state, notifications, codes, log, activity);
+        (this.scopes, this.connection, this.state, this.notifications, this.codes, this.log, this.activity, this.screen) = (scopes, connection, state, notifications, codes, log, activity, screen);
         activity.CameBack += (_, _) =>
         {
             if (IsConnected)
@@ -147,7 +147,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
                 }
 
                 _ = await notifications.TryListenAsync(token).ConfigureAwait(false); // again after a lost connection; without it the timer still syncs
-                await Dispatcher.UIThread.InvokeAsync(() => SyncCoreAsync(quiet: true));
+                await screen.InvokeAsync(() => SyncCoreAsync(quiet: true));
             }
             while (await timer.WaitForNextTickAsync(token).ConfigureAwait(false));
         }, token);
@@ -439,7 +439,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
         {
             await Task.Delay(delay).ConfigureAwait(false);
             Interlocked.Exchange(ref _soonRequests, 0);
-            await Dispatcher.UIThread.InvokeAsync(() => SyncCoreAsync(quiet: true));
+            await screen.InvokeAsync(() => SyncCoreAsync(quiet: true));
         });
     }
 

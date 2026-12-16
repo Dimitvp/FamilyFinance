@@ -87,14 +87,18 @@ public sealed class AppLog
     }
 
     /// <summary>Notes every time the screen stopped answering for longer than <see cref="Stall"/>: the felt "lag".</summary>
-    /// <remarks>Started once the first screen is up: drawing it the first time is measured on its own.</remarks>
-    public void WatchStalls(CancellationToken cancellationToken) => _ = Task.Run(async () =>
+    /// <remarks>
+    /// Started once the first screen is up: drawing it the first time is measured on its own. The watcher asks the
+    /// <paramref name="screen"/> it was given, never the static <see cref="Dispatcher.UIThread"/>: read from its
+    /// background thread, that would make the watcher's thread the screen's when none is set (see <see cref="IUiThread"/>).
+    /// </remarks>
+    public void WatchStalls(Dispatcher screen, CancellationToken cancellationToken) => _ = Task.Run(async () =>
     {
         while (!cancellationToken.IsCancellationRequested)
         {
             await Task.Delay(250, cancellationToken).ConfigureAwait(false);
             var waited = Stopwatch.StartNew();
-            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Input);
+            await screen.InvokeAsync(() => { }, DispatcherPriority.Input);
             if (waited.Elapsed > Stall && !IsPaused)
             {
                 Slow("Екранът не отговаряше" + AfterMark(), waited.Elapsed);

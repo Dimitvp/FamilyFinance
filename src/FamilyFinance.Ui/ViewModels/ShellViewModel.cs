@@ -142,6 +142,7 @@ public sealed partial class ShellViewModel : ViewModelBase
         UpdatesViewModel updates,
         ISidebarStore sidebar,
         AppLog log,
+        IUiThread screen,
         StartupNotice notice,
         Func<Dialogs.SetupWizardViewModel> newWizard)
     {
@@ -151,6 +152,7 @@ public sealed partial class ShellViewModel : ViewModelBase
         ArgumentNullException.ThrowIfNull(sidebar);
         _sidebar = sidebar;
         _log = log;
+        _screen = screen;
         var collapsed = sidebar.CollapsedGroups.ToHashSet(StringComparer.Ordinal);
         NavGroup Group(string title, params NavItem[] items) => new(title, items, !collapsed.Contains(title), _ => SaveCollapsed());
 
@@ -269,6 +271,7 @@ public sealed partial class ShellViewModel : ViewModelBase
     partial void OnSelectedNavChanging(NavItem value) => (SelectedNav.IsSelected, SelectedNav.Page.IsOnScreen) = (false, false);
 
     private readonly AppLog _log;
+    private readonly IUiThread _screen;
 
     partial void OnSelectedNavChanged(NavItem value)
     {
@@ -291,7 +294,7 @@ public sealed partial class ShellViewModel : ViewModelBase
     private async Task OpenAsync(NavItem item, System.Diagnostics.Stopwatch opening)
     {
         await item.Page.LoadAsync();
-        await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background); // after layout and drawing
+        await _screen.AfterLayoutAsync();
         if (opening.Elapsed > AppLog.SlowWork)
         {
             _log.Slow($"Страница „{item.Title}“ (до показване с данните)", opening.Elapsed);
