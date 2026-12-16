@@ -2,8 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using FamilyFinance.Infrastructure.Relay;
-using FamilyFinance.Infrastructure.Sync;
+using FamilyFinance.Application.Sync;
 using FamilyFinance.Ui.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -49,7 +48,7 @@ public sealed partial class FamilyDevicesViewModel(IScopeRunner scopes) : ViewMo
     [RelayCommand]
     private Task LoadAsync() => RunAsync(async () =>
     {
-        var members = await scopes.RunAsync(sp => sp.GetRequiredService<DeviceRegistry>().MembersAsync(CancellationToken.None));
+        var members = await scopes.RunAsync(sp => sp.GetRequiredService<IFamilyDevices>().MembersAsync(CancellationToken.None));
         Members.Clear();
         foreach (var member in members)
         {
@@ -70,7 +69,7 @@ public sealed partial class FamilyDevicesViewModel(IScopeRunner scopes) : ViewMo
             $"Да отнема ли достъпа на „{row.Device.Name}“? То спира да получава и изпраща промени веднага. Данните, които вече са на него, остават там.",
             () => scopes.RunAsync(async sp =>
             {
-                await sp.GetRequiredService<DeviceRegistry>().RevokeDeviceAsync(row.Device.Id, CancellationToken.None);
+                await sp.GetRequiredService<IFamilyDevices>().RevokeDeviceAsync(row.Device.Id, CancellationToken.None);
                 return true;
             }),
             $"Достъпът на „{row.Device.Name}“ е отнет.");
@@ -84,7 +83,7 @@ public sealed partial class FamilyDevicesViewModel(IScopeRunner scopes) : ViewMo
             $"Да премахна ли {row.Title} от семейството? Всичките му устройства и входът му с парола спират да работят веднага. Записаното от него остава; данните на устройствата му остават при него.",
             () => scopes.RunAsync(async sp =>
             {
-                await sp.GetRequiredService<DeviceRegistry>().RemoveMemberAsync(row.Member.MemberKey, CancellationToken.None);
+                await sp.GetRequiredService<IFamilyDevices>().RemoveMemberAsync(row.Member.MemberKey, CancellationToken.None);
                 return true;
             }),
             $"{row.Title} вече не е в семейството.");
@@ -121,9 +120,9 @@ public sealed partial class FamilyDevicesViewModel(IScopeRunner scopes) : ViewMo
         {
             await work();
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or RelayException or InvalidOperationException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or SyncServerException or InvalidOperationException)
         {
-            Status = ex is RelayException { Status: System.Net.HttpStatusCode.Forbidden }
+            Status = ex is SyncServerException { Status: System.Net.HttpStatusCode.Forbidden }
                 ? "Сървърът отказа: и на това устройство достъпът е отнет."
                 : ex is HttpRequestException or TaskCanceledException ? "Няма връзка със сървъра. Опитай по-късно." : ex.Message;
         }

@@ -160,7 +160,7 @@ public sealed class RelaySyncChannel(FinanceDbContext db, HttpClient http, SyncI
 }
 
 /// <summary>Holds this device's identity once it is loaded or made, and turns change logging on with it.</summary>
-public sealed class SyncConnection
+public sealed class SyncConnection : ISyncConnection
 {
     private readonly SyncIdentityFile? _file;
     private readonly SyncSwitch _sync;
@@ -179,6 +179,8 @@ public sealed class SyncConnection
 
     public SyncIdentity? Identity => _identity;
 
+    SyncAccount? ISyncConnection.Account => _identity is { } identity ? new SyncAccount(identity.Username, identity.LoginReady) : null;
+
     public void Connect(SyncIdentity identity)
     {
         ArgumentNullException.ThrowIfNull(identity);
@@ -196,7 +198,7 @@ public sealed class SyncConnection
 }
 
 /// <summary>Connecting a device: making the family (first device) or joining it with password, recovery secret and code.</summary>
-public sealed class RelaySetup(HttpClient http, SyncConnection connection, SyncSnapshot snapshot, TimeProvider time)
+public sealed class RelaySetup(HttpClient http, SyncConnection connection, SyncSnapshot snapshot, TimeProvider time) : IFamilySetup
 {
     /// <summary>
     /// The first device: makes the family on the relay, sets up the password login and starts the authenticator.
@@ -278,10 +280,25 @@ public sealed class RelaySetup(HttpClient http, SyncConnection connection, SyncS
         connection.Connect(new SyncIdentity(signedIn.FamilyId, Srp.NormalizeUsername(username), signedIn.Keys, device, LoginReady: true));
         await snapshot.MarkTakenAsync(cancellationToken).ConfigureAwait(false); // the family's copy comes from the relay
     }
+
+    async Task<NewLogin> IFamilySetup.CreateFamilyAsync(string username, string password, CancellationToken cancellationToken) =>
+        (await CreateFamilyAsync(username, password, cancellationToken).ConfigureAwait(false)).ToNewLogin();
+
+    async Task<NewLogin> IFamilySetup.SetUpLoginAsync(string username, string password, CancellationToken cancellationToken) =>
+        (await SetUpLoginAsync(username, password, cancellationToken).ConfigureAwait(false)).ToNewLogin();
+
+    async Task<AuthenticatorSetup> IFamilySetup.StartAuthenticatorAsync(CancellationToken cancellationToken) =>
+        (await StartAuthenticatorAsync(cancellationToken).ConfigureAwait(false)).ToAuthenticatorSetup();
+
+    Task IFamilySetup.JoinAsync(string username, string password, string recoveryKitText, string code, CancellationToken cancellationToken) =>
+        JoinAsync(username, password, RecoverySecret.Parse(recoveryKitText), code, cancellationToken);
 }
 
 /// <param name="RecoverySecret">Shown once, to be written down.</param>
-public sealed record FamilyCreated(RecoverySecret RecoverySecret, TotpSetupResponse Authenticator);
+public sealed record FamilyCreated(RecoverySecret RecoverySecret, TotpSetupResponse Authenticator)
+{
+    public NewLogin ToNewLogin() => new(RecoverySecret.ToKitText(), Authenticator.ToAuthenticatorSetup());
+}
 
 /// <summary>The HTTP client for the relay, as its own type so it is not mistaken for any other HttpClient.</summary>
 /// <param name="Handler">For tests: how the notification connection reaches an in-memory relay.</param>

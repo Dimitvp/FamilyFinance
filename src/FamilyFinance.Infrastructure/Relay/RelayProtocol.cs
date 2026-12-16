@@ -229,7 +229,4 @@ public sealed class RelayClient(HttpClient http, MemberKeys keys, Guid familyId,
 }
 
 public sealed class RelayException(System.Net.HttpStatusCode status, string detail)
-    : Exception($"The relay refused the request ({(int)status}): {detail}")
-{
-    public System.Net.HttpStatusCode Status { get; } = status;
-}
+    : Application.Sync.SyncServerException(status, $"The relay refused the request ({(int)status}): {detail}");

@@ -24,6 +24,12 @@ public sealed class DatabaseKey : IEquatable<DatabaseKey>
     /// <exception cref="FormatException">The text is not a database key.</exception>
     public static DatabaseKey Parse(string text) => new(KitText.Decode(text, Prefix, Size, "database key"));
 
+    public static bool TryParse(string text, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out DatabaseKey? key)
+    {
+        key = KitText.IsValid(text, Prefix, Size) ? Parse(text) : null;
+        return key is not null;
+    }
+
     /// <summary>The text to write down.</summary>
     public string ToKitText() => KitText.Encode(Prefix, _bytes);
 

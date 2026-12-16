@@ -44,16 +44,12 @@ internal sealed class AttachmentCopyConfiguration : IEntityTypeConfiguration<Att
     }
 }
 
-/// <summary>What one pass of sharing did.</summary>
-/// <param name="Left">Files still to share: the pass ran out of time, or the server is full or not ready.</param>
-public sealed record ShareReport(int Uploaded, int Left, int Removed, bool ServerFull = false);
-
 /// <summary>
 /// Shares this device's attached files through the relay and brings those of the other devices on demand. Every file
 /// is split into parts of <see cref="FilePart.PlainBytes"/>, each sealed with the file's own random key; the part's
 /// number and count are in the seal, so parts cannot be swapped, dropped or moved to another file.
 /// </summary>
-public sealed class AttachmentCopies(FinanceDbContext db, IAttachmentStore store, SyncConnection? connection, RelayHttp? relay, TimeProvider time) : IAttachmentCopies
+public sealed class AttachmentCopies(FinanceDbContext db, IAttachmentStore store, SyncConnection? connection, RelayHttp? relay, TimeProvider time) : IAttachmentCopies, IAttachmentSharing
 {
     private RelayClient? Client => connection?.Identity is { } identity && relay is not null
         ? new RelayClient(relay.Client, identity.Device, identity.FamilyId, time)

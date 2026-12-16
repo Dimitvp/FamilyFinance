@@ -111,7 +111,7 @@ public sealed partial class TransactionAttachmentsViewModel(IScopeRunner scopes,
                 }
             }
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or Infrastructure.Relay.RelayException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or Application.Sync.SyncServerException)
         {
             missing.ForEach(p => p.MissingText = "не успях да я изтегля — провери връзката и отвори записа пак");
         }
