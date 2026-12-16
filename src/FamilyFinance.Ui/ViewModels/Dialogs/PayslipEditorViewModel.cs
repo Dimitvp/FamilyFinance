@@ -10,7 +10,6 @@ using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.Visuals;
 using FamilyFinance.Domain.Common;
 using FamilyFinance.Domain.Payroll;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Dialogs;
 
@@ -20,7 +19,7 @@ public sealed record Choice<T>(T Value, string Name)
 }
 
 /// <summary>Payslip editor: header fields plus an editable table of lines, with live totals that must match the slip.</summary>
-public sealed partial class PayslipEditorViewModel(IScopeRunner scopes, AppState state) : DialogViewModel
+public sealed partial class PayslipEditorViewModel(IScoped<IPayrollService> payroll, IScoped<ILookupQueries> lookups, AppState state) : DialogViewModel
 {
     private Guid? _editingId;
 
@@ -72,7 +71,7 @@ public sealed partial class PayslipEditorViewModel(IScopeRunner scopes, AppState
         Month = MonthChoices[DateTime.Today.Month - 1];
         if (copyFrom is { } id)
         {
-            var source = await scopes.RunAsync(sp => sp.GetRequiredService<PayrollService>().GetForEditAsync(id, CancellationToken.None));
+            var source = await payroll.RunAsync(service => service.GetForEditAsync(id, CancellationToken.None));
             Fill(source with { Month = source.Month % 12 + 1, Year = source.Month == 12 ? source.Year + 1 : source.Year });
         }
     }
@@ -81,7 +80,7 @@ public sealed partial class PayslipEditorViewModel(IScopeRunner scopes, AppState
     {
         _editingId = id;
         await LoadOwnersAsync();
-        Fill(await scopes.RunAsync(sp => sp.GetRequiredService<PayrollService>().GetForEditAsync(id, CancellationToken.None)));
+        Fill(await payroll.RunAsync(service => service.GetForEditAsync(id, CancellationToken.None)));
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(IsEditing));
     }
@@ -105,20 +104,9 @@ public sealed partial class PayslipEditorViewModel(IScopeRunner scopes, AppState
 
         try
         {
-            await scopes.RunAsync(async sp =>
-            {
-                var service = sp.GetRequiredService<PayrollService>();
-                if (_editingId is { } id)
-                {
-                    await service.UpdateAsync(id, input, CancellationToken.None);
-                }
-                else
-                {
-                    await service.CreateAsync(input, CancellationToken.None);
-                }
-
-                return true;
-            });
+            await payroll.RunAsync(service => _editingId is { } id
+                ? service.UpdateAsync(id, input, CancellationToken.None)
+                : service.CreateAsync(input, CancellationToken.None));
             Host?.Close();
             state.NotifyDataChanged();
         }
@@ -136,11 +124,7 @@ public sealed partial class PayslipEditorViewModel(IScopeRunner scopes, AppState
             return;
         }
 
-        await scopes.RunAsync(async sp =>
-        {
-            await sp.GetRequiredService<PayrollService>().DeleteAsync(id, CancellationToken.None);
-            return true;
-        });
+        await payroll.RunAsync(service => service.DeleteAsync(id, CancellationToken.None));
         Host?.Close();
         state.NotifyDataChanged();
     }
@@ -233,7 +217,7 @@ public sealed partial class PayslipEditorViewModel(IScopeRunner scopes, AppState
 
     private async Task LoadOwnersAsync()
     {
-        var members = await scopes.RunAsync(sp => sp.GetRequiredService<ILookupQueries>().MembersAsync(CancellationToken.None));
+        var members = await lookups.RunAsync(queries => queries.MembersAsync(CancellationToken.None));
         Owners.Clear();
         Owners.Add(new OwnerOption(null, "Общо семейство"));
         foreach (var m in members)

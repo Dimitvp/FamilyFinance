@@ -50,7 +50,22 @@ public sealed record PayslipSummary(
 public sealed record PayrollOverview(int Year, IReadOnlyList<int> Years, IReadOnlyList<PayslipSummary> Months, PayslipSummary? Total);
 
 /// <summary>Payslips: CRUD plus the "колко ми удържат и за какво" breakdown by month and year.</summary>
+public interface IPayrollService
+{
+    Task<PayrollOverview> GetOverviewAsync(int? year, OwnerFilter filter, CancellationToken cancellationToken);
+
+    Task<PayslipInput> GetForEditAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<Guid> CreateAsync(PayslipInput input, CancellationToken cancellationToken);
+
+    Task UpdateAsync(Guid id, PayslipInput input, CancellationToken cancellationToken);
+
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken);
+}
+
+/// <inheritdoc cref="IPayrollService"/>
 public sealed class PayrollService(IPayslipRepository payslips, ITransactionQueries transactions, IUnitOfWork unitOfWork, Currencies.BaseCurrency baseCurrency)
+    : IPayrollService
 {
     /// <summary>Income categories that hold the salary transfer (Money Manager uses "💰 Salary").</summary>
     private static readonly string[] SalaryCategoryNames = ["salary", "заплат"];

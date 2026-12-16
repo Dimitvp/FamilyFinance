@@ -30,6 +30,16 @@ public sealed record IncomeReviewRow(
 
 public sealed record IncomeDecision(Guid TransactionId, IncomeTreatment Treatment, ChoiceRef Category, ChoiceRef Account);
 
+/// <summary>Turns recorded incomes that are not income (refunds, other people's money, loans) into what they are.</summary>
+public interface IIncomeReviewService
+{
+    /// <summary>Incomes outside salary categories, newest first, each with a suggestion.</summary>
+    Task<IReadOnlyList<IncomeReviewRow>> ListAsync(CancellationToken cancellationToken);
+
+    /// <summary>Applies the decisions; returns how many records changed.</summary>
+    Task<int> ApplyAsync(IReadOnlyList<IncomeDecision> decisions, CancellationToken cancellationToken);
+}
+
 /// <summary>
 /// Goes through recorded incomes and turns the ones that are not income (refunds, other people's money, loans)
 /// into what they are. Records keep their id and import reference, so a later import does not bring them back.
@@ -38,7 +48,7 @@ public sealed class IncomeReviewService(
     ITransactionRepository transactions,
     IAccountRepository accounts,
     ICategoryRepository categories,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork) : IIncomeReviewService
 {
     /// <summary>Incomes outside salary categories, newest first, each with a suggestion.</summary>
     public async Task<IReadOnlyList<IncomeReviewRow>> ListAsync(CancellationToken cancellationToken)

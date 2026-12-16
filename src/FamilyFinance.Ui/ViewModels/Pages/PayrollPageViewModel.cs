@@ -6,14 +6,14 @@ using FamilyFinance.Ui.Controls;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.ViewModels.Dialogs;
 using FamilyFinance.Ui.Visuals;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Pages;
 
 /// <summary>"Заплата": where each month's gross goes — net, tax, the two pension pillars, health — and what the employer adds.</summary>
 public sealed partial class PayrollPageViewModel(
     AppState state,
-    IScopeRunner scopes,
+    IScoped<IPayrollService> payroll,
+    IScoped<IIncomeSourceService> incomeSources,
     IDialogHost dialogs,
     Func<PayslipEditorViewModel> newEditor,
     Func<IncomeSourceEditorViewModel> newIncomeEditor)
@@ -64,8 +64,8 @@ public sealed partial class PayrollPageViewModel(
 
     public override async Task LoadAsync()
     {
-        var overview = await scopes.RunAsync(sp => sp.GetRequiredService<PayrollService>().GetOverviewAsync(Year, State.Filter, CancellationToken.None));
-        var incomes = await scopes.RunAsync(sp => sp.GetRequiredService<IncomeSourceService>().ListAsync(State.Filter, CancellationToken.None));
+        var overview = await payroll.RunAsync(service => service.GetOverviewAsync(Year, State.Filter, CancellationToken.None));
+        var incomes = await incomeSources.RunAsync(service => service.ListAsync(State.Filter, CancellationToken.None));
         Incomes.Clear();
         foreach (var income in incomes)
         {
