@@ -65,8 +65,8 @@ public static class DependencyInjection
         services.AddScoped<IPensionProfileRepository, PensionProfileRepository>();
         services.AddScoped<PensionService>();
         services.AddScoped<IInsurancePolicyRepository, InsurancePolicyRepository>();
-        services.AddScoped<InsuranceService>();
-        services.AddScoped<PolicyPaymentsService>();
+        services.AddScoped<IInsuranceService, InsuranceService>();
+        services.AddScoped<IPolicyPaymentsService, PolicyPaymentsService>();
         services.AddScoped<IReceiptRepository, ReceiptRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IProductGroupRepository, ProductGroupRepository>();

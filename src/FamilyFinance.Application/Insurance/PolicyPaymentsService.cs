@@ -38,8 +38,19 @@ public sealed record PolicyMoney(
 /// The policy's account is of type "Застраховка с инвестиция" and shares a word with the insurer
 /// ("Bulstrad" for "Булстрад Живот"), or is the only such account.
 /// </summary>
+public interface IPolicyPaymentsService
+{
+    Task<PolicyMoney> CheckAsync(Guid policyId, CancellationToken cancellationToken);
+
+    Task RecordStatementAsync(Guid policyId, PolicyValuation statement, CancellationToken cancellationToken);
+
+    Task RemoveStatementAsync(Guid policyId, DateOnly asOf, CancellationToken cancellationToken);
+}
+
+/// <inheritdoc cref="IPolicyPaymentsService"/>
 public sealed class PolicyPaymentsService(
     IInsurancePolicyRepository policies, IAccountRepository accounts, ITransactionRepository transactions, TimeZoneInfo timeZone, IUnitOfWork unitOfWork)
+    : IPolicyPaymentsService
 {
     public async Task<PolicyMoney> CheckAsync(Guid policyId, CancellationToken cancellationToken)
     {

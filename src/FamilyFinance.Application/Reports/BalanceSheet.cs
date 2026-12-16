@@ -65,7 +65,7 @@ public sealed record AssetInput(string Name, AssetKind Kind, decimal Value, Date
 /// <summary>Builds the balance from accounts (investments at market value), life policies, hand-valued assets and loans.</summary>
 public sealed class BalanceSheetService(
     IAccountQueries accounts,
-    InsuranceService insurance,
+    IInsuranceService insurance,
     IPersonalAssetRepository assets,
     IReportQueries reports,
     ICurrencyRateRepository rates,
