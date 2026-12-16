@@ -1,0 +1,42 @@
+using FamilyFinance.Application.Queries;
+using FamilyFinance.Application.Receipts;
+using FamilyFinance.Domain.Inflation;
+
+namespace FamilyFinance.Ui.Tests.Unit.Fakes;
+
+/// <summary>
+/// Receipts as the „Бележки“ page asks for them: <see cref="ListAsync"/> gives the receipts of the asked month,
+/// <see cref="UnlinkedAsync"/> the ones not linked, from any month. The price queries are not used by the page.
+/// </summary>
+internal sealed class FakeReceiptQueries : IReceiptQueries
+{
+    public List<ReceiptSummary> Receipts { get; } = [];
+
+    public Task<IReadOnlyList<ReceiptSummary>> ListAsync(int year, int month, OwnerFilter filter, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ReceiptSummary>>(
+            [.. Receipts.Where(r => r.IssuedAt.Year == year && r.IssuedAt.Month == month).OrderByDescending(r => r.IssuedAt)]);
+
+    public Task<IReadOnlyList<ReceiptSummary>> UnlinkedAsync(OwnerFilter filter, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ReceiptSummary>>([.. Receipts.Where(r => !r.IsLinked).OrderByDescending(r => r.IssuedAt)]);
+
+    public Task<ReceiptDetail?> GetAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<ProductSummary>> ProductsAsync(OwnerFilter filter, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<ProductHistory?> ProductHistoryAsync(Guid productId, OwnerFilter filter, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<MerchantPriceIndex>> MerchantIndexAsync(OwnerFilter filter, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<MonthlyIndexPoint>> PersonalInflationAsync(OwnerFilter filter, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<ProductGroupSpending>> GroupSpendingAsync(int year, int month, OwnerFilter filter, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<IReadOnlyList<ProductGroupSpending>> GroupSpendingAsync(int year, int month, int months, OwnerFilter filter, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<IReadOnlyList<ReceiptPaymentChoice>> PaymentChoicesAsync(DateOnly day, Guid? receiptId, int days, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<ReceiptSuggestions> SuggestionsAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+}

@@ -1,4 +1,5 @@
 using FamilyFinance.Application.Currencies;
+using FamilyFinance.Application.Queries;
 using FamilyFinance.Application.Receipts;
 using FamilyFinance.Domain.Accounts;
 using FamilyFinance.Domain.Common;
@@ -184,6 +185,25 @@ public sealed class ReceiptEntryTests : IAsyncLifetime
         Assert.True(choices[0].IsLinked);
         Assert.False(choices[1].IsLinked);
         Assert.DoesNotContain(choices, c => c.Id == far.Id || c.Id == taken.Id);
+    }
+
+    [Fact]
+    public async Task Unlinked_ListsReceiptsNoTransactionPays_FromEveryMonth_NewestFirst()
+    {
+        var service = Service();
+        var paid = await ExpenseAsync(Noon, 6.00m, Ownership.Shared);
+        var gone = await ExpenseAsync(Noon.AddDays(-1), 6.00m, Ownership.Shared);
+        await service.SaveAsync(null, Input([paid.Id]), CancellationToken.None);
+        var sameMonth = await service.SaveAsync(null, Input([]) with { IssuedAt = Noon.AddDays(1) }, CancellationToken.None);
+        var july = await service.SaveAsync(null, Input([]) with { IssuedAt = Noon.AddMonths(-4) }, CancellationToken.None);
+        var orphan = await service.SaveAsync(null, Input([gone.Id]) with { IssuedAt = Noon.AddDays(-1) }, CancellationToken.None);
+        _db.Transactions.Remove(gone); // a payment deleted later leaves its receipt behind
+        await _db.SaveChangesAsync();
+
+        var unlinked = await Queries().UnlinkedAsync(OwnerFilter.Everyone, CancellationToken.None);
+
+        Assert.Equal([sameMonth, orphan, july], unlinked.Select(r => r.Id));
+        Assert.All(unlinked, r => Assert.False(r.IsLinked));
     }
 
     /// <summary>Stores nothing; the key is made from the file name so the test can see which photo was kept.</summary>

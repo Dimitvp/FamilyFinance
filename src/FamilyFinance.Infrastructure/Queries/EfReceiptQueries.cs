@@ -13,16 +13,24 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
     /// <summary>A store is ranked only when this many of its products were also bought elsewhere.</summary>
     private const int MinComparedProducts = 5;
 
-    public async Task<IReadOnlyList<ReceiptSummary>> ListAsync(int year, int month, OwnerFilter filter, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<ReceiptSummary>> ListAsync(int year, int month, OwnerFilter filter, CancellationToken cancellationToken) =>
+        SummariesAsync(filter, (local, _) => local.Year == year && local.Month == month, cancellationToken);
+
+    public Task<IReadOnlyList<ReceiptSummary>> UnlinkedAsync(OwnerFilter filter, CancellationToken cancellationToken) =>
+        SummariesAsync(filter, (_, isLinked) => !isLinked, cancellationToken);
+
+    /// <summary>The receipts the filter keeps (by local issue time and whether a transaction pays them), newest first.</summary>
+    private async Task<IReadOnlyList<ReceiptSummary>> SummariesAsync(
+        OwnerFilter filter, Func<DateTimeOffset, bool, bool> keep, CancellationToken cancellationToken)
     {
         var data = await LoadAsync(filter, cancellationToken).ConfigureAwait(false);
         var linked = await LinkedReceiptsAsync(cancellationToken).ConfigureAwait(false);
         return data.Receipts
-            .Select(r => (Receipt: r, Local: TimeZoneInfo.ConvertTime(r.IssuedAt, timeZone)))
-            .Where(x => x.Local.Year == year && x.Local.Month == month)
+            .Select(r => (Receipt: r, Local: TimeZoneInfo.ConvertTime(r.IssuedAt, timeZone), IsLinked: linked.Contains(r.Id)))
+            .Where(x => keep(x.Local, x.IsLinked))
             .OrderByDescending(x => x.Local)
             .Select(x => new ReceiptSummary(x.Receipt.Id, x.Local, data.MerchantName(x.Receipt), x.Receipt.StoreName, x.Receipt.Total.Amount,
-                x.Receipt.Total.Currency.Code, x.Receipt.Lines.Count, linked.Contains(x.Receipt.Id)))
+                x.Receipt.Total.Currency.Code, x.Receipt.Lines.Count, x.IsLinked))
             .ToList();
     }
 
