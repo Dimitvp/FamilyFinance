@@ -112,6 +112,9 @@ public sealed class RecoverySecret
 
     public static RecoverySecret Parse(string text) => new(KitText.Decode(text, Prefix, Size, "recovery secret"));
 
+    /// <summary>Whether <see cref="Parse"/> would read <paramref name="text"/>.</summary>
+    public static bool IsValid(string text) => KitText.IsValid(text, Prefix, Size);
+
     public void CopyTo(Span<byte> destination) => _bytes.CopyTo(destination);
 
     /// <summary>Never the secret itself, so it cannot end up in a log by accident.</summary>

@@ -37,6 +37,20 @@ internal static class KitText
         return text.ToString();
     }
 
+    /// <summary>Whether <see cref="Decode"/> would read <paramref name="text"/>.</summary>
+    public static bool IsValid(string text, string prefix, int size)
+    {
+        try
+        {
+            _ = Decode(text, prefix, size, "secret");
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
     /// <param name="what">Named in the error, e.g. "recovery secret".</param>
     public static byte[] Decode(string text, string prefix, int size, string what)
     {

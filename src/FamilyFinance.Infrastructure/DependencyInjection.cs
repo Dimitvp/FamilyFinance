@@ -104,6 +104,7 @@ public static class DependencyInjection
             sp.GetService<Sync.RelayHttp>(),
             sp.GetService<TimeProvider>() ?? TimeProvider.System));
         services.AddScoped<Application.Attachments.IAttachmentCopies>(sp => sp.GetRequiredService<Sync.AttachmentCopies>());
+        services.AddScoped<Application.Attachments.IAttachmentSharing>(sp => sp.GetRequiredService<Sync.AttachmentCopies>());
         services.AddScoped<Application.Categories.CategoryService>();
         services.AddScoped<Application.IncomeReview.IncomeReviewService>();
         services.AddScoped<IInstrumentRepository, InstrumentRepository>();
@@ -183,16 +184,21 @@ public static class DependencyInjection
         ArgumentNullException.ThrowIfNull(relay);
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<Sync.SyncSwitch>();
+        services.AddSingleton<Application.Sync.ILocalChangeNotifier>(sp => sp.GetRequiredService<Sync.SyncSwitch>());
         services.AddSingleton<Sync.SyncClock>();
         services.AddSingleton<Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor, Sync.ChangeCaptureInterceptor>();
         services.AddSingleton(sp => new Sync.SyncConnection(identityFile, sp.GetRequiredService<Sync.SyncSwitch>()));
+        services.AddSingleton<Application.Sync.ISyncConnection>(sp => sp.GetRequiredService<Sync.SyncConnection>());
+        services.AddSingleton<Application.Sync.ISyncCodeFormat, Sync.SyncCodeFormat>();
         services.AddSingleton(new Sync.RelayHttp(new HttpClient { BaseAddress = relay, Timeout = TimeSpan.FromMinutes(2) }));
         services.AddScoped<Application.Sync.ISyncStore, Sync.EfSyncStore>();
         services.AddScoped<Sync.SyncSnapshot>();
         services.AddScoped<Sync.SpaceRouter>();
         services.AddSingleton<Sync.JoinState>();
         services.AddSingleton<Sync.RelayNotifications>();
+        services.AddSingleton<Application.Sync.IFamilyChangeNotifications>(sp => sp.GetRequiredService<Sync.RelayNotifications>());
         services.AddScoped<Sync.MemberInvitations>();
+        services.AddScoped<Application.Sync.IMemberInvitations>(sp => sp.GetRequiredService<Sync.MemberInvitations>());
         services.AddSingleton(new Sync.DeviceName(string.IsNullOrWhiteSpace(deviceName) ? Environment.MachineName : deviceName.Trim()));
         services.AddScoped<Sync.DeviceRegistry>(sp => new(
             sp.GetRequiredService<Persistence.FinanceDbContext>(),
@@ -200,7 +206,9 @@ public static class DependencyInjection
             sp.GetRequiredService<Sync.RelayHttp>(),
             sp.GetRequiredService<Sync.DeviceName>(),
             sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped<Application.Sync.IFamilyDevices>(sp => sp.GetRequiredService<Sync.DeviceRegistry>());
         services.AddScoped<Sync.RelaySetup>(sp => new(sp.GetRequiredService<Sync.RelayHttp>().Client, sp.GetRequiredService<Sync.SyncConnection>(), sp.GetRequiredService<Sync.SyncSnapshot>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped<Application.Sync.IFamilySetup>(sp => sp.GetRequiredService<Sync.RelaySetup>());
         services.AddScoped<Application.Sync.ISyncChannel>(sp => new Sync.RelaySyncChannel(
             sp.GetRequiredService<Persistence.FinanceDbContext>(),
             sp.GetRequiredService<Sync.RelayHttp>().Client,

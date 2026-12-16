@@ -101,7 +101,7 @@ public sealed partial class App : Avalonia.Application
         {
             root.Content = new DatabaseUnlockView
             {
-                DataContext = new DatabaseUnlockViewModel(database, opened => Show(root, opened.ConnectionString, opened.Key, restoreNotice), Quit),
+                DataContext = new DatabaseUnlockViewModel(new LocalDatabaseUnlocker(database, opened => Show(root, opened.ConnectionString, opened.Key, restoreNotice)), Quit),
             };
         }
     }
