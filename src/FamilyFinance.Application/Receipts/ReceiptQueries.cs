@@ -73,6 +73,9 @@ public interface IReceiptQueries
 {
     Task<IReadOnlyList<ReceiptSummary>> ListAsync(int year, int month, OwnerFilter filter, CancellationToken cancellationToken);
 
+    /// <summary>Every receipt that no transaction pays, whatever its month; newest first.</summary>
+    Task<IReadOnlyList<ReceiptSummary>> UnlinkedAsync(OwnerFilter filter, CancellationToken cancellationToken);
+
     Task<ReceiptDetail?> GetAsync(Guid id, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ProductSummary>> ProductsAsync(OwnerFilter filter, CancellationToken cancellationToken);
