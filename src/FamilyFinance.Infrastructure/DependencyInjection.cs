@@ -59,9 +59,9 @@ public static class DependencyInjection
         services.AddScoped<IMemberRepository, MemberRepository>();
         services.AddScoped<IScheduledPaymentRepository, ScheduledPaymentRepository>();
         services.AddScoped<IPayslipRepository, PayslipRepository>();
-        services.AddScoped<PayrollService>();
+        services.AddScoped<IPayrollService, PayrollService>();
         services.AddScoped<IIncomeSourceRepository, IncomeSourceRepository>();
-        services.AddScoped<IncomeSourceService>();
+        services.AddScoped<IIncomeSourceService, IncomeSourceService>();
         services.AddScoped<IPensionProfileRepository, PensionProfileRepository>();
         services.AddScoped<IPensionService, PensionService>();
         services.AddScoped<IInsurancePolicyRepository, InsurancePolicyRepository>();
@@ -106,7 +106,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Attachments.IAttachmentCopies>(sp => sp.GetRequiredService<Sync.AttachmentCopies>());
         services.AddScoped<Application.Attachments.IAttachmentSharing>(sp => sp.GetRequiredService<Sync.AttachmentCopies>());
         services.AddScoped<Application.Categories.CategoryService>();
-        services.AddScoped<Application.IncomeReview.IncomeReviewService>();
+        services.AddScoped<Application.IncomeReview.IIncomeReviewService, Application.IncomeReview.IncomeReviewService>();
         services.AddScoped<IInstrumentRepository, InstrumentRepository>();
         services.AddScoped<IHoldingRepository, HoldingRepository>();
         services.AddScoped<Application.Investments.InvestmentService>();

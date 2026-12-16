@@ -6,13 +6,12 @@ using FamilyFinance.Application.Payroll;
 using FamilyFinance.Application.Queries;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Domain.Common;
-using Microsoft.Extensions.DependencyInjection;
 using System.Globalization;
 
 namespace FamilyFinance.Ui.ViewModels.Dialogs;
 
 /// <summary>A regular income known by its net (e.g. a salary without payslips); gross only if known.</summary>
-public sealed partial class IncomeSourceEditorViewModel(IScopeRunner scopes, AppState state) : DialogViewModel
+public sealed partial class IncomeSourceEditorViewModel(IScoped<IIncomeSourceService> incomeSources, IScoped<ILookupQueries> lookups, AppState state) : DialogViewModel
 {
     private Guid? _editingId;
 
@@ -44,7 +43,7 @@ public sealed partial class IncomeSourceEditorViewModel(IScopeRunner scopes, App
     {
         _editingId = id;
         await LoadOwnersAsync();
-        var input = await scopes.RunAsync(sp => sp.GetRequiredService<IncomeSourceService>().GetForEditAsync(id, CancellationToken.None));
+        var input = await incomeSources.RunAsync(service => service.GetForEditAsync(id, CancellationToken.None));
         Name = input.Name;
         Net = input.NetMonthly.ToString("0.00", CultureInfo.InvariantCulture);
         Gross = input.GrossMonthly?.ToString("0.00", CultureInfo.InvariantCulture) ?? string.Empty;
@@ -77,20 +76,9 @@ public sealed partial class IncomeSourceEditorViewModel(IScopeRunner scopes, App
         var input = new IncomeSourceInput(Name, Owner?.MemberId, net, gross);
         try
         {
-            await scopes.RunAsync(async sp =>
-            {
-                var service = sp.GetRequiredService<IncomeSourceService>();
-                if (_editingId is { } id)
-                {
-                    await service.UpdateAsync(id, input, CancellationToken.None);
-                }
-                else
-                {
-                    await service.CreateAsync(input, CancellationToken.None);
-                }
-
-                return true;
-            });
+            await incomeSources.RunAsync(service => _editingId is { } id
+                ? service.UpdateAsync(id, input, CancellationToken.None)
+                : service.CreateAsync(input, CancellationToken.None));
             Host?.Close();
             state.NotifyDataChanged();
         }
@@ -108,18 +96,14 @@ public sealed partial class IncomeSourceEditorViewModel(IScopeRunner scopes, App
             return;
         }
 
-        await scopes.RunAsync(async sp =>
-        {
-            await sp.GetRequiredService<IncomeSourceService>().DeleteAsync(id, CancellationToken.None);
-            return true;
-        });
+        await incomeSources.RunAsync(service => service.DeleteAsync(id, CancellationToken.None));
         Host?.Close();
         state.NotifyDataChanged();
     }
 
     private async Task LoadOwnersAsync()
     {
-        var members = await scopes.RunAsync(sp => sp.GetRequiredService<ILookupQueries>().MembersAsync(CancellationToken.None));
+        var members = await lookups.RunAsync(queries => queries.MembersAsync(CancellationToken.None));
         Owners.Clear();
         Owners.Add(new OwnerOption(null, "Общо семейство"));
         foreach (var m in members)

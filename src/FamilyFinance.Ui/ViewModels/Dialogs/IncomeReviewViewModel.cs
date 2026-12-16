@@ -8,7 +8,6 @@ using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.Visuals;
 using FamilyFinance.Domain.Common;
 using FamilyFinance.Domain.Transactions;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Dialogs;
 
@@ -16,7 +15,7 @@ namespace FamilyFinance.Ui.ViewModels.Dialogs;
 /// Review of recorded incomes: each one gets a suggestion (income, refund, other people's money, loan)
 /// and nothing changes until "Приложи".
 /// </summary>
-public sealed partial class IncomeReviewViewModel(IScopeRunner scopes, AppState state) : DialogViewModel
+public sealed partial class IncomeReviewViewModel(IScoped<IIncomeReviewService> incomeReview, IScoped<ILookupQueries> lookups, AppState state) : DialogViewModel
 {
     [ObservableProperty]
     private string _summary = string.Empty;
@@ -29,14 +28,10 @@ public sealed partial class IncomeReviewViewModel(IScopeRunner scopes, AppState 
 
     public async Task InitializeAsync()
     {
-        var (rows, categories, accounts) = await scopes.RunAsync(async sp =>
-        {
-            var lookups = sp.GetRequiredService<ILookupQueries>();
-            return (
-                await sp.GetRequiredService<IncomeReviewService>().ListAsync(CancellationToken.None),
-                await lookups.CategoriesAsync(CancellationToken.None),
-                await lookups.AccountsAsync(CancellationToken.None));
-        });
+        var rows = await incomeReview.RunAsync(service => service.ListAsync(CancellationToken.None));
+        var (categories, accounts) = await lookups.RunAsync(async queries => (
+            await queries.CategoriesAsync(CancellationToken.None),
+            await queries.AccountsAsync(CancellationToken.None)));
 
         var targets = new TargetLists(categories, accounts);
         Rows.Clear();
@@ -61,7 +56,7 @@ public sealed partial class IncomeReviewViewModel(IScopeRunner scopes, AppState 
 
         try
         {
-            await scopes.RunAsync(sp => sp.GetRequiredService<IncomeReviewService>().ApplyAsync(decisions, CancellationToken.None));
+            await incomeReview.RunAsync(service => service.ApplyAsync(decisions, CancellationToken.None));
             Host?.Close();
             state.NotifyDataChanged();
         }
