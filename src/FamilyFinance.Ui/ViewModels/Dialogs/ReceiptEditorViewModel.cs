@@ -19,12 +19,14 @@ namespace FamilyFinance.Ui.ViewModels.Dialogs;
 /// and the payment it belongs to. Lines count as the named products, so prices and inflation follow at once.
 /// The products are edited by <see cref="Lines"/>, the payments picked in <see cref="Payments"/>.
 /// </summary>
-public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState state, TimeZoneInfo timeZone, IFilePicker files) : DialogViewModel
+public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState state, TimeZoneInfo timeZone, IFilePicker files, ICameraCapture camera)
+    : DialogViewModel
 {
     private Guid? _editingId;
     private ReceiptSuggestions _suggestions = new([], []);
     private readonly List<string> _newPhotos = [];
     private bool _holdPaymentReload;
+    private CancellationTokenSource? _reading;
 
     /// <summary>"Прочети от снимка" is offered only when AI reading is turned on and has a key.</summary>
     [ObservableProperty]
@@ -65,6 +67,9 @@ public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState
     public ReceiptPaymentsViewModel Payments { get; } = new();
 
     public bool IsNotReading => !IsReading;
+
+    /// <summary>On a phone the receipt is photographed on the spot; a photo already taken can still be picked.</summary>
+    public bool CanTakePhoto => camera.IsAvailable;
 
     public Func<string?, CancellationToken, Task<IEnumerable<object>>> StorePopulator =>
         (text, _) => Task.FromResult<IEnumerable<object>>(TextSuggestions.Match(_suggestions.Stores, text));
@@ -168,28 +173,51 @@ public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState
 
     /// <summary>
     /// Sends a photo to the AI service chosen in Settings and fills the form with what it read; the user checks it
-    /// and saves. The photo is kept with the receipt.
+    /// and saves. The photo is kept with the receipt. On a phone the camera opens; elsewhere a file is picked.
     /// </summary>
     [RelayCommand]
     private async Task ReadFromPhotoAsync()
     {
+        var path = camera.IsAvailable ? await camera.TakePhotoAsync() : await PickPhotoAsync();
+        await ReadAsync(path);
+    }
+
+    /// <summary>A photo taken earlier, from the gallery or a folder.</summary>
+    [RelayCommand]
+    private async Task ReadFromFileAsync() => await ReadAsync(await PickPhotoAsync());
+
+    /// <summary>Stops waiting for the AI service; the form keeps what was in it.</summary>
+    [RelayCommand]
+    private Task StopReadingAsync() => _reading?.CancelAsync() ?? Task.CompletedTask;
+
+    private async Task<string?> PickPhotoAsync()
+    {
         var picked = await files.PickFilesAsync("Снимка на касова бележка", "Снимки", ReceiptPhoto.Extensions);
-        if (picked.Count == 0)
+        return picked.Count == 0 ? null : picked[0];
+    }
+
+    private async Task ReadAsync(string? path)
+    {
+        if (path is null || IsReading)
         {
             return;
         }
 
-        var path = picked[0];
-
         Error = null;
         ReadNotes = null;
         IsReading = true;
+        using var reading = new CancellationTokenSource();
+        _reading = reading;
         try
         {
-            var (image, mediaType) = await Task.Run(() => ReceiptPhoto.Prepare(path));
-            var draft = await scopes.RunAsync(sp => sp.GetRequiredService<ReceiptReadingService>().ReadAsync(image, mediaType, CancellationToken.None));
+            var (image, mediaType) = await Task.Run(() => ReceiptPhoto.Prepare(path), reading.Token);
+            var draft = await scopes.RunAsync(sp => sp.GetRequiredService<ReceiptReadingService>().ReadAsync(image, mediaType, reading.Token));
             await ApplyAsync(draft);
             _newPhotos.Add(path);
+        }
+        catch (OperationCanceledException) when (reading.IsCancellationRequested)
+        {
+            ReadNotes = "Четенето е спряно.";
         }
         catch (Exception ex) when (ex is AiReadingException or DomainException or InvalidOperationException or IOException)
         {
@@ -197,6 +225,7 @@ public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState
         }
         finally
         {
+            _reading = null;
             IsReading = false;
         }
     }

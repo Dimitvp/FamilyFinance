@@ -24,7 +24,7 @@ public static class AiProviders
     public static string DefaultModel(AiProvider provider) => provider switch
     {
         AiProvider.Anthropic => "claude-sonnet-5-5",
-        AiProvider.OpenAi => "gpt-6-astra",
+        AiProvider.OpenAi => "gpt-6.2-sol",
         AiProvider.Google => "gemini-3.8-flash",
         _ => throw new ArgumentOutOfRangeException(nameof(provider), provider, null),
     };
