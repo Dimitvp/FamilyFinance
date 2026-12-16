@@ -13,12 +13,25 @@ public sealed record CategoryUsage(int Transactions, int Subcategories, int Sche
     public bool IsUsed => Transactions + ScheduledPayments + Merchants > 0;
 }
 
+/// <summary>Categories: create, change, how much uses one and delete it (moving what used it elsewhere).</summary>
+public interface ICategoryService
+{
+    Task<Guid> CreateAsync(CategoryInput input, CancellationToken cancellationToken);
+
+    Task UpdateAsync(Guid id, CategoryInput input, CancellationToken cancellationToken);
+
+    Task<CategoryUsage> UsageAsync(Guid id, CancellationToken cancellationToken);
+
+    Task DeleteAsync(Guid id, Guid? replacementId, CancellationToken cancellationToken);
+}
+
+/// <inheritdoc cref="ICategoryService"/>
 public sealed class CategoryService(
     ICategoryRepository categories,
     ITransactionRepository transactions,
     IScheduledPaymentRepository scheduledPayments,
     IMerchantRepository merchants,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork) : ICategoryService
 {
     public async Task<Guid> CreateAsync(CategoryInput input, CancellationToken cancellationToken)
     {

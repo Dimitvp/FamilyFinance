@@ -97,7 +97,7 @@ public static class Demo
         Guid gas = default, parts = default;
         await In(services, async sp =>
         {
-            var cs = sp.GetRequiredService<CategoryService>();
+            var cs = sp.GetRequiredService<ICategoryService>();
             var car = await cs.CreateAsync(new CategoryInput("Кола", CategoryKind.Expense, null, null, null, BudgetGroup.FuelAndRepairs), Ct);
             fuel = car;
             gas = await cs.CreateAsync(new CategoryInput("Гориво", CategoryKind.Expense, fuel, null, null, BudgetGroup.FuelAndRepairs), Ct);

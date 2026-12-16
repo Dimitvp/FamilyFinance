@@ -12,11 +12,22 @@ public interface IMemberUsage
 
 public sealed record MemberInput(string Name, MemberRole Role);
 
+/// <summary>The people in the household: add, rename or change role, and remove one who owns nothing yet.</summary>
+public interface IMemberService
+{
+    Task<Guid> AddAsync(MemberInput input, CancellationToken cancellationToken);
+
+    Task UpdateAsync(Guid id, MemberInput input, CancellationToken cancellationToken);
+
+    /// <summary>Removes a member who owns nothing yet.</summary>
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken);
+}
+
 /// <summary>
 /// The people in the household. Their names come only from here, so every screen (the budget switch, the accounts
 /// page, the owner pickers) shows whoever this household has. Exactly one member is "Аз".
 /// </summary>
-public sealed class MemberService(IMemberRepository members, IMemberUsage usage, IUnitOfWork unitOfWork)
+public sealed class MemberService(IMemberRepository members, IMemberUsage usage, IUnitOfWork unitOfWork) : IMemberService
 {
     public async Task<Guid> AddAsync(MemberInput input, CancellationToken cancellationToken)
     {

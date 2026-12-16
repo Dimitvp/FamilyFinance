@@ -240,6 +240,7 @@ public sealed partial class App : Avalonia.Application
         services.AddSingleton<TransactionsPageViewModel>();
         services.AddSingleton<StatisticsPageViewModel>();
         services.AddSingleton<AccountsPageViewModel>();
+        services.AddSingleton<ProductGroupsViewModel>(); // the third segment of „Категории“
         services.AddSingleton<CategoriesPageViewModel>();
         services.AddSingleton<InvestmentsPageViewModel>();
         services.AddSingleton<ReportsPageViewModel>();
