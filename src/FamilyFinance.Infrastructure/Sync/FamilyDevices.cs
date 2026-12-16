@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using FamilyFinance.Application.Sync;
 using FamilyFinance.Infrastructure.Persistence;
 using FamilyFinance.Infrastructure.Relay;
 using Microsoft.EntityFrameworkCore;
@@ -81,17 +82,12 @@ internal sealed class FamilyDeviceConfiguration : IEntityTypeConfiguration<Famil
 /// <summary>How this device calls itself: the computer's name, or the phone's maker and model.</summary>
 public sealed record DeviceName(string Value);
 
-public sealed record FamilyDeviceView(Guid Id, string Name, DateTimeOffset AddedAt, bool IsThisDevice);
-
-/// <param name="IsYou">The member this device belongs to: they leave through „Прекъсни връзката“, not here.</param>
-public sealed record FamilyMemberView(string MemberKey, string Username, bool IsYou, IReadOnlyList<FamilyDeviceView> Devices);
-
 /// <summary>
 /// The family's devices and members, and taking access away: a lost or sold device alone, or a member with all their
 /// devices and their password login. The relay refuses the revoked keys at once. What the devices already hold stays
 /// on them, and the family's keys are not changed (docs/security/sync-design.md).
 /// </summary>
-public sealed class DeviceRegistry(FinanceDbContext db, SyncConnection connection, RelayHttp http, DeviceName name, TimeProvider time)
+public sealed class DeviceRegistry(FinanceDbContext db, SyncConnection connection, RelayHttp http, DeviceName name, TimeProvider time) : IFamilyDevices
 {
     private DbSet<FamilyDevice> Devices => db.Set<FamilyDevice>();
 

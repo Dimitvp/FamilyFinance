@@ -31,11 +31,14 @@ public sealed class AppUnderTest : IAsyncDisposable
 
     public Window Window { get; }
 
-    /// <summary>Starts the app; with <paramref name="demo"/> the made-up household is there, otherwise it is new.</summary>
-    public static async Task<AppUnderTest> StartAsync(Size size, bool demo = true)
+    /// <summary>
+    /// Starts the app; with <paramref name="demo"/> the made-up household is there, otherwise it is new.
+    /// <paramref name="replace"/> swaps services at the edge of the app (an AI service, a file picker) for fakes.
+    /// </summary>
+    public static async Task<AppUnderTest> StartAsync(Size size, bool demo = true, Action<IServiceCollection>? replace = null)
     {
         var folder = Directory.CreateTempSubdirectory("ff-ui-").FullName;
-        var services = App.BuildServices(new NoFilePicker(), $"Data Source={Path.Combine(folder, "finance.db")}", Path.Combine(folder, "attachments"));
+        var services = App.BuildServices(new NoFilePicker(), $"Data Source={Path.Combine(folder, "finance.db")}", Path.Combine(folder, "attachments"), replace: replace);
         App.EnsureDatabase(services);
         if (demo)
         {

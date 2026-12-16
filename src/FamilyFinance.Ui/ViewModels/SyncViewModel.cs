@@ -2,11 +2,9 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FamilyFinance.Application.Attachments;
 using FamilyFinance.Application.Sync;
 using FamilyFinance.Ui.Services;
-using FamilyFinance.Infrastructure.Crypto;
-using FamilyFinance.Infrastructure.Relay;
-using FamilyFinance.Infrastructure.Sync;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels;
@@ -18,9 +16,10 @@ namespace FamilyFinance.Ui.ViewModels;
 public sealed partial class SyncViewModel : ViewModelBase, IDisposable
 {
     private readonly IScopeRunner scopes;
-    private readonly SyncConnection connection;
+    private readonly ISyncConnection connection;
     private readonly AppState state;
-    private readonly RelayNotifications notifications;
+    private readonly IFamilyChangeNotifications notifications;
+    private readonly ISyncCodeFormat codes;
     private readonly AppLog log;
     private readonly AppActivity activity;
     private bool _again;
@@ -30,9 +29,9 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
     /// <summary>How long one sync may spend putting photos on the server; the rest go with the next ones.</summary>
     private static readonly TimeSpan PhotoBudget = TimeSpan.FromSeconds(20);
 
-    public SyncViewModel(IScopeRunner scopes, SyncConnection connection, AppState state, RelayNotifications notifications, SyncSwitch logging, AppLog log, AppActivity activity)
+    public SyncViewModel(IScopeRunner scopes, ISyncConnection connection, AppState state, IFamilyChangeNotifications notifications, ILocalChangeNotifier logging, ISyncCodeFormat codes, AppLog log, AppActivity activity)
     {
-        (this.scopes, this.connection, this.state, this.notifications, this.log, this.activity) = (scopes, connection, state, notifications, log, activity);
+        (this.scopes, this.connection, this.state, this.notifications, this.codes, this.log, this.activity) = (scopes, connection, state, notifications, codes, log, activity);
         activity.CameBack += (_, _) =>
         {
             if (IsConnected)
@@ -52,17 +51,17 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
 
     public bool IsAvailable => connection.IsAvailable;
 
-    public bool IsConnected => connection.Identity is not null;
+    public bool IsConnected => connection.Account is not null;
 
     public bool IsNotConnected => IsAvailable && !IsConnected;
 
-    public string ConnectedAs => connection.Identity is { } identity ? $"Свързан като {identity.Username}." : string.Empty;
+    public string ConnectedAs => connection.Account is { } account ? $"Свързан като {account.Username}." : string.Empty;
 
     /// <summary>Joined by invitation: the member has no password login of their own yet.</summary>
-    public bool NeedsLogin => connection.Identity is { Username.Length: 0 };
+    public bool NeedsLogin => connection.Account is { Username.Length: 0 };
 
     /// <summary>Connected, but other computers cannot join yet: the authenticator was not confirmed.</summary>
-    public bool NeedsAuthenticator => connection.Identity is { LoginReady: false } && !NeedsLogin;
+    public bool NeedsAuthenticator => connection.Account is { LoginReady: false } && !NeedsLogin;
 
     // Inviting
     [ObservableProperty]
@@ -70,7 +69,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(WaitingSafetyCode))]
-    private InviteeWaiting? _waiting;
+    private WaitingInvitee? _waiting;
 
     public string? WaitingSafetyCode => Waiting?.SafetyCode;
 
@@ -147,7 +146,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
                     continue; // the phone may have no network now; coming back syncs at once
                 }
 
-                await ListenAsync(token).ConfigureAwait(false); // again after a lost connection
+                _ = await notifications.TryListenAsync(token).ConfigureAwait(false); // again after a lost connection; without it the timer still syncs
                 await Dispatcher.UIThread.InvokeAsync(() => SyncCoreAsync(quiet: true));
             }
             while (await timer.WaitForNextTickAsync(token).ConfigureAwait(false));
@@ -164,9 +163,9 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
 
         await RunAsync("Създавам семейството…", async () =>
         {
-            var created = await scopes.RunAsync(sp => sp.GetRequiredService<RelaySetup>().CreateFamilyAsync(Username, Password, CancellationToken.None));
+            var created = await scopes.RunAsync(sp => sp.GetRequiredService<IFamilySetup>().CreateFamilyAsync(Username, Password, CancellationToken.None));
             (Password, PasswordAgain) = (string.Empty, string.Empty);
-            RecoveryText = created.RecoverySecret.ToKitText();
+            RecoveryText = created.RecoveryKitText;
             ShowAuthenticator(created.Authenticator);
             Refresh();
             Status = "Семейството е създадено. Сега: 1) препиши тайната от комплекта на хартия; 2) сканирай QR кода с приложение за кодове и въведи 6-те цифри.";
@@ -185,9 +184,9 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
 
         await RunAsync("Създавам входа…", async () =>
         {
-            var created = await scopes.RunAsync(sp => sp.GetRequiredService<RelaySetup>().SetUpLoginAsync(Username, Password, CancellationToken.None));
+            var created = await scopes.RunAsync(sp => sp.GetRequiredService<IFamilySetup>().SetUpLoginAsync(Username, Password, CancellationToken.None));
             (Password, PasswordAgain) = (string.Empty, string.Empty);
-            RecoveryText = created.RecoverySecret.ToKitText();
+            RecoveryText = created.RecoveryKitText;
             ShowAuthenticator(created.Authenticator);
             Refresh();
             Status = "Входът е създаден. Запиши тайната от комплекта и добави кода в приложението за кодове.";
@@ -197,14 +196,14 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private Task InviteAsync() => RunAsync("Създавам покана…", async () =>
     {
-        InviteCode = await scopes.RunAsync(sp => sp.GetRequiredService<MemberInvitations>().InviteAsync(CancellationToken.None));
+        InviteCode = await scopes.RunAsync(sp => sp.GetRequiredService<IMemberInvitations>().InviteAsync(CancellationToken.None));
         Status = "Дай кода на човека (важи 24 часа, веднъж). Когато го въведе, натисни „Провери за отговор“.";
     });
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private Task CheckInvitationsAsync() => RunAsync("Проверявам…", async () =>
     {
-        var waiting = await scopes.RunAsync(sp => sp.GetRequiredService<MemberInvitations>().WaitingAsync(CancellationToken.None));
+        var waiting = await scopes.RunAsync(sp => sp.GetRequiredService<IMemberInvitations>().WaitingAsync(CancellationToken.None));
         Waiting = waiting.Count > 0 ? waiting[0] : null;
         Status = Waiting is null
             ? "Още никой не е отговорил на поканата."
@@ -217,7 +216,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
         var waiting = Waiting ?? throw new InvalidOperationException("Няма чакаща покана.");
         await scopes.RunAsync(async sp =>
         {
-            await sp.GetRequiredService<MemberInvitations>().AcceptAsync(waiting, CancellationToken.None);
+            await sp.GetRequiredService<IMemberInvitations>().AcceptAsync(waiting, CancellationToken.None);
             return true;
         });
         (Waiting, InviteCode) = (null, null);
@@ -227,11 +226,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private async Task StartInvitationJoinAsync()
     {
-        try
-        {
-            _ = Infrastructure.Relay.InviteCodes.ParseInvitation(InvitationInput);
-        }
-        catch (FormatException)
+        if (!codes.IsInvitationCode(InvitationInput))
         {
             Status = "Кодът за покана започва с FFP1 и има още 32 знака.";
             return;
@@ -239,8 +234,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
 
         await RunAsync("Свързвам…", async () =>
         {
-            var joining = await scopes.RunAsync(sp => sp.GetRequiredService<MemberInvitations>().StartJoinAsync(InvitationInput, CancellationToken.None));
-            JoinSafetyCode = joining.SafetyCode;
+            JoinSafetyCode = await scopes.RunAsync(sp => sp.GetRequiredService<IMemberInvitations>().StartJoinAsync(InvitationInput, CancellationToken.None));
             Status = "Сверете този код с човека, който те покани. Когато той приеме, натисни „Готово, кодът съвпада“.";
         });
     }
@@ -248,7 +242,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private Task FinishInvitationJoinAsync() => RunAsync("Проверявам…", async () =>
     {
-        if (!await scopes.RunAsync(sp => sp.GetRequiredService<MemberInvitations>().FinishJoinAsync(CancellationToken.None)))
+        if (!await scopes.RunAsync(sp => sp.GetRequiredService<IMemberInvitations>().FinishJoinAsync(CancellationToken.None)))
         {
             Status = "Поканата още не е приета. Опитай пак след малко.";
             return;
@@ -263,14 +257,14 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private Task RestartAuthenticatorAsync() => RunAsync("Нов код…", async () =>
-        ShowAuthenticator(await scopes.RunAsync(sp => sp.GetRequiredService<RelaySetup>().StartAuthenticatorAsync(CancellationToken.None))));
+        ShowAuthenticator(await scopes.RunAsync(sp => sp.GetRequiredService<IFamilySetup>().StartAuthenticatorAsync(CancellationToken.None))));
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private Task ConfirmAuthenticatorAsync() => RunAsync("Проверявам кода…", async () =>
     {
         await scopes.RunAsync(async sp =>
         {
-            await sp.GetRequiredService<RelaySetup>().ConfirmAuthenticatorAsync(AuthenticatorCode, CancellationToken.None);
+            await sp.GetRequiredService<IFamilySetup>().ConfirmAuthenticatorAsync(AuthenticatorCode, CancellationToken.None);
             return true;
         });
         (AuthenticatorQr, AuthenticatorSecret, AuthenticatorCode) = (null, null, string.Empty);
@@ -281,12 +275,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private async Task JoinAsync()
     {
-        RecoverySecret secret;
-        try
-        {
-            secret = RecoverySecret.Parse(JoinRecovery);
-        }
-        catch (FormatException)
+        if (!codes.IsRecoverySecret(JoinRecovery))
         {
             Status = "Тайната от комплекта започва с FF1 и има още 32 знака.";
             return;
@@ -296,7 +285,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
         {
             await scopes.RunAsync(async sp =>
             {
-                await sp.GetRequiredService<RelaySetup>().JoinAsync(JoinUsername, JoinPassword, secret, JoinCode, CancellationToken.None);
+                await sp.GetRequiredService<IFamilySetup>().JoinAsync(JoinUsername, JoinPassword, JoinRecovery, JoinCode, CancellationToken.None);
                 return true;
             });
             (JoinPassword, JoinRecovery, JoinCode) = (string.Empty, string.Empty, string.Empty);
@@ -325,7 +314,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
         await notifications.StopAsync();
         await scopes.RunAsync(async sp =>
         {
-            await sp.GetRequiredService<RelaySetup>().DeleteFamilyAsync(CancellationToken.None);
+            await sp.GetRequiredService<IFamilySetup>().DeleteFamilyAsync(CancellationToken.None);
             return true;
         });
         (DeleteConfirmation, _registered) = (string.Empty, false);
@@ -372,7 +361,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
             {
                 if (!_registered)
                 {
-                    await sp.GetRequiredService<DeviceRegistry>().RegisterThisDeviceAsync(CancellationToken.None); // once a run: name and member, for the others' list
+                    await sp.GetRequiredService<IFamilyDevices>().RegisterThisDeviceAsync(CancellationToken.None); // once a run: name and member, for the others' list
                     _registered = true;
                 }
 
@@ -391,7 +380,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
 
             await SharePhotosAsync();
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or RelayException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or SyncServerException)
         {
             Status = $"Синхронизацията не успя ({DateTime.Now:HH:mm}): {Explain(ex)}";
         }
@@ -416,7 +405,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
     {
         try
         {
-            var shared = await scopes.RunLongInBackgroundAsync(sp => sp.GetRequiredService<AttachmentCopies>().ShareAsync(PhotoBudget, CancellationToken.None));
+            var shared = await scopes.RunLongInBackgroundAsync(sp => sp.GetRequiredService<IAttachmentSharing>().ShareAsync(PhotoBudget, CancellationToken.None));
             if (shared.ServerFull)
             {
                 Status = "Мястото за снимки на сървъра е запълнено — новите снимки остават само на това устройство.";
@@ -428,7 +417,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
                     : $"Снимки за другите устройства: качени {shared.Uploaded}.";
             }
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or RelayException or IOException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or SyncServerException or IOException)
         {
             log.Error("Качване на снимки", ex);
         }
@@ -454,18 +443,6 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
         });
     }
 
-    private async Task ListenAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await notifications.EnsureStartedAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or RelayException or InvalidOperationException or TaskCanceledException or Microsoft.AspNetCore.SignalR.HubException)
-        {
-            // Without notifications the timer still syncs; the next tick tries again.
-        }
-    }
-
     private async Task RunAsync(string working, Func<Task> work)
     {
         IsBusy = true;
@@ -474,7 +451,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
         {
             await work();
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or RelayException or InvalidOperationException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or SyncServerException or InvalidOperationException)
         {
             Status = Explain(ex);
         }
@@ -486,13 +463,13 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
 
     private static string Explain(Exception ex) => ex switch
     {
-        RelayException { Status: System.Net.HttpStatusCode.Unauthorized } => "Грешен имейл, парола, тайна от комплекта или код. След 5 грешни опита входът се заключва за 15 минути.",
-        RelayException { Status: System.Net.HttpStatusCode.Conflict } => "Този имейл вече е зает.",
-        RelayException { Status: System.Net.HttpStatusCode.Forbidden } => "Сървърът не приема това устройство: достъпът му до семейството е отнет от друго устройство.",
-        RelayException { Status: System.Net.HttpStatusCode.TooManyRequests } => "Твърде много опити. Изчакай минута.",
-        RelayException { Status: System.Net.HttpStatusCode.BadRequest } => "Сървърът не прие данните (например грешен код).",
-        RelayException { Status: System.Net.HttpStatusCode.NotFound } => "Кодът не е намерен: грешен, изтекъл (важи 24 часа) или вече използван.",
-        RelayException relay => relay.Message,
+        SyncServerException { Status: System.Net.HttpStatusCode.Unauthorized } => "Грешен имейл, парола, тайна от комплекта или код. След 5 грешни опита входът се заключва за 15 минути.",
+        SyncServerException { Status: System.Net.HttpStatusCode.Conflict } => "Този имейл вече е зает.",
+        SyncServerException { Status: System.Net.HttpStatusCode.Forbidden } => "Сървърът не приема това устройство: достъпът му до семейството е отнет от друго устройство.",
+        SyncServerException { Status: System.Net.HttpStatusCode.TooManyRequests } => "Твърде много опити. Изчакай минута.",
+        SyncServerException { Status: System.Net.HttpStatusCode.BadRequest } => "Сървърът не прие данните (например грешен код).",
+        SyncServerException { Status: System.Net.HttpStatusCode.NotFound } => "Кодът не е намерен: грешен, изтекъл (важи 24 часа) или вече използван.",
+        SyncServerException server => server.Message,
         InvalidOperationException when ex.Message.Contains("not signed by the person", StringComparison.Ordinal) =>
             "Отговорът не е от човека, който те покани. Не продължавай и създай нова покана.",
         InvalidOperationException when ex.Message.Contains("already has data", StringComparison.Ordinal) =>
@@ -518,7 +495,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
         return true;
     }
 
-    private void ShowAuthenticator(TotpSetupResponse authenticator)
+    private void ShowAuthenticator(AuthenticatorSetup authenticator)
     {
         AuthenticatorSecret = authenticator.Secret;
         using var qr = new QRCoder.QRCodeGenerator();

@@ -1,10 +1,11 @@
+using FamilyFinance.Application.Sync;
 using FamilyFinance.Infrastructure.Crypto;
 using FamilyFinance.Infrastructure.Relay;
 
 namespace FamilyFinance.Infrastructure.Sync;
 
 /// <param name="SafetyCode">The same code must be on the other person's screen.</param>
-public sealed record InviteeWaiting(Guid InvitationId, PublicIdentity Invitee, string SafetyCode);
+public sealed record InviteeWaiting(Guid InvitationId, PublicIdentity Invitee, string SafetyCode) : WaitingInvitee(InvitationId, SafetyCode);
 
 /// <summary>An answered invitation on the invited person's device, until the inviter accepts it.</summary>
 public sealed record JoinInProgress(Guid InvitationId, Guid FamilyId, PublicIdentity Inviter, MemberKeys Member, MemberKeys Device)
@@ -22,7 +23,7 @@ public sealed class JoinState
 /// Inviting another member and joining by invitation. Each side sees a safety code made from both members' keys;
 /// the two people compare it in person before the inviter accepts and before the new member trusts the inviter.
 /// </summary>
-public sealed class MemberInvitations(RelayHttp http, SyncConnection connection, SyncSnapshot snapshot, JoinState join, TimeProvider time)
+public sealed class MemberInvitations(RelayHttp http, SyncConnection connection, SyncSnapshot snapshot, JoinState join, TimeProvider time) : IMemberInvitations
 {
     /// <summary>The code to give the person (valid for a day, once).</summary>
     public async Task<string> InviteAsync(CancellationToken cancellationToken)
@@ -98,4 +99,13 @@ public sealed class MemberInvitations(RelayHttp http, SyncConnection connection,
     private SyncIdentity Connected() => connection.Identity ?? throw new InvalidOperationException("This device is not connected.");
 
     private RelayClient Relay(SyncIdentity identity) => new(http.Client, identity.Device, identity.FamilyId, time);
+
+    async Task<IReadOnlyList<WaitingInvitee>> IMemberInvitations.WaitingAsync(CancellationToken cancellationToken) =>
+        await WaitingAsync(cancellationToken).ConfigureAwait(false);
+
+    Task IMemberInvitations.AcceptAsync(WaitingInvitee invitee, CancellationToken cancellationToken) =>
+        AcceptAsync(invitee as InviteeWaiting ?? throw new ArgumentException("Only an invitee this device was given can be accepted.", nameof(invitee)), cancellationToken);
+
+    async Task<string> IMemberInvitations.StartJoinAsync(string code, CancellationToken cancellationToken) =>
+        (await StartJoinAsync(code, cancellationToken).ConfigureAwait(false)).SafetyCode;
 }

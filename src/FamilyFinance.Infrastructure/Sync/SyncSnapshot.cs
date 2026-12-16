@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 namespace FamilyFinance.Infrastructure.Sync;
 
 /// <summary>Whether this database's changes are logged for other devices: on once it is connected to a family.</summary>
-public sealed class SyncSwitch
+public sealed class SyncSwitch : Application.Sync.ILocalChangeNotifier
 {
     public static SyncSwitch AlwaysOn { get; } = new() { IsOn = true };
 

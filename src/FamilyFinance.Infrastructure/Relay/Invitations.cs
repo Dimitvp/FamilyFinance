@@ -85,6 +85,9 @@ public static class InviteCodes
     /// <exception cref="FormatException">Not an invitation code.</exception>
     public static byte[] ParseInvitation(string code) => KitText.Decode(code, Prefix, TokenSize, "invitation code");
 
+    /// <summary>Whether <see cref="ParseInvitation"/> would read <paramref name="code"/>.</summary>
+    public static bool IsInvitation(string code) => KitText.IsValid(code, Prefix, TokenSize);
+
     public static string TokenHash(byte[] token) => Convert.ToBase64String(SHA256.HashData(token));
 
     /// <summary>Twelve digits in three groups; the same on both screens whatever the order of the keys.</summary>

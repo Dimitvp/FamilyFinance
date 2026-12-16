@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using FamilyFinance.Application.Abstractions;
 using FamilyFinance.Infrastructure.Persistence;
 using FamilyFinance.Infrastructure.Persistence.Encryption;
 using Microsoft.Data.Sqlite;
@@ -127,6 +128,39 @@ public sealed class DatabaseEncryptionTests : IDisposable
         Assert.DoesNotContain(text[6..], key.ToString(), StringComparison.Ordinal);
         Assert.Throws<FormatException>(() => DatabaseKey.Parse("FF1-1234"));
         Assert.Throws<FormatException>(() => DatabaseKey.Parse(text[..^1]));
+    }
+
+    [Fact]
+    public void TheUnlocker_OpensWithTheKeyFromPaper_KeepsIt_AndGoesOn()
+    {
+        var created = Assert.IsType<DatabaseUnlock.Unlocked>(new LocalDatabase(DatabaseFile, KeyFile).Unlock());
+        CreateTable(created.ConnectionString);
+        SqliteConnection.ClearAllPools();
+        File.Delete(Path.Combine(_folder, "finance.key")); // Windows reinstalled
+        DatabaseUnlock.Unlocked? opened = null;
+
+        var result = new LocalDatabaseUnlocker(new LocalDatabase(DatabaseFile, KeyFile), o => opened = o).UnlockWith(created.Key.ToKitText());
+
+        Assert.Equal(DatabaseUnlockResult.Opened, result);
+        Assert.Equal(created.Key, opened?.Key);
+        Assert.Equal(created.Key, KeyFile.TryLoad());
+    }
+
+    [Theory]
+    [InlineData("not a key", DatabaseUnlockResult.NotAKey)]
+    [InlineData("FF1-1234", DatabaseUnlockResult.NotAKey)]
+    [InlineData(null, DatabaseUnlockResult.WrongKey)] // another, well-formed key
+    public void TheUnlocker_TellsWhatIsWrong_AndDoesNotGoOn(string? typed, DatabaseUnlockResult expected)
+    {
+        var created = Assert.IsType<DatabaseUnlock.Unlocked>(new LocalDatabase(DatabaseFile, KeyFile).Unlock());
+        CreateTable(created.ConnectionString);
+        SqliteConnection.ClearAllPools();
+        var wentOn = false;
+
+        var result = new LocalDatabaseUnlocker(new LocalDatabase(DatabaseFile, KeyFile), _ => wentOn = true).UnlockWith(typed ?? DatabaseKey.Generate().ToKitText());
+
+        Assert.Equal(expected, result);
+        Assert.False(wentOn);
     }
 
     private static FinanceDbContext Context(string connectionString) =>

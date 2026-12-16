@@ -83,7 +83,7 @@ public sealed partial class ReceiptDetailViewModel(
             await scopes.RunInBackgroundAsync(sp => sp.GetRequiredService<Application.Attachments.IAttachmentCopies>().FetchAsync(images.ToList(), CancellationToken.None));
             ShowPhoto(images, "Снимката още не е качена от устройството, където е. Ако бележката е внесена от Money Manager, внеси снимките от Настройки на компютъра, където са.");
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or Infrastructure.Relay.RelayException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or Application.Sync.SyncServerException)
         {
             ShowPhoto(images, "Не успях да изтегля снимката — провери връзката и отвори бележката пак.");
         }
