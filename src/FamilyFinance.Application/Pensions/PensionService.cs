@@ -44,7 +44,21 @@ public sealed record PensionOverview(
     SecondPillarView? SecondPillar);
 
 /// <summary>Retirement projections for a member: I pillar from NOI data, II pillar from the УПФ account and the latest payslip.</summary>
-public sealed class PensionService(IPensionProfileRepository profiles, IPayslipRepository payslips, IUnitOfWork unitOfWork)
+public interface IPensionService
+{
+    Task<IReadOnlyList<PensionOverview>> GetOverviewAsync(OwnerFilter filter, CancellationToken cancellationToken);
+
+    Task<PensionProfileInput> GetForEditAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<Guid> CreateAsync(PensionProfileInput input, CancellationToken cancellationToken);
+
+    Task UpdateAsync(Guid id, PensionProfileInput input, CancellationToken cancellationToken);
+
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken);
+}
+
+/// <inheritdoc cref="IPensionService"/>
+public sealed class PensionService(IPensionProfileRepository profiles, IPayslipRepository payslips, IUnitOfWork unitOfWork) : IPensionService
 {
     /// <summary>Real (after-inflation, after-fee) yearly returns used as scenarios — assumptions, not forecasts.</summary>
     public static readonly IReadOnlyList<decimal> RealReturnScenarios = [2.0m, 3.5m, 5.0m];

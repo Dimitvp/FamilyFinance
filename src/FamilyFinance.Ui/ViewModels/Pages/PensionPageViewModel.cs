@@ -2,17 +2,22 @@ using FamilyFinance.Application.Queries;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FamilyFinance.Application.Law;
 using FamilyFinance.Application.Pensions;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.ViewModels.Dialogs;
 using FamilyFinance.Ui.Visuals;
 using FamilyFinance.Domain.Pensions;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Pages;
 
 /// <summary>"Пенсия": state pension (I pillar) and the УПФ account (II pillar), projected to retirement in today's money.</summary>
-public sealed partial class PensionPageViewModel(AppState state, IScopeRunner scopes, IDialogHost dialogs, Func<PensionEditorViewModel> newEditor)
+public sealed partial class PensionPageViewModel(
+    AppState state,
+    IScoped<IPensionService> pensions,
+    IScoped<IStatutoryRatesService> statutoryRates,
+    IScoped<IRetirementInvestmentsService> retirementInvestments,
+    IDialogHost dialogs, Func<PensionEditorViewModel> newEditor)
     : PageViewModel(state)
 {
     private Guid? _profileId;
@@ -84,9 +89,8 @@ public sealed partial class PensionPageViewModel(AppState state, IScopeRunner sc
 
     public override async Task LoadAsync()
     {
-        (var overviews, _buyBackRates) = await scopes.RunAsync(async sp => (
-            await sp.GetRequiredService<PensionService>().GetOverviewAsync(State.Filter, CancellationToken.None),
-            (await sp.GetRequiredService<Application.Law.StatutoryRatesService>().InForceAsync(CancellationToken.None)).BuyBack));
+        var overviews = await pensions.RunAsync(service => service.GetOverviewAsync(State.Filter, CancellationToken.None));
+        _buyBackRates = (await statutoryRates.RunAsync(service => service.InForceAsync(CancellationToken.None))).BuyBack;
         StateScenarios.Clear();
         PillarScenarios.Clear();
         var o = overviews.Count > 0 ? overviews[0] : null;
@@ -154,7 +158,7 @@ public sealed partial class PensionPageViewModel(AppState state, IScopeRunner sc
         TotalRange = $"{Formats.Money(stateLow + pillarLow)} – {Formats.Money(stateHigh + pillarHigh)}";
         TotalNote = "Най-ниското съчетание от двата стълба до най-високото. Без инвестициите — те са в „Доход при пенсиониране“ отдолу.";
 
-        var investments = await scopes.RunAsync(sp => sp.GetRequiredService<RetirementInvestmentsService>().ProjectAsync(o.RetirementDate, CancellationToken.None, o.OwnerMemberId is { } member ? OwnerFilter.Of(member) : null));
+        var investments = await retirementInvestments.RunAsync(service => service.ProjectAsync(o.RetirementDate, CancellationToken.None, o.OwnerMemberId is { } member ? OwnerFilter.Of(member) : null));
         var keep = o.KeepCoefficient.MonthlyPension;
         IncomeRows.Clear();
         foreach (var inv in investments.Scenarios)

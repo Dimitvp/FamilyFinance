@@ -6,12 +6,11 @@ using FamilyFinance.Application.Investments;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.ViewModels.Dialogs;
 using FamilyFinance.Ui.Visuals;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Pages;
 
 /// <summary>„Дивиденти“: a year's dividends, what was kept abroad and the Bulgarian tax still due, with export.</summary>
-public sealed partial class DividendsPageViewModel(AppState state, IScopeRunner scopes, IDialogHost dialogs, IFilePicker filePicker, Func<DividendEditorViewModel> newEditor)
+public sealed partial class DividendsPageViewModel(AppState state, IScoped<IDividendService> dividends, IDialogHost dialogs, IFilePicker filePicker, Func<DividendEditorViewModel> newEditor)
     : PageViewModel(state)
 {
     private bool _loading;
@@ -58,7 +57,7 @@ public sealed partial class DividendsPageViewModel(AppState state, IScopeRunner 
     {
         var year = Year ?? DateTime.Today.Year;
         var filter = State.Filter;
-        var view = await scopes.RunInBackgroundAsync(sp => sp.GetRequiredService<DividendService>().ListAsync(year, filter, CancellationToken.None));
+        var view = await dividends.RunInBackgroundAsync(service => service.ListAsync(year, filter, CancellationToken.None));
 
         _loading = true;
         Years.Clear();
@@ -123,17 +122,13 @@ public sealed partial class DividendsPageViewModel(AppState state, IScopeRunner 
         }
 
         var filter = State.Filter;
-        var count = await scopes.RunAsync(sp => sp.GetRequiredService<DividendService>().ExportAsync(year, filter, format, file, CancellationToken.None));
+        var count = await dividends.RunAsync(service => service.ExportAsync(year, filter, format, file, CancellationToken.None));
         Message = $"Изнесени {count} дивидента.";
     }
 
     private async Task DeleteAsync(Guid id)
     {
-        await scopes.RunAsync(async sp =>
-        {
-            await sp.GetRequiredService<DividendService>().DeleteAsync(id, CancellationToken.None);
-            return true;
-        });
+        await dividends.RunAsync(service => service.DeleteAsync(id, CancellationToken.None));
         State.NotifyDataChanged();
     }
 }

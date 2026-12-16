@@ -8,12 +8,11 @@ using FamilyFinance.Application.Queries;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Domain.Common;
 using FamilyFinance.Domain.Pensions;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Dialogs;
 
 /// <summary>All pension inputs, as NOI and the УПФ statement report them.</summary>
-public sealed partial class PensionEditorViewModel(IScopeRunner scopes, AppState state) : DialogViewModel
+public sealed partial class PensionEditorViewModel(IScoped<IPensionService> pensions, IScoped<ILookupQueries> lookups, AppState state) : DialogViewModel
 {
     private static readonly string[] DateFormats = ["dd.MM.yyyy", "MM.yyyy", "yyyy-MM-dd", "yyyy-MM"];
 
@@ -54,7 +53,7 @@ public sealed partial class PensionEditorViewModel(IScopeRunner scopes, AppState
     {
         _editingId = id;
         await LoadOwnersAsync();
-        var p = await scopes.RunAsync(sp => sp.GetRequiredService<PensionService>().GetForEditAsync(id, CancellationToken.None));
+        var p = await pensions.RunAsync(service => service.GetForEditAsync(id, CancellationToken.None));
         Owner = Owners.FirstOrDefault(o => o.MemberId == p.OwnerMemberId);
         RetirementDate = p.RetirementDate.ToString("MM.yyyy", CultureInfo.InvariantCulture);
         RequiredServiceYears = Text(p.RequiredServiceYears);
@@ -95,20 +94,9 @@ public sealed partial class PensionEditorViewModel(IScopeRunner scopes, AppState
 
         try
         {
-            await scopes.RunAsync(async sp =>
-            {
-                var service = sp.GetRequiredService<PensionService>();
-                if (_editingId is { } id)
-                {
-                    await service.UpdateAsync(id, input, CancellationToken.None);
-                }
-                else
-                {
-                    await service.CreateAsync(input, CancellationToken.None);
-                }
-
-                return true;
-            });
+            await pensions.RunAsync(service => _editingId is { } id
+                ? service.UpdateAsync(id, input, CancellationToken.None)
+                : service.CreateAsync(input, CancellationToken.None));
             Host?.Close();
             state.NotifyDataChanged();
         }
@@ -126,11 +114,7 @@ public sealed partial class PensionEditorViewModel(IScopeRunner scopes, AppState
             return;
         }
 
-        await scopes.RunAsync(async sp =>
-        {
-            await sp.GetRequiredService<PensionService>().DeleteAsync(id, CancellationToken.None);
-            return true;
-        });
+        await pensions.RunAsync(service => service.DeleteAsync(id, CancellationToken.None));
         Host?.Close();
         state.NotifyDataChanged();
     }
@@ -168,7 +152,7 @@ public sealed partial class PensionEditorViewModel(IScopeRunner scopes, AppState
 
     private async Task LoadOwnersAsync()
     {
-        var members = await scopes.RunAsync(sp => sp.GetRequiredService<ILookupQueries>().MembersAsync(CancellationToken.None));
+        var members = await lookups.RunAsync(queries => queries.MembersAsync(CancellationToken.None));
         Owners.Clear();
         foreach (var m in members)
         {

@@ -71,11 +71,11 @@ public abstract partial class RelaySyncTests
         await using (desktop)
         await using (phone)
         {
-            var draft = await desktop.RunAsync<StatutoryRatesService, StatutoryRatesInput>(s => s.DraftNextAsync(default));
+            var draft = await desktop.RunAsync<IStatutoryRatesService, StatutoryRatesInput>(s => s.DraftNextAsync(default));
             var fromNewYear = draft with { ValidFrom = new DateOnly(2027, 1, 1) };
-            await desktop.RunAsync<StatutoryRatesService, Guid>(s => s.SaveAsync(null, fromNewYear with { MinimumInsurableIncome = 600m }, default));
+            await desktop.RunAsync<IStatutoryRatesService, Guid>(s => s.SaveAsync(null, fromNewYear with { MinimumInsurableIncome = 600m }, default));
             _time.Advance(TimeSpan.FromMinutes(1));
-            await phone.RunAsync<StatutoryRatesService, Guid>(s => s.SaveAsync(null, fromNewYear with { MinimumInsurableIncome = 620m }, default));
+            await phone.RunAsync<IStatutoryRatesService, Guid>(s => s.SaveAsync(null, fromNewYear with { MinimumInsurableIncome = 620m }, default));
 
             await EveryoneSyncsAsync(desktop, phone);
 

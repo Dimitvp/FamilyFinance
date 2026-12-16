@@ -6,7 +6,6 @@ using FamilyFinance.Application.Law;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.Visuals;
 using FamilyFinance.Domain.Common;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels;
 
@@ -14,7 +13,7 @@ namespace FamilyFinance.Ui.ViewModels;
 /// Settings → Законови стойности: the yearly figures of the social-security and tax laws, one set per date they apply
 /// from. A new budget is a new row, not a new version of the app.
 /// </summary>
-public sealed partial class StatutoryRatesSettingsViewModel(IScopeRunner scopes, AppState state) : ViewModelBase
+public sealed partial class StatutoryRatesSettingsViewModel(IScoped<IStatutoryRatesService> statutoryRates, AppState state) : ViewModelBase
 {
     [ObservableProperty] private string? _status;
 
@@ -22,7 +21,7 @@ public sealed partial class StatutoryRatesSettingsViewModel(IScopeRunner scopes,
 
     public async Task LoadAsync()
     {
-        var views = await scopes.RunAsync(sp => sp.GetRequiredService<StatutoryRatesService>().ListAsync(CancellationToken.None));
+        var views = await statutoryRates.RunAsync(service => service.ListAsync(CancellationToken.None));
         Rows.Clear();
         foreach (var v in views)
         {
@@ -34,7 +33,7 @@ public sealed partial class StatutoryRatesSettingsViewModel(IScopeRunner scopes,
     [RelayCommand]
     private async Task AddAsync()
     {
-        var draft = await scopes.RunAsync(sp => sp.GetRequiredService<StatutoryRatesService>().DraftNextAsync(CancellationToken.None));
+        var draft = await statutoryRates.RunAsync(service => service.DraftNextAsync(CancellationToken.None));
         Rows.Insert(0, new StatutoryRatesRow(null, draft, inForce: false, this));
         Status = "Нов ред от днес с досегашните стойности — поправи ги по новия бюджет и запази.";
     }
@@ -70,11 +69,11 @@ public sealed partial class StatutoryRatesSettingsViewModel(IScopeRunner scopes,
         });
     }
 
-    private async Task RunAsync(Func<StatutoryRatesService, Task<string>> work)
+    private async Task RunAsync(Func<IStatutoryRatesService, Task<string>> work)
     {
         try
         {
-            Status = await scopes.RunAsync(sp => work(sp.GetRequiredService<StatutoryRatesService>()));
+            Status = await statutoryRates.RunAsync(work);
             state.NotifyDataChanged();
             await LoadAsync();
         }

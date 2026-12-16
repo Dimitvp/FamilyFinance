@@ -174,7 +174,7 @@ public static class Demo
 
         await In(services, async sp =>
         {
-            var ds = sp.GetRequiredService<DividendService>();
+            var ds = sp.GetRequiredService<IDividendService>();
             await ds.AddAsync(new DividendInput(A("Брокерска сметка"), "VWCE.DE", "IE00BK5BQT80", new DateOnly(2026, 9, 24), 4.12m, 0m, "EUR"), Ct);
             await ds.AddAsync(new DividendInput(A("Брокерска сметка"), "AAPL", "US0378331005", new DateOnly(2026, 11, 13), 2.60m, 0.39m, "USD", "Примерна акция от САЩ"), Ct);
             await ds.AddAsync(new DividendInput(A("Брокерска сметка"), "VUSA.L", "IE00B3XXRP09", new DateOnly(2026, 10, 1), 3.05m, 0m, "USD"), Ct);
