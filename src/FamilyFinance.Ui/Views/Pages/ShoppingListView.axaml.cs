@@ -32,7 +32,7 @@ public sealed partial class ShoppingListView : UserControl
         if (e.Key == Key.Enter && Page is { } page)
         {
             e.Handled = true;
-            await page.AddGroupCommand.ExecuteAsync(null);
+            await page.GroupsEditor.AddCommand.ExecuteAsync(null);
         }
     }
 

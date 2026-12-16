@@ -101,7 +101,7 @@ public sealed partial class App : Avalonia.Application
         {
             root.Content = new DatabaseUnlockView
             {
-                DataContext = new DatabaseUnlockViewModel(database, opened => Show(root, opened.ConnectionString, opened.Key, restoreNotice), Quit),
+                DataContext = new DatabaseUnlockViewModel(new LocalDatabaseUnlocker(database, opened => Show(root, opened.ConnectionString, opened.Key, restoreNotice)), Quit),
             };
         }
     }
@@ -204,8 +204,11 @@ public sealed partial class App : Avalonia.Application
         });
     }
 
-    /// <summary>Composition root: the only place that knows concrete types. Public so UI tests can build the same graph.</summary>
-    public static ServiceProvider BuildServices(IFilePicker filePicker, string connectionString, string? attachmentsFolder = null, StartupNotice? notice = null, DatabaseKeyInfo? databaseKey = null, Func<TopLevel?>? topLevel = null, AppLog? log = null)
+    /// <summary>
+    /// Composition root: the only place that knows concrete types. Public so UI tests can build the same graph;
+    /// <paramref name="replace"/> lets a test swap a service at the edge (an AI service, a camera) for a fake.
+    /// </summary>
+    public static ServiceProvider BuildServices(IFilePicker filePicker, string connectionString, string? attachmentsFolder = null, StartupNotice? notice = null, DatabaseKeyInfo? databaseKey = null, Func<TopLevel?>? topLevel = null, AppLog? log = null, Action<IServiceCollection>? replace = null)
     {
         var services = new ServiceCollection();
         services.AddFamilyFinanceInfrastructure(DatabaseProvider.Sqlite, connectionString, attachmentsFolder ?? AppPaths.AttachmentsFolder);
@@ -280,6 +283,7 @@ public sealed partial class App : Avalonia.Application
 
         // Dialogs are created fresh each time they open.
         services.AddTransient<TransactionEditorViewModel>();
+        services.AddTransient<TransactionAttachmentsViewModel>();
         services.AddTransient<AccountEditorViewModel>();
         services.AddTransient<AccountDeleteViewModel>();
         services.AddSingleton<Func<AccountDeleteViewModel>>(sp => sp.GetRequiredService<AccountDeleteViewModel>);
@@ -328,6 +332,7 @@ public sealed partial class App : Avalonia.Application
         services.AddSingleton<Func<GoalEditorViewModel>>(sp => sp.GetRequiredService<GoalEditorViewModel>);
         services.AddSingleton<Func<DividendEditorViewModel>>(sp => sp.GetRequiredService<DividendEditorViewModel>);
         services.AddSingleton<Func<PayslipEditorViewModel>>(sp => sp.GetRequiredService<PayslipEditorViewModel>);
+        replace?.Invoke(services);
         return services.BuildServiceProvider();
     }
 

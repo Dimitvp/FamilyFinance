@@ -1,3 +1,4 @@
+using FamilyFinance.Application.Sync;
 using FamilyFinance.Infrastructure.Relay;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -9,7 +10,7 @@ namespace FamilyFinance.Infrastructure.Sync;
 /// Server-sent events (or long polling) rather than WebSockets: they pass through the nginx in front of the relay
 /// unchanged. Reconnects by itself and joins the family again each time.
 /// </summary>
-public sealed class RelayNotifications(RelayHttp http, SyncConnection connection, TimeProvider time) : IAsyncDisposable
+public sealed class RelayNotifications(RelayHttp http, SyncConnection connection, TimeProvider time) : IFamilyChangeNotifications, IAsyncDisposable
 {
     private HubConnection? _hub;
 
@@ -52,6 +53,20 @@ public sealed class RelayNotifications(RelayHttp http, SyncConnection connection
 
         await _hub.StartAsync(cancellationToken).ConfigureAwait(false);
         await JoinAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Like <see cref="EnsureStartedAsync"/>, but a server that cannot be reached is reported, not thrown.</summary>
+    public async Task<bool> TryListenAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await EnsureStartedAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or RelayException or InvalidOperationException or TaskCanceledException or Microsoft.AspNetCore.SignalR.HubException)
+        {
+            return false;
+        }
     }
 
     public async Task StopAsync()

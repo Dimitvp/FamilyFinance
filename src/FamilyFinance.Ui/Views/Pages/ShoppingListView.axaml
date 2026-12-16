@@ -45,18 +45,18 @@
         </Border>
 
         <!-- The parts of the shop -->
-        <Border Classes="card" Padding="16" IsVisible="{Binding IsEditingGroups}">
+        <Border Classes="card" Padding="16" DataContext="{Binding GroupsEditor}" x:DataType="p:ShoppingGroupsEditorViewModel" IsVisible="{Binding IsEditing}">
           <StackPanel Spacing="8">
             <TextBlock Text="Групи" Classes="h2" />
             <TextBlock Classes="muted" TextWrapping="Wrap"
                        Text="Частите на магазина, по реда, в който минаваш през тях. Общи са за всички списъци. Нещо, сложено веднъж в група от общ списък, влиза в нея само, когато се добави пак. Без група е в „Други“, най-отдолу." />
-            <Button Classes="ghost" Command="{Binding AddUsualGroupsCommand}" IsVisible="{Binding HasNoGroups}" HorizontalAlignment="Left">
+            <Button Classes="ghost" Command="{Binding AddUsualCommand}" IsVisible="{Binding HasNoGroups}" HorizontalAlignment="Left">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <mi:MaterialIcon Kind="PlaylistPlus" Width="18" Height="18" />
                 <TextBlock Text="Добави обичайните (плодове и зеленчуци, хлебни, млечни…)" TextWrapping="Wrap" />
               </StackPanel>
             </Button>
-            <ItemsControl ItemsSource="{Binding Groups}">
+            <ItemsControl ItemsSource="{Binding Rows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="p:ShoppingGroupRow">
                   <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,2">
@@ -76,11 +76,11 @@
             </ItemsControl>
             <Grid ColumnDefinitions="*,Auto">
               <TextBox Text="{Binding NewGroupName}" PlaceholderText="Нова група, напр. Замразени" KeyDown="OnNewGroupKeyDown" TextInputOptions.ReturnKeyType="Send" />
-              <Button Grid.Column="1" Classes="primary" Command="{Binding AddGroupCommand}" Margin="8,0,0,0" ToolTip.Tip="Добави групата">
+              <Button Grid.Column="1" Classes="primary" Command="{Binding AddCommand}" Margin="8,0,0,0" ToolTip.Tip="Добави групата">
                 <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
               </Button>
             </Grid>
-            <Button Content="Готово" Command="{Binding ToggleGroupEditingCommand}" HorizontalAlignment="Right" />
+            <Button Content="Готово" Command="{Binding ToggleEditingCommand}" HorizontalAlignment="Right" />
           </StackPanel>
         </Border>
 
@@ -104,7 +104,7 @@
                   <TextBlock Text="По азбука" />
                 </StackPanel>
               </ToggleButton>
-              <Button Classes="ghost" Command="{Binding ToggleGroupEditingCommand}" ToolTip.Tip="Частите на магазина, по които се подрежда списъкът">
+              <Button Classes="ghost" Command="{Binding GroupsEditor.ToggleEditingCommand}" ToolTip.Tip="Частите на магазина, по които се подрежда списъкът">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <mi:MaterialIcon Kind="ShapeOutline" Width="18" Height="18" />
                   <TextBlock Text="Групи" />

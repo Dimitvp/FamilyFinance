@@ -15,7 +15,10 @@ public sealed record LoginSetupRequest(string Username, KdfParameters Kdf, strin
 public sealed record TotpSetupRequest(string Username);
 
 /// <param name="Uri">An <c>otpauth://</c> link for a QR code; <paramref name="Secret"/> is the same, for typing.</param>
-public sealed record TotpSetupResponse(string Secret, string Uri);
+public sealed record TotpSetupResponse(string Secret, string Uri)
+{
+    public Application.Sync.AuthenticatorSetup ToAuthenticatorSetup() => new(Secret, Uri);
+}
 
 public sealed record TotpConfirmRequest(string Username, string Code);
 
