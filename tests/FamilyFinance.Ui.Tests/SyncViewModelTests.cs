@@ -3,6 +3,7 @@ using Avalonia.Headless.XUnit;
 using FamilyFinance.Application.Attachments;
 using FamilyFinance.Application.Sync;
 using FamilyFinance.Ui.Services;
+using FamilyFinance.Ui.Tests.Unit.Fakes;
 using FamilyFinance.Ui.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -33,7 +34,7 @@ public sealed class SyncViewModelTests : IDisposable
             .AddSingleton<ISyncChannel>(_server)
             .AddSingleton<SyncService>());
         var log = new AppLog(Path.Combine(Directory.CreateTempSubdirectory("ff-sync-vm-").FullName, "app.log"));
-        _sync = new SyncViewModel(scopes, _connection, _state, _notifications, _notifications, new FakeCodeFormat(), log, new AppActivity(log));
+        _sync = new SyncViewModel(scopes, _connection, _state, _notifications, _notifications, new FakeCodeFormat(), log, new AppActivity(log), new InlineUiThread());
     }
 
     public void Dispose() => _sync.Dispose();

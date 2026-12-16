@@ -5,7 +5,7 @@ using FamilyFinance.Ui.Services;
 namespace FamilyFinance.Ui.ViewModels;
 
 /// <summary>Version, update check and "Обнови" — shared by the banner in the shell and the settings page.</summary>
-public sealed partial class UpdatesViewModel(IUpdateService updates, IAppSettingsStore settings) : ViewModelBase
+public sealed partial class UpdatesViewModel(IUpdateService updates, IAppSettingsStore settings, IUiThread screen) : ViewModelBase
 {
     [ObservableProperty]
     private string? _status;
@@ -88,7 +88,7 @@ public sealed partial class UpdatesViewModel(IUpdateService updates, IAppSetting
         try
         {
             Status = "Изтегляне…";
-            await updates.DownloadAndRestartAsync(p => Avalonia.Threading.Dispatcher.UIThread.Post(() => Progress = p), CancellationToken.None);
+            await updates.DownloadAndRestartAsync(p => screen.Post(() => Progress = p), CancellationToken.None);
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException)
         {

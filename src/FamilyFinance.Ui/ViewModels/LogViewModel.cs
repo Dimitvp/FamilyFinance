@@ -1,4 +1,3 @@
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FamilyFinance.Ui.Services;
@@ -12,10 +11,11 @@ public sealed partial class LogViewModel : ViewModelBase
     private readonly AppLog _log;
     private readonly ITextClipboard _clipboard;
 
-    public LogViewModel(AppLog log, ITextClipboard clipboard)
+    public LogViewModel(AppLog log, ITextClipboard clipboard, IUiThread screen)
     {
+        ArgumentNullException.ThrowIfNull(screen);
         (_log, _clipboard) = (log, clipboard);
-        log.Written += (_, _) => Dispatcher.UIThread.Post(() =>
+        log.Written += (_, _) => screen.Post(() =>
         {
             if (IsOpen)
             {

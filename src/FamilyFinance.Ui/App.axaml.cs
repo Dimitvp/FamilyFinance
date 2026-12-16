@@ -156,7 +156,7 @@ public sealed partial class App : Avalonia.Application
         Dispatcher.UIThread.Post(() =>
         {
             _log.Info($"Първият екран е на място за {_started.ElapsedMilliseconds} ms от старта");
-            _log.WatchStalls(CancellationToken.None);
+            _log.WatchStalls(Dispatcher.UIThread, CancellationToken.None);
         }, DispatcherPriority.Background);
         _services.GetRequiredService<AppActivity>().Watch(this);
         _services.GetRequiredService<SyncViewModel>().StartAutomatic();
@@ -230,6 +230,7 @@ public sealed partial class App : Avalonia.Application
         services.AddSingleton<ICameraCapture, NoCamera>(); // the phone replaces it (Platform.AddServices, below)
         services.AddSingleton<ITextClipboard>(new AvaloniaTextClipboard(topLevel ?? (() => null)));
         services.AddSingleton(log ?? new AppLog(AppPaths.LogFile));
+        services.AddSingleton<IUiThread>(new AvaloniaUiThread(Dispatcher.UIThread)); // built on the screen's thread
         services.AddSingleton<LogViewModel>();
         services.AddSingleton<IScopeRunner, ScopeRunner>();
         services.AddSingleton(typeof(IScoped<>), typeof(Scoped<>));
