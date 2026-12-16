@@ -25,11 +25,28 @@ public sealed class CurrencyRates(Currency baseCurrency, IReadOnlyList<CurrencyR
         amount.Currency == Base ? amount : For(amount.Currency)?.ToBase(amount, Base);
 }
 
+/// <summary>The rates of the other currencies to the base one, kept by hand (Settings → Валути).</summary>
+public interface ICurrencyService
+{
+    Task<CurrencyRates> RatesAsync(CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<CurrencyRateView>> ListAsync(CancellationToken cancellationToken);
+
+    /// <summary>Adds the currency or changes its rate.</summary>
+    Task SaveAsync(string code, decimal unitsPerBase, CancellationToken cancellationToken);
+
+    Task DeleteAsync(string code, CancellationToken cancellationToken);
+
+    /// <summary>Gives every transaction in the currency that has no base amount one by the current rate. Returns how many.</summary>
+    Task<int> FillMissingBaseAsync(string code, CancellationToken cancellationToken);
+}
+
 /// <summary>
 /// The currencies besides the base one and their rates (Settings → Валути). Changing a rate doesn't touch amounts
 /// already converted — those are what was actually paid; it only fills in transactions that have no base amount yet.
 /// </summary>
 public sealed class CurrencyService(ICurrencyRateRepository rates, ITransactionRepository transactions, IUnitOfWork unitOfWork, TimeProvider time, BaseCurrency baseCurrency)
+    : ICurrencyService
 {
     public async Task<CurrencyRates> RatesAsync(CancellationToken cancellationToken) =>
         new(baseCurrency.Value, await rates.ListAsync(cancellationToken).ConfigureAwait(false));

@@ -29,7 +29,19 @@ public interface ISettlementFinder
 }
 
 /// <summary>Settings → Цени в магазините: which town's shops the prices come from.</summary>
+public interface IShopSettlementService
+{
+    Task LoadAsync(CancellationToken cancellationToken);
+
+    /// <summary>Settlements whose shops mention the name, the likeliest first.</summary>
+    Task<IReadOnlyList<SettlementMatch>> FindAsync(string name, CancellationToken cancellationToken);
+
+    Task ChooseAsync(string code, string name, CancellationToken cancellationToken);
+}
+
+/// <inheritdoc cref="IShopSettlementService"/>
 public sealed class ShopSettlementService(IHouseholdSettingsRepository settings, ISettlementFinder finder, IUnitOfWork unitOfWork, ShopSettlement current)
+    : IShopSettlementService
 {
     public async Task LoadAsync(CancellationToken cancellationToken)
     {

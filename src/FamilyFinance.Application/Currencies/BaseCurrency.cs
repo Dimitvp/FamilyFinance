@@ -45,12 +45,23 @@ public interface IHouseholdSettingsRepository
 }
 
 /// <summary>Reads and changes the base currency. It can change only while there are no transactions yet.</summary>
+public interface IBaseCurrencyService
+{
+    /// <summary>Loads the stored base currency into the running app.</summary>
+    Task<Currency> LoadAsync(CancellationToken cancellationToken);
+
+    Task<bool> CanChangeAsync(CancellationToken cancellationToken);
+
+    Task ChangeAsync(string code, CancellationToken cancellationToken);
+}
+
+/// <inheritdoc cref="IBaseCurrencyService"/>
 public sealed class BaseCurrencyService(
     IHouseholdSettingsRepository settings,
     ITransactionRepository transactions,
     ICurrencyRateRepository rates,
     IUnitOfWork unitOfWork,
-    BaseCurrency current)
+    BaseCurrency current) : IBaseCurrencyService
 {
     /// <summary>Loads the stored base currency into the running app.</summary>
     public async Task<Currency> LoadAsync(CancellationToken cancellationToken)

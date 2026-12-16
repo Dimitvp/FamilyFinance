@@ -5,7 +5,6 @@ using FamilyFinance.Application.Currencies;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.Visuals;
 using FamilyFinance.Domain.Common;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels;
 
@@ -13,7 +12,7 @@ namespace FamilyFinance.Ui.ViewModels;
 /// Settings → Валути: the base currency (changeable until the first transaction) and the other currencies with the
 /// rate each converts by, as in Money Manager.
 /// </summary>
-public sealed partial class CurrencySettingsViewModel(IScopeRunner scopes, AppState state) : ViewModelBase
+public sealed partial class CurrencySettingsViewModel(IScoped<ICurrencyService> currencies, IScoped<IBaseCurrencyService> baseCurrency, AppState state) : ViewModelBase
 {
     [ObservableProperty] private string _baseCurrency = Formats.BaseCurrency;
     [ObservableProperty] private bool _canChangeBase;
@@ -34,11 +33,7 @@ public sealed partial class CurrencySettingsViewModel(IScopeRunner scopes, AppSt
     {
         try
         {
-            await scopes.RunAsync(async sp =>
-            {
-                await sp.GetRequiredService<BaseCurrencyService>().ChangeAsync(BaseCurrency, CancellationToken.None);
-                return true;
-            });
+            await baseCurrency.RunAsync(service => service.ChangeAsync(BaseCurrency, CancellationToken.None));
             Status = $"Основната валута е {Formats.BaseCurrency}. Курсовете към старата валута са махнати.";
             state.NotifyDataChanged();
             await LoadAsync();
@@ -57,9 +52,8 @@ public sealed partial class CurrencySettingsViewModel(IScopeRunner scopes, AppSt
 
     public async Task LoadAsync()
     {
-        (var rates, CanChangeBase) = await scopes.RunAsync(async sp => (
-            await sp.GetRequiredService<CurrencyService>().ListAsync(CancellationToken.None),
-            await sp.GetRequiredService<BaseCurrencyService>().CanChangeAsync(CancellationToken.None)));
+        var rates = await currencies.RunAsync(service => service.ListAsync(CancellationToken.None));
+        CanChangeBase = await baseCurrency.RunAsync(service => service.CanChangeAsync(CancellationToken.None));
         BaseCurrency = Formats.BaseCurrency;
         Rates.Clear();
         foreach (var r in rates)
@@ -107,11 +101,11 @@ public sealed partial class CurrencySettingsViewModel(IScopeRunner scopes, AppSt
         });
     }
 
-    private async Task RunAsync(Func<CurrencyService, Task<string>> work)
+    private async Task RunAsync(Func<ICurrencyService, Task<string>> work)
     {
         try
         {
-            Status = await scopes.RunAsync(sp => work(sp.GetRequiredService<CurrencyService>()));
+            Status = await currencies.RunAsync(work);
             await LoadAsync();
         }
         catch (DomainException ex)

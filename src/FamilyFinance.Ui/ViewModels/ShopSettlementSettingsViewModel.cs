@@ -4,7 +4,6 @@ using CommunityToolkit.Mvvm.Input;
 using FamilyFinance.Application.ShopPrices;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Domain.Common;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels;
 
@@ -12,7 +11,7 @@ namespace FamilyFinance.Ui.ViewModels;
 /// Settings → Цени в магазините: the town whose shops the prices compare. The KZP data names settlements only by code,
 /// so the name typed is looked up in the shops' addresses and the user picks the match.
 /// </summary>
-public sealed partial class ShopSettlementSettingsViewModel(IScopeRunner scopes, AppState state, ShopSettlement current) : ViewModelBase
+public sealed partial class ShopSettlementSettingsViewModel(IScoped<IShopSettlementService> settlements, AppState state, ShopSettlement current) : ViewModelBase
 {
     [ObservableProperty] private string _search = string.Empty;
     [ObservableProperty] private string? _status;
@@ -31,7 +30,7 @@ public sealed partial class ShopSettlementSettingsViewModel(IScopeRunner scopes,
         try
         {
             var name = Search.Trim();
-            var found = await scopes.RunAsync(sp => sp.GetRequiredService<ShopSettlementService>().FindAsync(name, CancellationToken.None));
+            var found = await settlements.RunAsync(service => service.FindAsync(name, CancellationToken.None));
             foreach (var m in found.Take(4))
             {
                 Matches.Add(new SettlementChoice(m, name, this));
@@ -51,11 +50,7 @@ public sealed partial class ShopSettlementSettingsViewModel(IScopeRunner scopes,
 
     internal async Task ChooseAsync(SettlementChoice choice)
     {
-        await scopes.RunAsync(async sp =>
-        {
-            await sp.GetRequiredService<ShopSettlementService>().ChooseAsync(choice.Code, choice.Name, CancellationToken.None);
-            return true;
-        });
+        await settlements.RunAsync(service => service.ChooseAsync(choice.Code, choice.Name, CancellationToken.None));
         Matches.Clear();
         Search = string.Empty;
         Status = $"Цените вече са за магазините в {choice.Name}.";
