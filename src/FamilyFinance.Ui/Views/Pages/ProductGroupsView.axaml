@@ -8,6 +8,18 @@
     <Style Selector="Button.row.selected"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" /></Style>
     <!-- Wide: groups on the left, the chosen group's products on the right. Phone: one under the other. -->
     <Style Selector="Border#ProductsCard"><Setter Property="Margin" Value="12,0,0,0" /></Style>
+    <!-- A long list: every other row a shade lighter, and the row under the mouse lit, so a box is easy to match to its product -->
+    <Style Selector="Border.prow">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="8,4" />
+    </Style>
+    <Style Selector="ItemsControl#ProductList > ContentPresenter:nth-child(2n) > Border.prow">
+      <Setter Property="Background" Value="#14FFFFFF" />
+    </Style>
+    <Style Selector="ItemsControl#ProductList > ContentPresenter > Border.prow:pointerover">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    </Style>
     <Style Selector="Grid.compact Border#ProductsCard">
       <Setter Property="Grid.Column" Value="0" />
       <Setter Property="Grid.ColumnSpan" Value="2" />
@@ -74,10 +86,11 @@
               <Button Classes="ghost" Command="{Binding UndoCommand}" Content="Отказ" IsEnabled="{Binding HasChanges}" />
               <Button Classes="ghost" Command="{Binding TakeSuggestionsCommand}" Content="Приеми предложенията" />
             </WrapPanel>
-            <ItemsControl ItemsSource="{Binding Products}">
+            <ItemsControl x:Name="ProductList" ItemsSource="{Binding Products}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="p:GroupedProductRow">
-                  <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+                  <Border Classes="prow">
+                  <Grid ColumnDefinitions="*,Auto">
                     <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
                       <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                       <TextBlock Text="{Binding Info}" Classes="muted" FontSize="11" />
@@ -91,6 +104,7 @@
                       </Button>
                     </StackPanel>
                   </Grid>
+                  </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
