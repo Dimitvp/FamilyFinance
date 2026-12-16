@@ -143,9 +143,11 @@ public static class DependencyInjection
         services.AddSingleton<Application.Currencies.BaseCurrency>();
         services.AddScoped<Application.Currencies.IHouseholdSettingsRepository, HouseholdSettingsRepository>();
         services.AddScoped<Application.Currencies.BaseCurrencyService>();
+        services.AddScoped<Application.Currencies.IBaseCurrencyService>(sp => sp.GetRequiredService<Application.Currencies.BaseCurrencyService>());
         services.AddScoped<Application.Law.IStatutoryRatesService, Application.Law.StatutoryRatesService>();
         services.AddScoped<IImportProfileRepository, ImportProfileRepository>();
-        services.AddScoped<Application.Currencies.CurrencyService>();
+        services.AddScoped<Application.Currencies.CurrencyService>(); // still resolved by its class in places not moved to IScoped yet
+        services.AddScoped<Application.Currencies.ICurrencyService>(sp => sp.GetRequiredService<Application.Currencies.CurrencyService>());
         services.AddScoped<Application.Reports.IBalanceSheetService, Application.Reports.BalanceSheetService>();
         services.AddScoped<IAccountQueries, EfAccountQueries>();
         services.AddScoped<IShoppingListRepository, ShoppingListRepository>();
@@ -239,6 +241,7 @@ public static class DependencyInjection
         services.AddSingleton<Application.ShopPrices.IShopPriceSource>(sp => sp.GetRequiredService<ShopPrices.KzpShopPriceSource>());
         services.AddSingleton<Application.ShopPrices.ISettlementFinder>(sp => sp.GetRequiredService<ShopPrices.KzpShopPriceSource>());
         services.AddScoped<Application.ShopPrices.ShopSettlementService>();
+        services.AddScoped<Application.ShopPrices.IShopSettlementService>(sp => sp.GetRequiredService<Application.ShopPrices.ShopSettlementService>());
         services.AddScoped<Application.ShopPrices.ShopPriceService>();
         return services;
     }
