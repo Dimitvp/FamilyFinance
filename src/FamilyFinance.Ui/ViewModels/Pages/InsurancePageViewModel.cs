@@ -6,12 +6,16 @@ using FamilyFinance.Domain.Insurance;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.ViewModels.Dialogs;
 using FamilyFinance.Ui.Visuals;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Pages;
 
 /// <summary>"Застраховки": unit-linked life policies — paid, left, value today, on surrender and at the end.</summary>
-public sealed partial class InsurancePageViewModel(AppState state, IScopeRunner scopes, IDialogHost dialogs, Func<InsurancePolicyEditorViewModel> newEditor,
+public sealed partial class InsurancePageViewModel(
+    AppState state,
+    IScoped<IInsuranceService> insurance,
+    IScoped<IPolicyPaymentsService> policyPayments,
+    IDialogHost dialogs,
+    Func<InsurancePolicyEditorViewModel> newEditor,
     Func<PolicyStatementEditorViewModel> newStatement)
     : PageViewModel(state)
 {
@@ -25,16 +29,16 @@ public sealed partial class InsurancePageViewModel(AppState state, IScopeRunner 
     public override async Task LoadAsync()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var (overviews, payments) = await scopes.RunAsync(async sp =>
+        var overviews = await insurance.RunAsync(service => service.GetOverviewAsync(State.Filter, today, CancellationToken.None));
+        var payments = await policyPayments.RunAsync(async service =>
         {
-            var list = await sp.GetRequiredService<InsuranceService>().GetOverviewAsync(State.Filter, today, CancellationToken.None);
             var checks = new Dictionary<Guid, PolicyMoney>();
-            foreach (var o in list)
+            foreach (var o in overviews)
             {
-                checks[o.Id] = await sp.GetRequiredService<PolicyPaymentsService>().CheckAsync(o.Id, CancellationToken.None);
+                checks[o.Id] = await service.CheckAsync(o.Id, CancellationToken.None);
             }
 
-            return (list, checks);
+            return checks;
         });
         Policies.Clear();
         foreach (var o in overviews)
@@ -62,11 +66,7 @@ public sealed partial class InsurancePageViewModel(AppState state, IScopeRunner 
 
     private async void RemoveStatement(Guid id, DateOnly asOf)
     {
-        await scopes.RunAsync(async sp =>
-        {
-            await sp.GetRequiredService<PolicyPaymentsService>().RemoveStatementAsync(id, asOf, CancellationToken.None);
-            return true;
-        });
+        await policyPayments.RunAsync(service => service.RemoveStatementAsync(id, asOf, CancellationToken.None));
         State.NotifyDataChanged();
     }
 

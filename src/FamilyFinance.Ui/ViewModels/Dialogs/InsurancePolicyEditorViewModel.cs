@@ -8,12 +8,11 @@ using FamilyFinance.Application.Queries;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Domain.Common;
 using FamilyFinance.Domain.Insurance;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Dialogs;
 
 /// <summary>Policy editor: contract, latest statement (units and prices) and the charges from the general conditions.</summary>
-public sealed partial class InsurancePolicyEditorViewModel(IScopeRunner scopes, AppState state) : DialogViewModel
+public sealed partial class InsurancePolicyEditorViewModel(IScoped<IInsuranceService> insurance, IScoped<ILookupQueries> lookups, AppState state) : DialogViewModel
 {
     private static readonly string[] DateFormats = ["dd.MM.yyyy", "yyyy-MM-dd"];
 
@@ -59,7 +58,7 @@ public sealed partial class InsurancePolicyEditorViewModel(IScopeRunner scopes, 
     {
         _editingId = id;
         await LoadOwnersAsync();
-        var p = await scopes.RunAsync(sp => sp.GetRequiredService<InsuranceService>().GetForEditAsync(id, CancellationToken.None));
+        var p = await insurance.RunAsync(service => service.GetForEditAsync(id, CancellationToken.None));
         Owner = Owners.FirstOrDefault(o => o.MemberId == p.OwnerMemberId);
         Number = p.Number;
         Insurer = p.Insurer;
@@ -107,20 +106,9 @@ public sealed partial class InsurancePolicyEditorViewModel(IScopeRunner scopes, 
 
         try
         {
-            await scopes.RunAsync(async sp =>
-            {
-                var service = sp.GetRequiredService<InsuranceService>();
-                if (_editingId is { } id)
-                {
-                    await service.UpdateAsync(id, input, CancellationToken.None);
-                }
-                else
-                {
-                    await service.CreateAsync(input, CancellationToken.None);
-                }
-
-                return true;
-            });
+            await insurance.RunAsync(service => _editingId is { } id
+                ? service.UpdateAsync(id, input, CancellationToken.None)
+                : service.CreateAsync(input, CancellationToken.None));
             Host?.Close();
             state.NotifyDataChanged();
         }
@@ -138,11 +126,7 @@ public sealed partial class InsurancePolicyEditorViewModel(IScopeRunner scopes, 
             return;
         }
 
-        await scopes.RunAsync(async sp =>
-        {
-            await sp.GetRequiredService<InsuranceService>().DeleteAsync(id, CancellationToken.None);
-            return true;
-        });
+        await insurance.RunAsync(service => service.DeleteAsync(id, CancellationToken.None));
         Host?.Close();
         state.NotifyDataChanged();
     }
@@ -188,7 +172,7 @@ public sealed partial class InsurancePolicyEditorViewModel(IScopeRunner scopes, 
 
     private async Task LoadOwnersAsync()
     {
-        var members = await scopes.RunAsync(sp => sp.GetRequiredService<ILookupQueries>().MembersAsync(CancellationToken.None));
+        var members = await lookups.RunAsync(queries => queries.MembersAsync(CancellationToken.None));
         Owners.Clear();
         Owners.Add(new OwnerOption(null, "Общо семейство"));
         foreach (var m in members)

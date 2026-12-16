@@ -52,7 +52,21 @@ public sealed record InsuranceOverview(
     decimal YearlyFixedFee = 0m);
 
 /// <summary>Unit-linked life policies: what is paid, what is left, what it is worth today, on surrender and at the end.</summary>
-public sealed class InsuranceService(IInsurancePolicyRepository policies, IUnitOfWork unitOfWork)
+public interface IInsuranceService
+{
+    Task<IReadOnlyList<InsuranceOverview>> GetOverviewAsync(OwnerFilter filter, DateOnly today, CancellationToken cancellationToken);
+
+    Task<InsurancePolicyInput> GetForEditAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<Guid> CreateAsync(InsurancePolicyInput i, CancellationToken cancellationToken);
+
+    Task UpdateAsync(Guid id, InsurancePolicyInput i, CancellationToken cancellationToken);
+
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken);
+}
+
+/// <inheritdoc cref="IInsuranceService"/>
+public sealed class InsuranceService(IInsurancePolicyRepository policies, IUnitOfWork unitOfWork) : IInsuranceService
 {
     /// <summary>Yearly fund returns after the funds' own costs — assumptions for comparison, not forecasts.</summary>
     public static readonly IReadOnlyList<decimal> ReturnScenarios = [0m, 3m, 6m];

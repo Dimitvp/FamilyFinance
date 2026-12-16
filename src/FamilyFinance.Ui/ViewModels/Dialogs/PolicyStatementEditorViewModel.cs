@@ -7,7 +7,6 @@ using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.Visuals;
 using FamilyFinance.Domain.Common;
 using FamilyFinance.Domain.Insurance;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Dialogs;
 
@@ -15,7 +14,7 @@ namespace FamilyFinance.Ui.ViewModels.Dialogs;
 /// The yearly statement from the insurer ("Състояние на личната сметка"): money waiting to be invested, the units and
 /// price of each fund, and the premiums paid so far. Prefilled from the last one, so only the new numbers are typed.
 /// </summary>
-public sealed partial class PolicyStatementEditorViewModel(IScopeRunner scopes, AppState state) : DialogViewModel
+public sealed partial class PolicyStatementEditorViewModel(IScoped<IPolicyPaymentsService> policyPayments, AppState state) : DialogViewModel
 {
     private Guid _policyId;
 
@@ -33,7 +32,7 @@ public sealed partial class PolicyStatementEditorViewModel(IScopeRunner scopes, 
     public async Task InitializeAsync(Guid policyId)
     {
         _policyId = policyId;
-        var money = await scopes.RunAsync(sp => sp.GetRequiredService<PolicyPaymentsService>().CheckAsync(policyId, CancellationToken.None));
+        var money = await policyPayments.RunAsync(service => service.CheckAsync(policyId, CancellationToken.None));
         var last = money.Statements[^1];
         AsOf = DateTime.Today.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
         Cash = string.Empty;
@@ -82,11 +81,8 @@ public sealed partial class PolicyStatementEditorViewModel(IScopeRunner scopes, 
         var paid = string.IsNullOrWhiteSpace(PaidIn) ? null : Numbers.Parse(PaidIn);
         try
         {
-            await scopes.RunAsync(async sp =>
-            {
-                await sp.GetRequiredService<PolicyPaymentsService>().RecordStatementAsync(_policyId, new PolicyValuation(asOf, cash, funds, paid), CancellationToken.None);
-                return true;
-            });
+            await policyPayments.RunAsync(service =>
+                service.RecordStatementAsync(_policyId, new PolicyValuation(asOf, cash, funds, paid), CancellationToken.None));
             Host?.Close();
             state.NotifyDataChanged();
         }
