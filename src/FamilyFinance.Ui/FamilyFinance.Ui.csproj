@@ -18,6 +18,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The tests build the scope plumbing (Scoped, ScopeRunner) as the app does. -->
+    <InternalsVisibleTo Include="FamilyFinance.Ui.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <AvaloniaResource Include="Assets\app-icon.png" />
   </ItemGroup>
 

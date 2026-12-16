@@ -232,6 +232,7 @@ public sealed partial class App : Avalonia.Application
         services.AddSingleton(log ?? new AppLog(AppPaths.LogFile));
         services.AddSingleton<LogViewModel>();
         services.AddSingleton<IScopeRunner, ScopeRunner>();
+        services.AddSingleton(typeof(IScoped<>), typeof(Scoped<>));
         services.AddSingleton<AppState>();
         services.AddSingleton<DialogHost>();
         services.AddSingleton<IDialogHost>(sp => sp.GetRequiredService<DialogHost>());

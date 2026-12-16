@@ -54,6 +54,22 @@ public sealed record GoalsOverview(IReadOnlyList<GoalView> Goals, decimal Needed
 }
 
 /// <summary>Goals as „Умни пари“ asks for them — concrete, with a date, realistic and in line with one's values.</summary>
+public interface IGoalService
+{
+    Task<GoalsOverview> ListAsync(OwnerFilter filter, DateOnly today, CancellationToken cancellationToken);
+
+    Task<Guid> CreateAsync(GoalInput input, CancellationToken cancellationToken);
+
+    Task UpdateAsync(Guid id, GoalInput input, CancellationToken cancellationToken);
+
+    Task MarkAchievedAsync(Guid id, CancellationToken cancellationToken);
+
+    Task ReopenAsync(Guid id, CancellationToken cancellationToken);
+
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken);
+}
+
+/// <inheritdoc cref="IGoalService"/>
 public sealed class GoalService(
     IGoalRepository goals,
     IAccountQueries accounts,
@@ -61,7 +77,7 @@ public sealed class GoalService(
     ICurrencyRateRepository rates,
     BaseCurrency baseCurrency,
     IUnitOfWork unitOfWork,
-    TimeProvider time)
+    TimeProvider time) : IGoalService
 {
     public async Task<GoalsOverview> ListAsync(OwnerFilter filter, DateOnly today, CancellationToken cancellationToken)
     {

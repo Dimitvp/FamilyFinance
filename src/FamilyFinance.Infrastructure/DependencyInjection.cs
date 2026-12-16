@@ -154,7 +154,7 @@ public static class DependencyInjection
         services.AddScoped<IPrincipleRepository, PrincipleRepository>();
         services.AddScoped<Application.Reviews.MonthlyReviewService>();
         services.AddScoped<IGoalRepository, GoalRepository>();
-        services.AddScoped<Application.Goals.GoalService>();
+        services.AddScoped<Application.Goals.IGoalService, Application.Goals.GoalService>();
         services.AddScoped<IDividendRepository, DividendRepository>();
         services.AddScoped<Application.Investments.DividendService>();
         services.AddScoped<IAssetValuationRepository, AssetValuationRepository>();
