@@ -74,4 +74,31 @@ public sealed class ShoppingListTests
         Assert.Contains(app.Shell.CurrentPage is ViewModels.Pages.ShoppingListPageViewModel page ? page.GroupsEditor.Rows.Select(g => g.Name) : [], n => n == "Замразени");
         Assert.Empty(Layout.Problems(app.Window));
     }
+
+    [AvaloniaFact]
+    public async Task AGroupThatIsAlreadyThere_IsRefused_AndTheMessageStaysOnScreen()
+    {
+        await using var app = await AppUnderTest.StartAsync(AppUnderTest.Phone);
+        await app.OpenPageAsync("Списък за пазар");
+        await app.ClickAsync("Групи");
+
+        await app.TypeAsync("Нова група, напр. Замразени", "Хлебни", enter: true);
+
+        await AppUnderTest.WaitForAsync(() => app.Shows("Вече има група „Хлебни“."), "съобщението, че групата я има");
+        Assert.Single(app.Shell.CurrentPage is ViewModels.Pages.ShoppingListPageViewModel page ? page.GroupsEditor.Rows.Where(g => g.Name == "Хлебни") : []);
+    }
+
+    [AvaloniaFact]
+    public async Task TheMessage_GoesWithTheNextChangeThatWorks()
+    {
+        await using var app = await AppUnderTest.StartAsync(AppUnderTest.Phone);
+        await app.OpenPageAsync("Списък за пазар");
+        await app.ClickAsync("Групи");
+        await app.TypeAsync("Нова група, напр. Замразени", "Хлебни", enter: true);
+        await AppUnderTest.WaitForAsync(() => app.Shows("Вече има група „Хлебни“."), "съобщението, че групата я има");
+
+        await app.TypeAsync("Нова група, напр. Замразени", "Замразени", enter: true);
+
+        await AppUnderTest.WaitForAsync(() => !app.Shows("Вече има група „Хлебни“."), "съобщението да изчезне");
+    }
 }

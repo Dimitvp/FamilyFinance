@@ -85,9 +85,19 @@ public sealed partial class ShoppingListPageViewModel : PageViewModel
     public Func<string?, CancellationToken, Task<IEnumerable<object>>> ProductPopulator =>
         (text, _) => Task.FromResult<IEnumerable<object>>(TextSuggestions.Match(_productNames, text));
 
+    /// <summary>The page is opened: a message left from before goes.</summary>
     public override async Task LoadAsync()
     {
         Error = null;
+        await ShowListsAsync();
+    }
+
+    /// <summary>
+    /// Reads the lists and groups again. Leaves <see cref="Error"/> alone, so a change that was refused still says why
+    /// after the list is shown again.
+    /// </summary>
+    private async Task ShowListsAsync()
+    {
         var filter = State.Filter;
         var (lists, members, names, groups) = await _scopes.RunAsync(async sp =>
         {
@@ -150,7 +160,7 @@ public sealed partial class ShoppingListPageViewModel : PageViewModel
         var name = NewListName;
         _keepSelected = await Do(s => s.CreateAsync(name, owner.Owner, CancellationToken.None));
         IsCreating = false;
-        await LoadAsync();
+        await ShowListsAsync();
     }
 
     [RelayCommand]
@@ -160,7 +170,7 @@ public sealed partial class ShoppingListPageViewModel : PageViewModel
         {
             await Do(s => s.DeleteAsync(list.Id, CancellationToken.None));
             SelectedList = null;
-            await LoadAsync();
+            await ShowListsAsync();
         }
     }
 
@@ -207,7 +217,7 @@ public sealed partial class ShoppingListPageViewModel : PageViewModel
     private async Task ReloadSelectedAsync()
     {
         _keepSelected = SelectedList?.Id;
-        await LoadAsync();
+        await ShowListsAsync();
     }
 
     private void ShowItems()
