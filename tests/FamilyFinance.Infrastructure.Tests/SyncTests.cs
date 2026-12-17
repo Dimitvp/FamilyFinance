@@ -273,6 +273,54 @@ public sealed class SyncTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task APaymentArrivingAfterItsReceiptWasDeleted_IsKept_WithoutTheReceipt()
+    {
+        // 17.12: the fuel paid by card stayed on the computer (deleting a receipt only unlinks its payment there)
+        // but the phone, which got the receipt's deletion first, dropped the payment with it.
+        var account = await _a.AddAccountAsync("Алианц");
+        await Exchange(_a, _b);
+        var (receipt, fuel) = await _a.AddFuelWithReceiptAsync(account);
+
+        var created = await _a.UnpublishedAsync();
+        await _a.MarkPublishedAsync(created);
+        await _a.DeleteAsync<Receipt>(receipt);
+        await _b.ApplyAsync([.. created.Where(e => e.Table == "Receipts"), .. await _a.UnpublishedAsync()]);
+        await _b.ApplyAsync([.. created.Where(e => e.Table != "Receipts")]);
+
+        var copy = await _b.FindAsync<Domain.Transactions.Transaction>(fuel);
+        Assert.NotNull(copy);
+        Assert.Null(copy.ReceiptId);
+        Assert.Null((await _a.FindAsync<Domain.Transactions.Transaction>(fuel))?.ReceiptId);
+    }
+
+    [Fact]
+    public async Task APaymentDroppedBeforeTheFix_IsBroughtBackByTheCheck()
+    {
+        var account = await _a.AddAccountAsync("Алианц");
+        await Exchange(_a, _b);
+        var (receipt, fuel) = await _a.AddFuelWithReceiptAsync(account);
+
+        await Exchange(_a, _b);
+        await using (var off = _b.Context(new SyncSwitch { IsOn = false }))
+        {
+            off.Remove(await off.Transactions.SingleAsync(t => t.Id == fuel));
+            await off.SaveChangesAsync(); // as the old rule did: gone, and nothing logged
+        }
+
+        await _a.DeleteAsync<Receipt>(receipt);
+        await Exchange(_a, _b);
+        await using (var db = _b.Context())
+        {
+            var store = new EfSyncStore(db, _b.Clock);
+            Assert.Empty(await store.KeptAwayAsync(default));
+            Assert.Equal("Transactions", Assert.Single(await store.QueueMissingAsync(default)).Table);
+        }
+
+        await _b.ApplyAsync([]);
+        Assert.Equal("Бензин", (await _b.FindAsync<Domain.Transactions.Transaction>(fuel))?.Note);
+    }
+
+    [Fact]
     public async Task AReceivedRowThatWaits_SaysWhatItWaitsFor()
     {
         Guid receiptId;
@@ -522,6 +570,19 @@ public sealed class SyncTests : IAsyncLifetime
             await db.SaveChangesAsync();
             _time.Now += TimeSpan.FromMilliseconds(10);
             return account.Id;
+        }
+
+        public async Task<(Guid Receipt, Guid Payment)> AddFuelWithReceiptAsync(Guid accountId)
+        {
+            await using var db = Context();
+            var car = new Domain.Transactions.Category(Guid.NewGuid(), "Кола", Domain.Transactions.CategoryKind.Expense);
+            var receipt = new Receipt(Guid.NewGuid(), "OMV", _time.Now, new Money(83.68m, Eur), Ownership.Shared);
+            var payment = Domain.Transactions.Transaction.Expense(Guid.NewGuid(), receipt.IssuedAt, new Money(83.68m, Eur), accountId, car.Id, Ownership.Shared, "Бензин");
+            payment.AttachReceipt(receipt.Id);
+            db.AddRange(car, receipt, payment);
+            await db.SaveChangesAsync();
+            _time.Now += TimeSpan.FromMilliseconds(10);
+            return (receipt.Id, payment.Id);
         }
 
         public async Task EditAsync<T>(Guid id, Action<T> edit)
