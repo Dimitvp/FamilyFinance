@@ -1,0 +1,23 @@
+using FamilyFinance.Application.Sync;
+
+namespace FamilyFinance.Infrastructure.Sync;
+
+/// <summary>
+/// What keeps this device apart from the others: its own changes not sent yet, records received but waiting for
+/// something, and records that never got into the change log (those are logged now, so the next sync sends them).
+/// </summary>
+public sealed class SyncCheckup(EfSyncStore store, SyncSnapshot snapshot, SyncConnection connection) : ISyncCheckup
+{
+    public async Task<SyncCheckupResult> RunAsync(CancellationToken cancellationToken)
+    {
+        if (connection.Identity is null)
+        {
+            throw new InvalidOperationException("This device is not connected.");
+        }
+
+        var resent = await snapshot.LogNeverLoggedAsync(cancellationToken).ConfigureAwait(false);
+        var unsent = await store.UnpublishedAsync(cancellationToken).ConfigureAwait(false);
+        var waiting = await store.WaitingAsync(cancellationToken).ConfigureAwait(false);
+        return new SyncCheckupResult(unsent.DistinctBy(e => (e.Table, e.RowKey)).Count(), waiting, resent);
+    }
+}

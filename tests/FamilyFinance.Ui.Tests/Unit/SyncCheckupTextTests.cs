@@ -1,0 +1,39 @@
+using FamilyFinance.Application.Sync;
+using FamilyFinance.Ui.ViewModels;
+
+namespace FamilyFinance.Ui.Tests.Unit;
+
+/// <summary>The sync check in words: what it found, and each waiting record with its reason, the long tail only counted.</summary>
+public sealed class SyncCheckupTextTests
+{
+    private static readonly DateTime CheckedAt = new(2026, 12, 17, 16, 5, 0);
+
+    [Fact]
+    public void NothingFound_SaysSo()
+    {
+        var text = SyncCheckupText.Format(new SyncCheckupResult(0, [], 0), CheckedAt);
+
+        Assert.Equal(
+            "Проверено в 16:05." + Environment.NewLine
+            + "Записи с неизпратени промени: 0." + Environment.NewLine
+            + "Записи, които никога не са пращани: няма." + Environment.NewLine
+            + "Получени записи, които чакат: няма.",
+            text);
+    }
+
+    [Fact]
+    public void WaitingRecords_AreListedWithTheirReason_TheRestCounted()
+    {
+        var waiting = Enumerable.Range(1, SyncCheckupText.Listed + 2)
+            .Select(i => new WaitingRecord("Transactions", $"-{i} EUR", "записът, към който сочи, не е тук: Receipts [\"x\"]"))
+            .ToList();
+
+        var text = SyncCheckupText.Format(new SyncCheckupResult(3, waiting, 1), CheckedAt);
+
+        Assert.Contains("Записи, които никога не са пращани: 1. Пращат се сега.", text, StringComparison.Ordinal);
+        Assert.Contains("Получени записи, които чакат: 12.", text, StringComparison.Ordinal);
+        Assert.Contains("• Transactions: -1 EUR. записът, към който сочи, не е тук: Receipts [\"x\"].", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("-11 EUR", text, StringComparison.Ordinal);
+        Assert.EndsWith("…и още 2.", text, StringComparison.Ordinal);
+    }
+}

@@ -387,8 +387,10 @@
                          Text="Промените се криптират тук и само устройствата на семейството могат да ги прочетат. Промените от другите пристигат за секунди, докато приложението е отворено. Снимките към записите също се качват криптирани и всяко устройство ги тегли, когато ги отвориш." />
               <WrapPanel>
                 <Button Classes="primary" Content="Синхронизирай сега" Command="{Binding Sync.SyncNowCommand}" Margin="0,0,8,4" />
+                <Button Content="Провери синхронизацията" Command="{Binding Sync.CheckCommand}" Margin="0,0,8,4" />
                 <Button Content="Прекъсни връзката" Command="{Binding Sync.DisconnectCommand}" Margin="0,0,0,4" />
               </WrapPanel>
+              <SelectableTextBlock Text="{Binding Sync.CheckupReport}" TextWrapping="Wrap" IsVisible="{Binding Sync.CheckupReport, Converter={x:Static ObjectConverters.IsNotNull}}" />
               <StackPanel Spacing="6" IsVisible="{Binding Sync.NeedsLogin}">
                 <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource ExpenseBrush}"
                            Text="Още нямаш свой вход. Без него не можеш да добавиш свое второ устройство или да възстановиш достъпа, ако изгубиш това устройство." />

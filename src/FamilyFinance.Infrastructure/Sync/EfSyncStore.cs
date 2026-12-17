@@ -124,6 +124,20 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
             outcome.Values.Count(o => o.Kind == RowOutcomeKind.Rejected));
     }
 
+    /// <summary>The rows received but not written yet, each with what it waits for.</summary>
+    public async Task<IReadOnlyList<WaitingRecord>> WaitingAsync(CancellationToken cancellationToken)
+    {
+        var writer = new RowWriter(db, SyncModel.For(db.Model), []);
+        var waiting = await db.Set<SyncPendingRow>().AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
+        var explained = new List<WaitingRecord>(waiting.Count);
+        foreach (var row in waiting)
+        {
+            explained.Add(await writer.ExplainAsync(row.TableName, row.RowKey, cancellationToken).ConfigureAwait(false));
+        }
+
+        return explained;
+    }
+
     /// <summary>Set once the rows refused for a name or key that is no longer unique were given another try.</summary>
     internal const string RetriedKey = "sync.retried-unique";
 
@@ -263,7 +277,7 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
                     return new RowOutcome(RowOutcomeKind.Waiting); // its creation has not arrived
                 }
 
-                switch (await ParentsAsync(table, winners, cancellationToken).ConfigureAwait(false))
+                switch ((await ParentsAsync(table, winners, cancellationToken).ConfigureAwait(false)).State)
                 {
                     case ParentState.Deleted:
                         return new RowOutcome(RowOutcomeKind.Unchanged); // its parent is gone; so is it
@@ -281,6 +295,47 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
                 // SQLite keeps the transaction usable after a failed statement; the row stays as it was.
                 return new RowOutcome(RowOutcomeKind.Rejected);
             }
+        }
+
+        /// <summary>Why a row that is waiting cannot be written, and what it says about itself.</summary>
+        public async Task<WaitingRecord> ExplainAsync(string tableName, string rowKey, CancellationToken cancellationToken)
+        {
+            if (model.Find(tableName) is not { } table)
+            {
+                return new WaitingRecord(tableName, rowKey, "таблица, която тази версия не познава; ще се запише след обновяване");
+            }
+
+            var winners = await WinnersAsync(table, rowKey, cancellationToken).ConfigureAwait(false);
+            var row = Describe(winners) ?? rowKey;
+            if (await IsTombstonedAsync(tableName, rowKey, cancellationToken).ConfigureAwait(false))
+            {
+                return new WaitingRecord(tableName, row, "изтрит е, но още стои в списъка на чакащите");
+            }
+
+            var missing = table.Required.Where(c => !winners.ContainsKey(c.Name)).Select(c => c.Name).ToList();
+            if (missing.Count > 0)
+            {
+                return new WaitingRecord(tableName, row, $"създаването му не е пристигнало (липсва {string.Join(", ", missing)})");
+            }
+
+            var (state, parent) = await ParentsAsync(table, winners, cancellationToken).ConfigureAwait(false);
+            return new WaitingRecord(tableName, row, state switch
+            {
+                ParentState.Deleted => $"записът, към който сочи, е изтрит: {parent}",
+                ParentState.Missing => $"записът, към който сочи, не е тук: {parent}",
+                _ => "нищо не липсва; ще се запише при следващата синхронизация",
+            });
+        }
+
+        /// <summary>The fields a person recognises a row by, as far as the log has them.</summary>
+        private static string? Describe(Dictionary<string, (object? Value, HlcTimestamp Clock)> winners)
+        {
+            string[] telling = ["Name", "Amount", "Currency", "Description", "Note"];
+            var parts = telling
+                .Select(c => winners.TryGetValue(c, out var w) ? Convert.ToString(w.Value, System.Globalization.CultureInfo.InvariantCulture) : null)
+                .Where(v => !string.IsNullOrWhiteSpace(v))
+                .ToList();
+            return parts.Count == 0 ? null : string.Join(" ", parts);
         }
 
         /// <summary>Fills the empty fields of <paramref name="table"/> whose latest logged value is not empty.</summary>
@@ -375,7 +430,8 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
             Deleted,
         }
 
-        private async Task<ParentState> ParentsAsync(SyncTable table, Dictionary<string, (object? Value, HlcTimestamp Clock)> winners, CancellationToken cancellationToken)
+        /// <returns>The state of the first parent that is not there, with its table and key; or Present.</returns>
+        private async Task<(ParentState State, string? Parent)> ParentsAsync(SyncTable table, Dictionary<string, (object? Value, HlcTimestamp Clock)> winners, CancellationToken cancellationToken)
         {
             foreach (var fk in table.ForeignKeys)
             {
@@ -388,18 +444,18 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
                 if (parent.Key.Select(k => k.Name).SequenceEqual(fk.PrincipalColumns)
                     && await IsTombstonedAsync(parent.Name, SyncModel.RowKey(parentKey), cancellationToken).ConfigureAwait(false))
                 {
-                    return ParentState.Deleted;
+                    return (ParentState.Deleted, $"{parent.Name} {SyncModel.RowKey(parentKey)}");
                 }
 
                 var filter = string.Join(" AND ", fk.PrincipalColumns.Select((c, i) => $"{Quote(c)} = @k{i}"));
                 var parameters = fk.PrincipalColumns.Select((c, i) => Parameter($"@k{i}", parent.Columns[c], parentKey[i]));
                 if (await ScalarAsync($"SELECT COUNT(*) FROM {Quote(parent.Name)} WHERE {filter}", [.. parameters], cancellationToken).ConfigureAwait(false) == 0)
                 {
-                    return ParentState.Missing;
+                    return (ParentState.Missing, $"{parent.Name} {SyncModel.RowKey(parentKey)}");
                 }
             }
 
-            return ParentState.Present;
+            return (ParentState.Present, null);
         }
 
         private Task<bool> IsTombstonedAsync(string table, string rowKey, CancellationToken cancellationToken) =>

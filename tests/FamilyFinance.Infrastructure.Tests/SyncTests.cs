@@ -273,6 +273,55 @@ public sealed class SyncTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AReceivedRowThatWaits_SaysWhatItWaitsFor()
+    {
+        Guid receiptId;
+        await using (var db = _a.Context())
+        {
+            var receipt = new Receipt(Guid.NewGuid(), "Пример", DateTimeOffset.UnixEpoch.AddDays(20000), new Money(2m, Eur), Ownership.Shared);
+            receipt.AddLine("Хляб", 1m, QuantityUnit.Piece, new Money(2m, Eur), new Money(2m, Eur));
+            db.Receipts.Add(receipt);
+            await db.SaveChangesAsync();
+            receiptId = receipt.Id;
+        }
+
+        await _b.ApplyAsync([.. (await _a.UnpublishedAsync()).Where(e => e.Table == "ReceiptLines")]);
+
+        await using var check = _b.Context();
+        var waiting = Assert.Single(await new EfSyncStore(check, _b.Clock).WaitingAsync(default));
+        Assert.Equal("ReceiptLines", waiting.Table);
+        Assert.Contains($"не е тук: Receipts [\"{receiptId}\"]", waiting.Reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ARowSavedWhileSyncWasOff_IsLoggedByTheCheck_ButBuiltInRowsAreNot()
+    {
+        var ivan = await _a.AddMemberAsync("Иван");
+        Guid account;
+        await using (var off = _a.Context(new SyncSwitch { IsOn = false }))
+        {
+            var saved = new Account(Guid.NewGuid(), "Карта", AccountType.Card, Eur, Ownership.Shared, new Money(10m, Eur));
+            off.Accounts.Add(saved);
+            await off.SaveChangesAsync();
+            account = saved.Id;
+        }
+
+        int logged;
+        await using (var db = _a.Context())
+        {
+            logged = await new SyncSnapshot(db, _a.Clock).LogNeverLoggedAsync(default);
+        }
+
+        Assert.Equal(1, logged); // the account; not Иван (logged when saved), not the built-in categories
+        var rows = (await _a.UnpublishedAsync()).Select(e => e.RowKey).Distinct().ToList();
+        Assert.Equal([$"[\"{ivan}\"]", $"[\"{account}\"]"], rows);
+
+        await SyncAsync(_a);
+        await SyncAsync(_b);
+        Assert.Equal("Карта", (await _b.FindAsync<Account>(account))?.Name);
+    }
+
+    [Fact]
     public async Task ChangesAppliedFromAnotherDevice_AreNotSentBackAsLocalChanges()
     {
         await _a.AddMemberAsync("Иван");
@@ -339,8 +388,8 @@ public sealed class SyncTests : IAsyncLifetime
             await db.Database.EnsureCreatedAsync();
         }
 
-        public FinanceDbContext Context() =>
-            new(new DbContextOptionsBuilder<FinanceDbContext>().UseSqlite(_connection).AddInterceptors(new ChangeCaptureInterceptor(Clock)).Options);
+        public FinanceDbContext Context(SyncSwitch? sync = null) =>
+            new(new DbContextOptionsBuilder<FinanceDbContext>().UseSqlite(_connection).AddInterceptors(new ChangeCaptureInterceptor(Clock, sync)).Options);
 
         public void Advance(TimeSpan by) => _time.Now += by;
 
