@@ -20,6 +20,19 @@ public sealed class TransactionTests
     }
 
     [Fact]
+    public void ThePaymentEnteredTwice_InTheSameMinute_LooksLikeItself_ButNotAnotherAmountOrMinute()
+    {
+        var fuel = Transaction.Expense(Guid.NewGuid(), Now.AddSeconds(53), Money.Eur(83.68m), Card, Guid.NewGuid(), Ownership.Shared, "Бензин");
+        var again = Transaction.Expense(Guid.NewGuid(), Now.AddSeconds(5), Money.Eur(83.68m), Card, Guid.NewGuid(), Ownership.Shared);
+
+        Assert.True(again.LooksLike(fuel)); // the category and note may differ: the money is what counts twice
+        Assert.False(Transaction.Expense(Guid.NewGuid(), Now.AddMinutes(1), Money.Eur(83.68m), Card, Guid.NewGuid(), Ownership.Shared).LooksLike(fuel));
+        Assert.False(Transaction.Expense(Guid.NewGuid(), Now, Money.Eur(83.69m), Card, Guid.NewGuid(), Ownership.Shared).LooksLike(fuel));
+        Assert.False(Transaction.Expense(Guid.NewGuid(), Now, Money.Eur(83.68m), Cash, Guid.NewGuid(), Ownership.Shared).LooksLike(fuel));
+        Assert.False(Transaction.Income(Guid.NewGuid(), Now, Money.Eur(83.68m), Card, Guid.NewGuid(), Ownership.Shared).LooksLike(fuel));
+    }
+
+    [Fact]
     public void Transfer_MovesMoneyBetweenAccounts()
     {
         var atm = Transaction.Transfer(Guid.NewGuid(), Now, Money.Eur(20m), Card, Cash, Ownership.Shared);

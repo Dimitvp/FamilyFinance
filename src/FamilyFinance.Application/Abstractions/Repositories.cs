@@ -42,6 +42,9 @@ public interface ITransactionRepository
 
     Task<IReadOnlyList<Transaction>> ForAccountAsync(Guid accountId, CancellationToken cancellationToken);
 
+    /// <summary>What was paid from (or into) the account from <paramref name="since"/> up to, not including, <paramref name="until"/>.</summary>
+    Task<IReadOnlyList<Transaction>> OnAccountBetweenAsync(Guid accountId, DateTimeOffset since, DateTimeOffset until, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<Transaction>> ListSharedAsync(CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Transaction>> ListExpensesAsync(CancellationToken cancellationToken);

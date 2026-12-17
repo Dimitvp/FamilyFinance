@@ -29,6 +29,9 @@ public sealed record TransactionInput(
     string? PaidCurrency = null,
     decimal? Fee = null);
 
+/// <summary>A record already entered that looks like a new one, as the person recognises it.</summary>
+public sealed record LookalikeTransaction(DateTimeOffset OccurredAt, decimal Amount, string Currency, string? Note);
+
 public sealed class TransactionService(
     ITransactionRepository transactions,
     IAccountRepository accounts,
@@ -46,6 +49,21 @@ public sealed class TransactionService(
         await SetFeeAsync(transaction, input, cancellationToken).ConfigureAwait(false);
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return transaction.Id;
+    }
+
+    /// <summary>
+    /// A record already entered that looks like the one <paramref name="input"/> would make (see
+    /// <see cref="Transaction.LooksLike"/>), so the person is asked before entering the same payment twice.
+    /// </summary>
+    public async Task<LookalikeTransaction?> FindLookalikeAsync(TransactionInput input, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var wouldBe = await BuildAsync(Guid.NewGuid(), input, cancellationToken).ConfigureAwait(false);
+        var minute = Transaction.StartOfMinute(input.OccurredAt);
+        var near = await transactions.OnAccountBetweenAsync(input.AccountId, minute, minute.AddMinutes(1), cancellationToken).ConfigureAwait(false);
+        return near.FirstOrDefault(wouldBe.LooksLike) is { } twin
+            ? new LookalikeTransaction(twin.OccurredAt, twin.Amount.Amount, twin.Amount.Currency.Code, twin.Note ?? twin.Description)
+            : null;
     }
 
     /// <summary>The fee of the last transfer between these accounts: banks charge the same each time.</summary>
