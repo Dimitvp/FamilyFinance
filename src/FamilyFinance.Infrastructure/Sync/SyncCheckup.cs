@@ -9,6 +9,9 @@ namespace FamilyFinance.Infrastructure.Sync;
 /// </summary>
 public sealed class SyncCheckup(EfSyncStore store, SyncSnapshot snapshot, SyncConnection connection, TimeProvider time) : ISyncCheckup
 {
+    /// <summary>Deletions made elsewhere are many (receipt lines, products); only the payments matter for a balance.</summary>
+    private const string PaymentsTable = "Transactions";
+
     public async Task<SyncCheckupResult> RunAsync(CancellationToken cancellationToken)
     {
         if (connection.Identity is null)
@@ -19,8 +22,16 @@ public sealed class SyncCheckup(EfSyncStore store, SyncSnapshot snapshot, SyncCo
         var resent = await snapshot.LogNeverLoggedAsync(cancellationToken).ConfigureAwait(false);
         var unsent = await store.UnpublishedAsync(cancellationToken).ConfigureAwait(false);
         var waiting = await store.WaitingAsync(cancellationToken).ConfigureAwait(false); // before the lost rows join them
-        var deleted = await store.DeletedHereAsync(time.GetUtcNow() - SyncCheckupResult.DeletedLookBack, cancellationToken).ConfigureAwait(false);
+        var deleted = await store.DeletedAsync(time.GetUtcNow() - SyncCheckupResult.DeletedLookBack, cancellationToken).ConfigureAwait(false);
         var restored = await store.QueueMissingAsync(cancellationToken).ConfigureAwait(false);
-        return new SyncCheckupResult(unsent.DistinctBy(e => (e.Table, e.RowKey)).Count(), waiting, resent, restored, deleted);
+        var keptAway = await store.KeptAwayAsync(cancellationToken).ConfigureAwait(false);
+        return new SyncCheckupResult(
+            unsent.DistinctBy(e => (e.Table, e.RowKey)).Count(),
+            waiting,
+            resent,
+            restored,
+            [.. deleted.Where(d => d.Here)],
+            keptAway,
+            [.. deleted.Where(d => !d.Here && d.Table == PaymentsTable)]);
     }
 }

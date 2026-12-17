@@ -347,16 +347,56 @@ public sealed class SyncTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task WhatWasDeletedHere_IsListedWithWhatItWas()
+    public async Task WhatWasDeleted_IsListedWithWhatItWas_AndWhetherItWasDeletedHere()
     {
         var ivan = await _a.AddMemberAsync("Иван");
+        await Exchange(_a, _b);
         await _a.DeleteAsync<Member>(ivan);
+        await Exchange(_a, _b);
 
-        await using var db = _a.Context();
-        var deleted = Assert.Single(await new EfSyncStore(db, _a.Clock).DeletedHereAsync(DateTimeOffset.UnixEpoch, default));
-        Assert.Equal("Members", deleted.Table);
-        Assert.Contains("Иван", deleted.Row, StringComparison.Ordinal);
-        Assert.Empty(await new EfSyncStore(db, _a.Clock).DeletedHereAsync(DateTimeOffset.MaxValue, default));
+        await using (var db = _a.Context())
+        {
+            var deleted = Assert.Single(await new EfSyncStore(db, _a.Clock).DeletedAsync(DateTimeOffset.UnixEpoch, default));
+            Assert.Equal("Members", deleted.Table);
+            Assert.Contains("Иван", deleted.Row, StringComparison.Ordinal);
+            Assert.True(deleted.Here);
+            Assert.Empty(await new EfSyncStore(db, _a.Clock).DeletedAsync(DateTimeOffset.MaxValue, default));
+        }
+
+        await using var other = _b.Context();
+        Assert.False(Assert.Single(await new EfSyncStore(other, _b.Clock).DeletedAsync(DateTimeOffset.UnixEpoch, default)).Here);
+    }
+
+    [Fact]
+    public async Task ARowThatIsNotHereAndCannotComeBack_IsListedByTheCheck_WithTheReason()
+    {
+        var card = await _a.AddAccountAsync("Карта");
+        await _a.MarkPublishedAsync(await _a.UnpublishedAsync()); // its creation never reaches B
+        await _a.EditAsync<Account>(card, a => a.Rename("Карта Алианц"));
+        await Exchange(_a, _b);
+        await using (var db = _b.Context())
+        {
+            db.Set<SyncPendingRow>().RemoveRange(db.Set<SyncPendingRow>()); // as before 09.12, when such rows were not kept waiting
+            await db.SaveChangesAsync();
+        }
+
+        await using var check = _b.Context();
+        var store = new EfSyncStore(check, _b.Clock);
+        Assert.Empty(await store.QueueMissingAsync(default));
+        var kept = Assert.Single(await store.KeptAwayAsync(default));
+        Assert.Equal("Accounts", kept.Table);
+        Assert.Contains("Карта Алианц", kept.Row, StringComparison.Ordinal);
+        Assert.StartsWith("създаването му не е пристигнало", kept.Reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ARowThatIsHere_IsNotListedAsKeptAway()
+    {
+        await _a.AddAccountAsync("Карта");
+        await Exchange(_a, _b);
+
+        await using var db = _b.Context();
+        Assert.Empty(await new EfSyncStore(db, _b.Clock).KeptAwayAsync(default));
     }
 
     [Fact]
@@ -383,7 +423,7 @@ public sealed class SyncTests : IAsyncLifetime
             var store = new EfSyncStore(check, clock);
             Assert.Empty(await store.WaitingAsync(default));
             Assert.Empty(await store.QueueMissingAsync(default));
-            Assert.Contains("Мария", Assert.Single(await store.DeletedHereAsync(DateTimeOffset.UnixEpoch, default)).Row, StringComparison.Ordinal);
+            Assert.Contains("Мария", Assert.Single(await store.DeletedAsync(DateTimeOffset.UnixEpoch, default)).Row, StringComparison.Ordinal);
             Assert.Equal(System.Data.ConnectionState.Closed, check.Database.GetDbConnection().State);
         }
         finally
