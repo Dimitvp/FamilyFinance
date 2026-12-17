@@ -68,7 +68,12 @@ public sealed class SyncIdentityFile(string path, IKeyProtector protector)
 /// </summary>
 public sealed class RelaySyncChannel(FinanceDbContext db, HttpClient http, SyncIdentity identity, SpaceRouter router, TimeProvider time) : ISyncChannel
 {
-    internal const string PositionKey = "relay.position";
+    /// <summary>
+    /// How far this device has read the family's stream. Until 17.12.2026 the relay could show a later batch before an
+    /// earlier one was saved, and a device that read in between skipped the earlier one for good (a payment missing on
+    /// the phone). The key was renamed so every device reads the whole stream once more; what it already has is ignored.
+    /// </summary>
+    internal const string PositionKey = "relay.position.2";
     internal const int BatchSize = 1000; // well under the relay's 1 MiB per request
     private long? _received;
 

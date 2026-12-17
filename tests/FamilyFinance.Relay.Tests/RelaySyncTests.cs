@@ -513,6 +513,42 @@ public abstract partial class RelaySyncTests : IDisposable
     }
 
     [Fact]
+    public async Task APaymentThePhoneSkippedBeforeTheFix_ArrivesAfterTheUpdate()
+    {
+        var (desktop, phone) = await DesktopAndPhoneAsync();
+        await using (desktop)
+        await using (phone)
+        {
+            var card = await desktop.RunAsync<FamilyFinance.Application.Accounts.AccountService, Guid>(a => a.CreateAsync(
+                new FamilyFinance.Application.Accounts.AccountInput("Карта", AccountType.Card, "EUR", null, 100m, false), default));
+            await desktop.SyncAsync();
+            await phone.SyncAsync();
+            await desktop.RunAsync<FamilyFinance.Application.Transactions.TransactionService, Guid>(t => t.CreateAsync(
+                new FamilyFinance.Application.Transactions.TransactionInput(TransactionKind.BalanceAdjustment, _time.GetUtcNow(), -83.68m, card, null, null, null, null, "Пазар", null), default));
+            await desktop.SyncAsync();
+
+            // The phone as an older version left it: its position already past the payment's batch, the payment not there.
+            long end;
+            using (var scope = _relay.Services.CreateScope())
+            {
+                end = await scope.ServiceProvider.GetRequiredService<RelayDbContext>().Batches.MaxAsync(b => b.Position);
+            }
+
+            await phone.WriteAsync(db =>
+            {
+                db.Set<SyncStateRecord>().RemoveRange(db.Set<SyncStateRecord>().Where(r => r.Key.StartsWith("relay.position")));
+                db.Set<SyncStateRecord>().Add(new SyncStateRecord { Key = "relay.position", Value = end.ToString(System.Globalization.CultureInfo.InvariantCulture) });
+            });
+
+            await phone.SyncAsync();
+
+            var balances = await phone.RunAsync<FamilyFinance.Application.Queries.IAccountQueries, IReadOnlyList<FamilyFinance.Application.Queries.AccountBalance>>(
+                q => q.GetBalancesAsync(FamilyFinance.Application.Queries.OwnerFilter.Everyone, default));
+            Assert.Equal(16.32m, balances.Single(b => b.Id == card).Balance);
+        }
+    }
+
+    [Fact]
     public async Task TwoDevicesThatNameAnAccountTheSame_WhileApart_EndUpWithTheSameAccounts()
     {
         var (desktop, phone) = await DesktopAndPhoneAsync();

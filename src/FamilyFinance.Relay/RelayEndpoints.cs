@@ -146,8 +146,7 @@ public static class RelayEndpoints
                 Signature = sealedChanges.Signature,
                 ReceivedAt = time.GetUtcNow(),
             };
-            db.Batches.Add(record);
-            await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            await FamilyStream.AppendAsync(db, record, ct).ConfigureAwait(false);
             await hub.Clients.Group(RelayHub.Group(familyId)).SendAsync(RelayHub.Changed, record.Position, Signer(http), ct).ConfigureAwait(false); // the sender, so it can ignore its own
             return Results.Ok(body with { Position = record.Position });
         });
