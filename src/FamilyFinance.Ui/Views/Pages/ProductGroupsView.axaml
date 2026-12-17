@@ -49,6 +49,12 @@
       <Setter Property="Width" Value="NaN" />
       <Setter Property="Margin" Value="0,4,0,0" />
     </Style>
+    <!-- The purchases open under the whole row, on a computer and on a phone -->
+    <Style Selector="ItemsControl.purchases">
+      <Setter Property="Grid.Row" Value="2" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="Margin" Value="8,4,0,4" />
+    </Style>
     <Style Selector="Grid.compact TextBlock.productname">
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
@@ -126,11 +132,39 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="p:GroupedProductRow">
                   <Border Classes="prow">
-                  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-                    <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
-                      <TextBlock Classes="productname" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Text="{Binding Info}" Classes="muted" FontSize="11" />
-                    </StackPanel>
+                  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+                    <!-- The name opens the purchases: when and where, so a vague name can be traced to its receipt -->
+                    <Button Classes="ghost productopen" Padding="0" Margin="0,0,8,0" VerticalAlignment="Center"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                            Command="{Binding $parent[UserControl].((p:ProductGroupsViewModel)DataContext).TogglePurchasesCommand}"
+                            CommandParameter="{Binding}" ToolTip.Tip="Покажи покупките">
+                      <StackPanel>
+                        <TextBlock Classes="productname" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                          <mi:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Classes="muted" IsVisible="{Binding !ArePurchasesOpen}" />
+                          <mi:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Classes="muted" IsVisible="{Binding ArePurchasesOpen}" />
+                          <TextBlock Text="{Binding Info}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </StackPanel>
+                    </Button>
+                    <ItemsControl Classes="purchases" ItemsSource="{Binding Purchases}" IsVisible="{Binding ArePurchasesOpen}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="p:GroupedProductPurchase">
+                          <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,4"
+                                  Command="{Binding $parent[UserControl].((p:ProductGroupsViewModel)DataContext).OpenPurchaseCommand}"
+                                  CommandParameter="{Binding}" ToolTip.Tip="Отвори бележката">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                              <mi:MaterialIcon Kind="ReceiptTextOutline" Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center" />
+                              <StackPanel Grid.Column="1">
+                                <TextBlock Text="{Binding WhenAndWhere}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding PrintedName}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasPrintedName}" />
+                              </StackPanel>
+                              <TextBlock Grid.Column="2" Text="{Binding Paid}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </Grid>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <StackPanel Spacing="2" Classes="productgroup">
                       <!-- A plain button until clicked: a group box on every row of a long list made the page slow to draw -->
                       <Button Classes="groupfield" Command="{Binding EditCommand}" IsVisible="{Binding !IsEditing}" HorizontalAlignment="Stretch"

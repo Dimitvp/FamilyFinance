@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
+using FamilyFinance.Ui.ViewModels.Dialogs;
 using FamilyFinance.Ui.ViewModels.Pages;
 
 namespace FamilyFinance.Ui.Tests;
@@ -60,6 +61,32 @@ public sealed class ProductGroupsTests
     }
 
     [AvaloniaFact]
+    public async Task AProduct_OpensToItsPurchases_AndAPurchaseOpensItsReceipt()
+    {
+        await using var app = await AppUnderTest.StartAsync(AppUnderTest.Computer);
+        await app.OpenPageAsync("Категории");
+        var page = Assert.IsType<CategoriesPageViewModel>(app.Shell.CurrentPage);
+        await app.ClickAsync("Групи продукти");
+        var groups = page.Groups;
+        await AppUnderTest.WaitForAsync(() => groups.Products.Any(p => p.Name == "Банани"), "продуктите");
+        var bananas = groups.Products.Single(p => p.Name == "Банани");
+
+        await app.ClickTextAsync("Банани");
+        await AppUnderTest.WaitForAsync(() => bananas.Purchases.Count > 0, "покупките");
+
+        Assert.True(bananas.ArePurchasesOpen);
+        var newest = bananas.Purchases[0];
+        Assert.True(app.Shows(newest.WhenAndWhere));
+        Assert.Equal(bananas.Purchases.OrderByDescending(p => DateOnly.ParseExact(p.Date, "dd.MM.yyyy")).Select(p => p.Date), bananas.Purchases.Select(p => p.Date));
+        Assert.Empty(Layout.Problems(app.Window));
+        app.Snap("computer-product-purchases");
+
+        groups.OpenPurchaseCommand.Execute(newest);
+        await AppUnderTest.WaitForAsync(() => FindReceipt(app) is not null, "бележката");
+        Assert.Equal("Банани", Assert.Single(FindReceipt(app)!.Lines, l => l.IsMarked).Product);
+    }
+
+    [AvaloniaFact]
     public async Task OnAPhone_PickingAGroup_FoldsTheGroupList_AndTheGroupBoxGoesUnderTheName()
     {
         await using var app = await AppUnderTest.StartAsync(AppUnderTest.Phone);
@@ -85,6 +112,9 @@ public sealed class ProductGroupsTests
         page.Groups.ToggleGroupsCommand.Execute(null);
         Assert.False(page.Groups.GroupsCollapsed);
     }
+
+    private static ReceiptDetailViewModel? FindReceipt(AppUnderTest app) =>
+        app.Window.GetVisualDescendants().OfType<Control>().Select(c => c.DataContext).OfType<ReceiptDetailViewModel>().FirstOrDefault();
 }
 
 /// <summary>Coming back to Категории keeps the drawn rows when only the counts changed, and redraws when a category did.</summary>
