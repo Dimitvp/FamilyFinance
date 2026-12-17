@@ -38,7 +38,7 @@
         </StackPanel>
         <StackPanel Grid.Column="2">
           <TextBlock Text="ISIN (по желание)" Classes="label" />
-          <TextBox Text="{Binding Isin}" PlaceholderText="IE00B8GKDB10 — първите 2 букви са държавата" />
+          <TextBox Text="{Binding Isin}" PlaceholderText="IE00B8GKDB10 - първите 2 букви са държавата" />
         </StackPanel>
       </Grid>
 

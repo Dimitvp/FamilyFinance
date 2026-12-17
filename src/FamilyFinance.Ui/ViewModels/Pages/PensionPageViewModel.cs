@@ -124,11 +124,11 @@ public sealed partial class PensionPageViewModel(
             : $"Към датата на пенсиониране недостигат {Duration(o.ShortfallMonths)} стаж (нужни {o.RequiredServiceYears} г.). Възможности по КСО:\n"
               + (buyBack.Allowed
                   ? $"• Откупуване (чл. 9а, ал. 2): до 5 г., заявява се в заявлението за пенсия, НОИ изчислява сумата, плаща се изцяло от теб и се брои за стаж III категория. "
-                    + $"По сегашните параметри — {Formats.Money(buyBack.CostPerMonth)} на месец ({Number(_buyBackRates.PensionsFundRate * 100m, 1)} % от {Formats.Money(_buyBackRates.MinimumInsurableIncome)} минимален осигурителен доход за самоосигуряващите се; сменя се в Настройки → Законови стойности) "
+                    + $"По сегашните параметри - {Formats.Money(buyBack.CostPerMonth)} на месец ({Number(_buyBackRates.PensionsFundRate * 100m, 1)} % от {Formats.Money(_buyBackRates.MinimumInsurableIncome)} минимален осигурителен доход за самоосигуряващите се; сменя се в Настройки → Законови стойности) "
                     + $"× {buyBack.MissingMonths} месеца ≈ {Formats.Money(buyBack.Cost)}"
                     + (buyBack.PaybackMonths is { } back ? $", колкото {Number(back, 1)} месечни пенсии. " : ". ")
                     + "Сумата ще е по-голяма, когато минималният доход порасне до тогава.\n"
-                  : "• Откупуване (чл. 9а, ал. 2): не е възможно — може най-много 5 г.\n")
+                  : "• Откупуване (чл. 9а, ал. 2): не е възможно - може най-много 5 г.\n")
               + $"• Работа до пълния стаж: с осигуряване без прекъсване {o.RequiredServiceYears} г. се събират през {o.FullServiceDate.ToString("MMMM yyyy", Formats.Bulgarian)}.\n"
               + "• Пенсия на 67 г. с поне 15 г. действителен стаж (чл. 68, ал. 3).\n"
               + "Пенсията може да се получава и при продължаване на работа.";
@@ -139,7 +139,7 @@ public sealed partial class PensionPageViewModel(
             PillarBalance = Formats.Money(pillar.Balance);
             PillarDetail = $"{pillar.Fund}, към {pillar.AsOf:dd.MM.yyyy}";
             PillarContribution = $"Вноска {Formats.Money(pillar.MonthlyContribution)} на месец ({pillar.ContributionSource}), минус такса {Number(pillar.FeePercent, 2)} %.";
-            PillarNote = $"Доходността е реална (над инфлацията, след таксите) и е допускане, не прогноза. Месечната сума приема изплащане за {pillar.PayoutYears} г. — точната пожизнена пенсия фондът смята по своите таблици.";
+            PillarNote = $"Доходността е реална (над инфлацията, след таксите) и е допускане, не прогноза. Месечната сума приема изплащане за {pillar.PayoutYears} г. - точната пожизнена пенсия фондът смята по своите таблици.";
             foreach (var s in pillar.Scenarios)
             {
                 PillarScenarios.Add(new PillarScenarioRow(s));
@@ -147,7 +147,7 @@ public sealed partial class PensionPageViewModel(
         }
         else
         {
-            PillarBalance = "—";
+            PillarBalance = "-";
             PillarDetail = "няма данни за II стълб";
         }
 
@@ -155,8 +155,8 @@ public sealed partial class PensionPageViewModel(
         var stateHigh = StateScenarios.Max(s => s.Value);
         var pillarLow = o.SecondPillar?.Scenarios.Min(s => s.MonthlyPayout) ?? 0m;
         var pillarHigh = o.SecondPillar?.Scenarios.Max(s => s.MonthlyPayout) ?? 0m;
-        TotalRange = $"{Formats.Money(stateLow + pillarLow)} – {Formats.Money(stateHigh + pillarHigh)}";
-        TotalNote = "Най-ниското съчетание от двата стълба до най-високото. Без инвестициите — те са в „Доход при пенсиониране“ отдолу.";
+        TotalRange = $"{Formats.Money(stateLow + pillarLow)} - {Formats.Money(stateHigh + pillarHigh)}";
+        TotalNote = "Най-ниското съчетание от двата стълба до най-високото. Без инвестициите - те са в „Доход при пенсиониране“ отдолу.";
 
         var investments = await retirementInvestments.RunAsync(service => service.ProjectAsync(o.RetirementDate, CancellationToken.None, o.OwnerMemberId is { } member ? OwnerFilter.Of(member) : null));
         var keep = o.KeepCoefficient.MonthlyPension;
@@ -169,7 +169,7 @@ public sealed partial class PensionPageViewModel(
 
         IncomeNote = $"Инвестиции днес {Formats.Money(investments.ValueToday)} + {Formats.Money(investments.MonthlyInvesting)} на месец "
             + $"(средно от нетните покупки за последните 12 месеца или от първата покупка) още {Duration(investments.Months)}, със същата реална доходност като II стълб. "
-            + $"Месечният доход е {Number(investments.WithdrawalRatePercent, 0)} % от сумата годишно („правилото на 4 %“ — допускане, не гаранция). "
+            + $"Месечният доход е {Number(investments.WithdrawalRatePercent, 0)} % от сумата годишно („правилото на 4 %“ - допускане, не гаранция). "
             + "Държавната пенсия е при ИК както е днес. Всичко е в днешни пари."
             + (investments.Excluded.Count > 0 ? " Не са включени: " + string.Join(", ", investments.Excluded) + "." : string.Empty);
     }

@@ -59,7 +59,7 @@ public abstract partial class CalculatorCard : ObservableObject
     protected static string Percent(decimal value) => value.ToString("0.00", Formats.Bulgarian) + " %";
 }
 
-/// <summary>How a sum grows with a monthly contribution — „сложна лихва“.</summary>
+/// <summary>How a sum grows with a monthly contribution - „сложна лихва“.</summary>
 public sealed partial class CompoundGrowthCard : CalculatorCard
 {
     private static readonly HashSet<string> InputNames = [nameof(Start), nameof(Monthly), nameof(Rate), nameof(Years)];
@@ -186,8 +186,8 @@ public sealed partial class RentalCard : CalculatorCard
         Payback = yield.PaybackYears is { } years ? years.ToString("0.0", Formats.Bulgarian) + " г." : "никога";
         IsGood = yield.IsGood;
         Verdict = yield.IsGood
-            ? $"Над {RentalYield.GoodNetYieldPercent:0} % нетна доходност — по „Умни пари“ това е добре."
-            : $"Под {RentalYield.GoodNetYieldPercent:0} % нетна доходност — по „Умни пари“ имотът се изплаща бавно (добре е до {RentalYield.GoodPaybackYears:0} г.).";
+            ? $"Над {RentalYield.GoodNetYieldPercent:0} % нетна доходност - по „Умни пари“ това е добре."
+            : $"Под {RentalYield.GoodNetYieldPercent:0} % нетна доходност - по „Умни пари“ имотът се изплаща бавно (добре е до {RentalYield.GoodPaybackYears:0} г.).";
     }
 }
 

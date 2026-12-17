@@ -49,14 +49,14 @@ public sealed partial class ForeignCurrencyViewModel : ObservableObject
 
     public bool CanPayAbroad => _accountCurrency is { } code && code == _rates.Base.Code && !_isTransfer;
 
-    /// <summary>"Сума в €" — the base currency's label for the field beside a foreign-currency amount.</summary>
-    public string BaseAmountLabel => $"В {Formats.Symbol(_rates.Base.Code)} — колкото е струвало (при карта: колкото е взела банката)";
+    /// <summary>"Сума в €" - the base currency's label for the field beside a foreign-currency amount.</summary>
+    public string BaseAmountLabel => $"В {Formats.Symbol(_rates.Base.Code)} - колкото е струвало (при карта: колкото е взела банката)";
 
     /// <summary>What the settings' rate gives, shown until the user types the real amount.</summary>
     public string EuroEstimate => IsForeignAccount && TryParse(_amount, out var amount) && amount > 0
         ? _rates.ToBase(new Money(amount, new Currency(_accountCurrency!))) is { } eur
             ? $"по курса ≈ {Formats.Money(eur.Amount, eur.Currency.Code)} (остави празно, за да се ползва той)"
-            : $"няма курс за {_accountCurrency} — въведи сумата в {_rates.Base} или добави курс в Настройки → Валути"
+            : $"няма курс за {_accountCurrency} - въведи сумата в {_rates.Base} или добави курс в Настройки → Валути"
         : $"сумата в {_rates.Base}";
 
     public string PaidNote => PaidCurrency is { } code && _rates.For(new Currency(code)) is { } rate

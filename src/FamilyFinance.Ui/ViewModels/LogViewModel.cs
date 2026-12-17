@@ -46,7 +46,7 @@ public sealed partial class LogViewModel : ViewModelBase
     private void Refresh()
     {
         var all = _log.Read().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
-        Text = all.Length == 0 ? "Празно — няма грешки и бавни места." : string.Join(Environment.NewLine, all.TakeLast(Lines));
+        Text = all.Length == 0 ? "Празно - няма грешки и бавни места." : string.Join(Environment.NewLine, all.TakeLast(Lines));
     }
 
     [RelayCommand]

@@ -146,7 +146,7 @@ public interface ITransactionQueries
     Task<IReadOnlyList<MonthTotals>> GetTrendAsync(int year, int month, int months, OwnerFilter filter, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Expenses by top-level category: the <paramref name="months"/> months before the given one, and that month —
+    /// Expenses by top-level category: the <paramref name="months"/> months before the given one, and that month -
     /// what unusual-spending alerts are judged on.
     /// </summary>
     Task<IReadOnlyList<Reports.CategoryHistory>> SpendingHistoryAsync(int year, int month, int months, OwnerFilter filter, CancellationToken cancellationToken);

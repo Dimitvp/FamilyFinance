@@ -19,7 +19,7 @@
     <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
       <StackPanel>
         <TextBlock Text="{Binding Title}" Classes="h1" />
-        <TextBlock Text="Не съм виждал такава таблица. Покажи веднъж коя колона какво е — следващия път файлът от същата банка се разпознава сам." Classes="muted" TextWrapping="Wrap" />
+        <TextBlock Text="Не съм виждал такава таблица. Покажи веднъж коя колона какво е - следващия път файлът от същата банка се разпознава сам." Classes="muted" TextWrapping="Wrap" />
       </StackPanel>
       <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}" VerticalAlignment="Top"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
     </Grid>

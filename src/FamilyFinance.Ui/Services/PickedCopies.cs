@@ -2,7 +2,7 @@ namespace FamilyFinance.Ui.Services;
 
 /// <summary>
 /// A file picked on Android has no path, only content to read (a content:// address), so it is copied to a temporary
-/// file under its own name — the attachment store then keeps its own copy. Without this a picked PDF or photo was
+/// file under its own name - the attachment store then keeps its own copy. Without this a picked PDF or photo was
 /// dropped without a word. Copies older than a day are cleared on the next pick.
 /// </summary>
 public static class PickedCopies

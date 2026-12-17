@@ -17,7 +17,7 @@ public static partial class KzpOpenData
 
     /// <summary>
     /// The settlement codes whose shop addresses mention <paramref name="name"/> as a word ("гр. Пловдив, ул. …"),
-    /// with how many distinct shops do — the data has codes only, and the addresses are the one place names appear.
+    /// with how many distinct shops do - the data has codes only, and the addresses are the one place names appear.
     /// </summary>
     public static IReadOnlyList<(string Code, int Stores, string Example)> FindSettlements(Stream zip, string name)
     {

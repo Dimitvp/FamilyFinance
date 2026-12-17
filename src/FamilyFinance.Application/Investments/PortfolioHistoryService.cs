@@ -74,7 +74,7 @@ public sealed record PortfolioHistory(
 /// <summary>
 /// Value of the positions in the base currency day by day: units held that day × that day's price. The price is the
 /// source's close (Yahoo, Twelve Data), the dealer's buyback for bars and coins, and for an instrument with no source
-/// the price of its last trade — so every position counts, even one nobody quotes.
+/// the price of its last trade - so every position counts, even one nobody quotes.
 /// </summary>
 public sealed class PortfolioHistoryService(
     IHoldingRepository holdings,

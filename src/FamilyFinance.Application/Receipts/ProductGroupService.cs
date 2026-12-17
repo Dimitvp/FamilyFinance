@@ -19,8 +19,8 @@ public sealed record ProductGroupInfo(string Name, int Products, Guid? BudgetCat
 public sealed record GroupedProduct(Guid Id, string Name, string Group, int Purchases, decimal Spent, string? Suggestion);
 
 /// <summary>
-/// Категории → „Групи продукти“: the groups of products from the receipts — renamed, merged, made, the products
-/// moved between them — and which budget category each counts in. Nothing here is required.
+/// Категории → „Групи продукти“: the groups of products from the receipts - renamed, merged, made, the products
+/// moved between them - and which budget category each counts in. Nothing here is required.
 /// </summary>
 public sealed class ProductGroupService(
     IProductRepository products, IProductGroupRepository groups, IReceiptQueries receipts, IUnitOfWork unitOfWork)
@@ -89,7 +89,7 @@ public sealed class ProductGroupService(
     }
 
     /// <summary>
-    /// Renames a group — or, to the name of another one, merges it there: its products move, and the other keeps its
+    /// Renames a group - or, to the name of another one, merges it there: its products move, and the other keeps its
     /// budget category (taking this one's if it had none).
     /// </summary>
     public async Task RenameAsync(string from, string to, CancellationToken cancellationToken)
@@ -152,7 +152,7 @@ public sealed class ProductGroupService(
 /// <summary>
 /// Guesses a product's group from its name, only when the guess is safe: products already in a group that start with
 /// the same word ("Бира Апостол" → where "Бира Загорка" and "Бира Шумен" are), or a group named like that word. None
-/// otherwise — the person chooses.
+/// otherwise - the person chooses.
 /// </summary>
 public static class GroupSuggester
 {
@@ -193,7 +193,7 @@ public static class GroupSuggester
 
 /// <summary>
 /// A line's group as its product is typed: a known product's own group, else a safe guess from the name
-/// (<see cref="GroupSuggester"/>), else nothing — the person writes it or leaves it („друго“).
+/// (<see cref="GroupSuggester"/>), else nothing - the person writes it or leaves it („друго“).
 /// </summary>
 public sealed class GroupHints
 {

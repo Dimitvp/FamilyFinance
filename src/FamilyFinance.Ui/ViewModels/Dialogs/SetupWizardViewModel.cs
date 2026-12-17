@@ -218,8 +218,8 @@ public sealed partial class SetupWizardViewModel(IScopeRunner scopes, AppState s
     {
         0 when BaseCurrency.Trim().Length != 3 || !BaseCurrency.Trim().All(char.IsAsciiLetter) => "Основната валута е с три букви: EUR, BGN, USD.",
         0 when Members.Any(m => m.Name.Trim().Length == 0) => "Попълни името на всеки член (или го махни).",
-        0 when Members.GroupBy(m => m.Name.Trim(), StringComparer.CurrentCultureIgnoreCase).Any(g => g.Count() > 1) => "Две лица с едно и също име — различи ги (напр. „Иван“ и „Иван-младши“).",
-        0 when Members.Count(m => m.Role.Value == MemberRole.Self) != 1 => "Точно един член е „Аз“ — на него се записва вносът от твоите файлове.",
+        0 when Members.GroupBy(m => m.Name.Trim(), StringComparer.CurrentCultureIgnoreCase).Any(g => g.Count() > 1) => "Две лица с едно и също име - различи ги (напр. „Иван“ и „Иван-младши“).",
+        0 when Members.Count(m => m.Role.Value == MemberRole.Self) != 1 => "Точно един член е „Аз“ - на него се записва вносът от твоите файлове.",
         1 when Accounts.Any(a => a.Name.Trim().Length == 0) => "Попълни името на всяка сметка (или я махни).",
         1 when Accounts.Any(a => !a.IsExisting && (a.Currency.Trim().Length != 3 || !a.Currency.Trim().All(char.IsAsciiLetter))) => "Валутата е с три букви: EUR, BGN, USD.",
         1 when Accounts.FirstOrDefault(a => a.Balance.Trim().Length > 0 && Numbers.Parse(a.Balance) is null) is { } bad => $"Не разбирам салдото на „{bad.Name}“.",

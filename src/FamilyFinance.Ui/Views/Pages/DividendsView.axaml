@@ -31,7 +31,7 @@
         <Border Classes="card" IsVisible="{Binding !HasDividends}">
           <StackPanel Spacing="6">
             <TextBlock Text="Няма дивиденти за тази година" Classes="h2" />
-            <TextBlock Text="Дивидентите от IBKR и Trading 212 влизат заедно със сделките при „Внос от брокер“ в Инвестиции. За Revolut и други — бутон „Дивидент“." Classes="muted" TextWrapping="Wrap" />
+            <TextBlock Text="Дивидентите от IBKR и Trading 212 влизат заедно със сделките при „Внос от брокер“ в Инвестиции. За Revolut и други - бутон „Дивидент“." Classes="muted" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
 

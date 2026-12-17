@@ -60,7 +60,7 @@ public interface IPensionService
 /// <inheritdoc cref="IPensionService"/>
 public sealed class PensionService(IPensionProfileRepository profiles, IPayslipRepository payslips, IUnitOfWork unitOfWork) : IPensionService
 {
-    /// <summary>Real (after-inflation, after-fee) yearly returns used as scenarios — assumptions, not forecasts.</summary>
+    /// <summary>Real (after-inflation, after-fee) yearly returns used as scenarios - assumptions, not forecasts.</summary>
     public static readonly IReadOnlyList<decimal> RealReturnScenarios = [2.0m, 3.5m, 5.0m];
 
     public async Task<IReadOnlyList<PensionOverview>> GetOverviewAsync(OwnerFilter filter, CancellationToken cancellationToken)
@@ -142,7 +142,7 @@ public sealed class PensionService(IPensionProfileRepository profiles, IPayslipR
             ? 0m
             : (latest.Withheld(PayPurpose.SecondPillarPension) + latest.EmployerPaid(PayPurpose.SecondPillarPension)).Amount;
         var source = latest is null
-            ? "няма фиш — без нови вноски"
+            ? "няма фиш - без нови вноски"
             : $"по фиша за {latest.Month:00}.{latest.Year}: твои + на работодателя";
         var scenarios = RealReturnScenarios.Select(r => PensionCalculator.SecondPillarAtRetirement(p, contribution, r)).ToList();
         return new SecondPillarView(pillar.Fund, pillar.AsOf, pillar.Balance, contribution, pillar.FeePercent, source, pillar.PayoutYears, scenarios);

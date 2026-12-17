@@ -69,7 +69,7 @@ public sealed partial class PricesPageViewModel(
         }
         else
         {
-            InflationHeadline = "—";
+            InflationHeadline = "-";
             InflationNote = "Трябват бележки от поне два месеца.";
         }
 

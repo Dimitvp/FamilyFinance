@@ -14,7 +14,7 @@ case "$PUBKEY" in ssh-ed25519\ *) ;; *) echo "No public key was filled in." >&2;
 
 if ss -ltn "( sport = :$PORT )" | grep -q ":$PORT" \
    && ! docker ps --format '{{.Image}} {{.Ports}}' | grep -q "familyfinance-relay.*:$PORT->"; then
-  echo "Port $PORT is already in use — stopping so nothing else is disturbed." >&2
+  echo "Port $PORT is already in use - stopping so nothing else is disturbed." >&2
   exit 1
 fi
 
@@ -55,4 +55,4 @@ if [ "$DOMAIN_IP" != "$SERVER_IP" ]; then
 fi
 
 certbot --nginx -d "$DOMAIN" --non-interactive --redirect
-echo "✓ HTTPS for $DOMAIN — done."
+echo "✓ HTTPS for $DOMAIN - done."

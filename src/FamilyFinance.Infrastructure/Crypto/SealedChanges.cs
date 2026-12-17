@@ -14,7 +14,7 @@ public sealed record SealedChanges(int Version, Guid FamilyId, Guid SpaceId, Gui
 /// <summary>
 /// Seals and opens batches of changes (sync-design.md, т. 5): encrypted with the space key, the header bound in
 /// as associated data, and the header plus box signed with the author's Ed25519 key. Opening checks the signature
-/// first, then that the signer is a trusted member, then decrypts — a box moved to another family, space or
+/// first, then that the signer is a trusted member, then decrypts - a box moved to another family, space or
 /// position, or changed in any byte, is refused.
 /// </summary>
 public static class ChangeSealing
@@ -64,7 +64,7 @@ public static class ChangeSealing
     }
 
     /// <summary>
-    /// Whether the batch is intact and signed by its stated signer — checkable without any key, so the relay
+    /// Whether the batch is intact and signed by its stated signer - checkable without any key, so the relay
     /// server refuses broken or forged batches without being able to read them.
     /// </summary>
     public static bool HasValidSignature(SealedChanges sealedChanges)

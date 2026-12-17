@@ -15,7 +15,7 @@ public sealed record ChangeEvent(string Table, string RowKey, string Column, str
 
 /// <param name="Received">Events seen for the first time.</param>
 /// <param name="Applied">Field values that won and were written.</param>
-/// <param name="Pending">Rows whose creation (or parent) has not arrived yet — kept in the log, applied when it does.</param>
+/// <param name="Pending">Rows whose creation (or parent) has not arrived yet - kept in the log, applied when it does.</param>
 /// <param name="Rejected">Rows the database refused (e.g. a duplicate name made offline on two devices); kept in the log.</param>
 public sealed record ApplyResult(int Received, int Applied, int Deleted, int Pending, int Rejected);
 

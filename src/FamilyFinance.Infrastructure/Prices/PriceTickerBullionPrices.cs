@@ -34,7 +34,7 @@ internal sealed class PriceTickerBullionPrices(IProductPageQuotes pages) : IBull
     private static string Explain(string reason) => reason switch
     {
         "Unsupported dealer." => "този сайт не се чете (само igold и Tavex)",
-        "Prices not found on page." => "няма цени на страницата — сайтът може да се е променил",
+        "Prices not found on page." => "няма цени на страницата - сайтът може да се е променил",
         "Prices look wrong." => "прочетените цени изглеждат грешни",
         "Network error." => "няма връзка",
         "Timed out." => "сайтът не отговори навреме",

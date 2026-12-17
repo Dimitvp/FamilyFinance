@@ -13,7 +13,7 @@ public sealed record LinkedTrade(Guid AccountId, Guid InstrumentId, bool IsSale,
 
 /// <summary>
 /// Keeps a transfer and the trade it paid for together: one entry in „Транзакции“ moves the money and adds (or removes)
-/// the units in „Инвестиции“. Optional — a trade can still be entered on its own, and a transfer without one stays cash.
+/// the units in „Инвестиции“. Optional - a trade can still be entered on its own, and a transfer without one stays cash.
 /// The link is the transfer's id on the trade, so it travels with the position.
 /// </summary>
 public sealed class LinkedTradeService(IHoldingRepository holdings, IInstrumentRepository instruments, IAccountRepository accounts, IUnitOfWork unitOfWork)

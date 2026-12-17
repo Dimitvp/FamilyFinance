@@ -59,7 +59,7 @@ public static class Trading212StatementParser
             {
                 var net = decimal.Round(shares * price, 2, MidpointRounding.AwayFromZero);
                 var withheld = Field("Currency (Withholding tax)") is { } taxCurrency && !string.Equals(taxCurrency, currency, StringComparison.OrdinalIgnoreCase)
-                    ? throw new FormatException($"Дивидентът на {ticker} е в {currency}, а удържаният данък — в {taxCurrency}; въведи го ръчно.")
+                    ? throw new FormatException($"Дивидентът на {ticker} е в {currency}, а удържаният данък - в {taxCurrency}; въведи го ръчно.")
                     : Math.Abs(Number(Field("Withholding tax")));
                 dividends.Add(new BrokerDividend(ticker, isin, currency, DateOnly.FromDateTime(time.UtcDateTime), net + withheld, withheld));
             }

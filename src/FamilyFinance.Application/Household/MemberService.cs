@@ -76,17 +76,17 @@ public sealed class MemberService(IMemberRepository members, IMemberUsage usage,
 
         if (all.Any(m => m != editing && string.Equals(m.Name.Trim(), name, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new DomainException($"Вече има член „{name}“ — различи имената.");
+            throw new DomainException($"Вече има член „{name}“ - различи имената.");
         }
 
         if (input.Role == MemberRole.Self && all.Any(m => m != editing && m.Role == MemberRole.Self))
         {
-            throw new DomainException("Вече има член „Аз“ — той е само един (на него се записва вносът от твоите файлове).");
+            throw new DomainException("Вече има член „Аз“ - той е само един (на него се записва вносът от твоите файлове).");
         }
 
         if (editing?.Role == MemberRole.Self && input.Role != MemberRole.Self)
         {
-            throw new DomainException("„Аз“ трябва да остане — за да смениш кой е, първо дай ролята на друг член, като промениш този.");
+            throw new DomainException("„Аз“ трябва да остане - за да смениш кой е, първо дай ролята на друг член, като промениш този.");
         }
     }
 }

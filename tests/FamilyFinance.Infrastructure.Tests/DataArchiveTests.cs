@@ -56,7 +56,7 @@ public sealed class DataArchiveTests : IDisposable
 
         Assert.Equal(1, created.Attachments);
 
-        // Later: more data, a different photo — then the user restores the archive.
+        // Later: more data, a different photo - then the user restores the archive.
         await using (var db = Open())
         {
             db.Add(NewAccount("Нова"));

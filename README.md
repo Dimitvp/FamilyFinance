@@ -11,7 +11,7 @@
 | `FamilyFinance.Application` | Use cases и абстракции (репозитори, четци за импорт) |
 | `FamilyFinance.Infrastructure` | EF Core (SQLite локално, PostgreSQL на сървъра), четец на Money Manager експорт |
 | `FamilyFinance.Desktop` | Десктоп приложение (Avalonia 12, тъмна тема): транзакции с добавяне/редакция/изтриване, статистика (донът + 6-месечна тенденция), сметки (активи/пасиви/нетна стойност, авариен фонд в месеци), купчинки, филтър по член на семейството, импорт |
-| `FamilyFinance.Relay` | Релеен сървър за синхронизацията (Hetzner): пази само шифрирани пакети, без ключове и данни — вж. `docs/security/sync-design.md` |
+| `FamilyFinance.Relay` | Релеен сървър за синхронизацията (Hetzner): пази само шифрирани пакети, без ключове и данни - вж. `docs/security/sync-design.md` |
 | `tests/*` | xUnit тестове за всеки слой |
 
 ## Стартиране на десктоп приложението (Windows)
@@ -35,13 +35,13 @@ dotnet test
 
 | Какво | Команда |
 |---|---|
-| Всички тестове в Linux, както в CI (снимките на екраните — в `out\screens`) | `docker compose -f docker/compose.yml run --rm --build tests` |
+| Всички тестове в Linux, както в CI (снимките на екраните - в `out\screens`) | `docker compose -f docker/compose.yml run --rm --build tests` |
 | Собствен сървър за синхронизация на http://localhost:8090 | `docker compose -f docker/compose.yml up -d --build relay` |
-| **Пробно семейство:** сървърът + два прозореца на приложението („компютър“ и „телефон“, с размер на телефон), които се синхронизират помежду си | `powershell -ExecutionPolicy Bypass -File docker\lab.ps1` (с `-Reset` — отначало) |
-| Спиране (с `-v` — и данните на пробния сървър) | `docker compose -f docker/compose.yml down -v` |
+| **Пробно семейство:** сървърът + два прозореца на приложението („компютър“ и „телефон“, с размер на телефон), които се синхронизират помежду си | `powershell -ExecutionPolicy Bypass -File docker\lab.ps1` (с `-Reset` - отначало) |
+| Спиране (с `-v` - и данните на пробния сървър) | `docker compose -f docker/compose.yml down -v` |
 
 Пробните копия са в `%LocalAppData%\FamilyFinance-lab\` и в заглавието на прозореца пише „проба“. За пробното семейство
-трябва нов запис в приложението за кодове (Google Authenticator и др.) — изтрий го след пробата.
+трябва нов запис в приложението за кодове (Google Authenticator и др.) - изтрий го след пробата.
 
 
 ## Инсталиране и обновяване (Windows)
@@ -51,7 +51,7 @@ dotnet test
 2. Инсталаторът слага „Семейни финанси“ на работния плот и в Start менюто. Не иска администраторски права.
 3. **Обновяване:** при всяко стартиране приложението проверява за нова версия и показва лента „Има нова версия → Обнови и рестартирай“.
 
-Данните (`%LocalAppData%\FamilyFinance\finance.db`) са отделно от програмата (`%LocalAppData%\SemeyniFinansi`) — обновяването и деинсталирането не ги пипат.
+Данните (`%LocalAppData%\FamilyFinance\finance.db`) са отделно от програмата (`%LocalAppData%\SemeyniFinansi`) - обновяването и деинсталирането не ги пипат.
 
 **Как се прави нова версия:**
 1. Промените се правят в клон (`feature/…`, `fix/…`) и се отваря pull request към `main`.

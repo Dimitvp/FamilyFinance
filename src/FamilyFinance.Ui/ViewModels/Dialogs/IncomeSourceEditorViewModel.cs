@@ -68,7 +68,7 @@ public sealed partial class IncomeSourceEditorViewModel(IScoped<IIncomeSourceSer
             gross = PayslipEditorViewModel.Parse(Gross);
             if (gross is null)
             {
-                Error = "Брутото не е число — остави го празно, ако не го знаеш.";
+                Error = "Брутото не е число - остави го празно, ако не го знаеш.";
                 return;
             }
         }

@@ -5,7 +5,7 @@ using Testcontainers.PostgreSql;
 namespace FamilyFinance.Relay.Tests;
 
 /// <summary>
-/// Where a test's relay keeps its data: a SQLite file, or a fresh database on a PostgreSQL server — the database the
+/// Where a test's relay keeps its data: a SQLite file, or a fresh database on a PostgreSQL server - the database the
 /// relay has in production, so what only PostgreSQL does (types, migrations, sums over bytes) is tested as well.
 /// </summary>
 public abstract class RelayStore : IDisposable

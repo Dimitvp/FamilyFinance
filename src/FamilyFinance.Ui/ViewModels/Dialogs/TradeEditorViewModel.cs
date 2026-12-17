@@ -84,7 +84,7 @@ public sealed partial class TradeEditorViewModel(IScopeRunner scopes, AppState s
 
     private IReadOnlyList<AccountOption> _allAccounts = [];
 
-    private static readonly AccountChoice NoTransfer = new(Guid.Empty, "— парите вече са в сметката");
+    private static readonly AccountChoice NoTransfer = new(Guid.Empty, "- парите вече са в сметката");
 
     /// <summary>
     /// For a new trade: the account the money comes from (a sale: goes to). A transfer for the trade's total is entered
@@ -118,7 +118,7 @@ public sealed partial class TradeEditorViewModel(IScopeRunner scopes, AppState s
     [
         new(PriceSource.Yahoo, "Yahoo (ETF и акции: SXR8.DE, SMH.MI)"),
         new(PriceSource.TwelveData, "Twelve Data (крипто: BTC/EUR)"),
-        new(PriceSource.BullionBuyback, "Изкупуване от търговец (igold, Tavex) — кюлчета, монети, сребро"),
+        new(PriceSource.BullionBuyback, "Изкупуване от търговец (igold, Tavex) - кюлчета, монети, сребро"),
         new(PriceSource.None, "Без жива цена"),
     ];
 
@@ -288,7 +288,7 @@ public sealed partial class TradeEditorViewModel
 {
     /// <summary>
     /// The trade's money as a transfer: for a purchase the total with fees into the trade account, for a sale the
-    /// proceeds without them out of it — so the trade account's cash does not move.
+    /// proceeds without them out of it - so the trade account's cash does not move.
     /// </summary>
     private async Task<Guid> TransferForTradeAsync(IServiceProvider sp, AccountOption other, TradeInput trade)
     {

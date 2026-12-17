@@ -7,7 +7,7 @@ using FamilyFinance.Domain.Household;
 
 namespace FamilyFinance.Application.Goals;
 
-/// <param name="Why">Why it matters — the value behind it.</param>
+/// <param name="Why">Why it matters - the value behind it.</param>
 /// <param name="SavedElsewhere">Money for it kept outside the app's accounts.</param>
 /// <param name="ExpectedReturnPercent">Yearly return on the money in it, when invested.</param>
 public sealed record GoalInput(
@@ -53,7 +53,7 @@ public sealed record GoalsOverview(IReadOnlyList<GoalView> Goals, decimal Needed
     public bool IsRealistic => UsualLeftOver is not { } left || NeededPerMonth <= Math.Max(0m, left);
 }
 
-/// <summary>Goals as „Умни пари“ asks for them — concrete, with a date, realistic and in line with one's values.</summary>
+/// <summary>Goals as „Умни пари“ asks for them - concrete, with a date, realistic and in line with one's values.</summary>
 public interface IGoalService
 {
     Task<GoalsOverview> ListAsync(OwnerFilter filter, DateOnly today, CancellationToken cancellationToken);

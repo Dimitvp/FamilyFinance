@@ -29,7 +29,7 @@ public sealed class ProductService(IProductRepository products, IReceiptReposito
 
     /// <summary>
     /// First moves the purchases given a different name to that product (a new one when the name is new), then applies
-    /// the change to the product. Returns the product's id afterwards — another one if it was merged, null if nothing was left of it.
+    /// the change to the product. Returns the product's id afterwards - another one if it was merged, null if nothing was left of it.
     /// </summary>
     public async Task<Guid?> SaveAsync(Guid productId, ProductChange change, IReadOnlyDictionary<Guid, string> lineNames, CancellationToken cancellationToken)
     {

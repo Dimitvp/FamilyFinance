@@ -14,7 +14,7 @@ public enum AccountType
     SavingsPot,
     Brokerage,
 
-    /// <summary>Meal vouchers (Edenred) — money that can only be spent on food.</summary>
+    /// <summary>Meal vouchers (Edenred) - money that can only be spent on food.</summary>
     Voucher,
     Loan,
 

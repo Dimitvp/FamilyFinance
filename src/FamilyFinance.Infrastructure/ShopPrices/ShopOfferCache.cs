@@ -5,7 +5,7 @@ namespace FamilyFinance.Infrastructure.ShopPrices;
 
 /// <summary>
 /// A day's offers for one settlement, kept next to the KZP archive they were read from. Reading the archive means going
-/// through ~60 chain files for the whole country (4–6 s on a phone); this file holds only the settlement's offers and
+/// through ~60 chain files for the whole country (4-6 s on a phone); this file holds only the settlement's offers and
 /// reads back in a fraction of that, so the first „Пазаруване“ after a start does not read the archive again.
 /// </summary>
 internal static class ShopOfferCache

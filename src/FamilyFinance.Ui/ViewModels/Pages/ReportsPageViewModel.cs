@@ -99,7 +99,7 @@ public sealed partial class ReportsPageViewModel(AppState state, IScopeRunner sc
     public bool ShowsMonth => Kind is not (ReportKind.Balance or ReportKind.Health);
 
     [ObservableProperty]
-    private string _healthScore = "—";
+    private string _healthScore = "-";
 
     [ObservableProperty]
     private string _healthVerdict = string.Empty;
@@ -160,7 +160,7 @@ public sealed partial class ReportsPageViewModel(AppState state, IScopeRunner sc
         NetCashFlow = Formats.Money(statement.NetCashFlow);
         IsNegative = statement.NetCashFlow < 0m;
         SavingsRate = statement.SavingsRatePercent is { } rate
-            ? $"{rate.ToString("0.0", Formats.Bulgarian)} % от приходите остават" + (rate < 10m ? " — Стойне съветва поне 10 %" : string.Empty)
+            ? $"{rate.ToString("0.0", Formats.Bulgarian)} % от приходите остават" + (rate < 10m ? " - Стойне съветва поне 10 %" : string.Empty)
             : string.Empty;
 
         BudgetIncome.Clear();
@@ -172,7 +172,7 @@ public sealed partial class ReportsPageViewModel(AppState state, IScopeRunner sc
 
         BudgetNote = budget.IsSaved
             ? $"План: остават {Formats.Money(budget.PlannedNet)} · реално: {Formats.Money(budget.ActualNet)}"
-            : "Още няма бюджет за този месец. „Средно“ е средното от предните 3 месеца — натисни „Попълни от средното“ и коригирай.";
+            : "Още няма бюджет за този месец. „Средно“ е средното от предните 3 месеца - натисни „Попълни от средното“ и коригирай.";
     }
 
     partial void OnKindChanged(ReportKind value)
@@ -194,7 +194,7 @@ public sealed partial class ReportsPageViewModel(AppState state, IScopeRunner sc
         GoldStatus = "Чета цените от търговците…";
         var result = await scopes.RunAsync(sp => sp.GetRequiredService<Application.Assets.GoldValuationService>().RefreshAsync(CancellationToken.None));
         GoldStatus = result.Assets.Count == 0
-            ? "Няма злато или сребро с цена от търговец — отвори актива и попълни брой и страница на продукта."
+            ? "Няма злато или сребро с цена от търговец - отвори актива и попълни брой и страница на продукта."
             : string.Join(Environment.NewLine, result.Assets.Select(Describe));
         if (result.Updated > 0)
         {
@@ -246,7 +246,7 @@ public sealed partial class ReportsPageViewModel(AppState state, IScopeRunner sc
             .Sum(l => l.AmountEur);
         var health = FinancialHealth.Assess(new HealthInputs(
             EmergencyCoverage.Of(fund, trend).Months, trend, sheet.Loans.Sum(l => l.LastInstallment ?? 0m), invested));
-        HealthScore = health.Score is { } score ? score.ToString(Formats.Bulgarian) : "—";
+        HealthScore = health.Score is { } score ? score.ToString(Formats.Bulgarian) : "-";
         HealthVerdict = health.Verdict;
         HealthParts.Clear();
         foreach (var part in health.Parts)
@@ -274,7 +274,7 @@ public sealed partial class ReportsPageViewModel(AppState state, IScopeRunner sc
         NetWorth = Formats.Money(sheet.NetWorth);
         IsNetWorthNegative = sheet.NetWorth < 0m;
         BalanceSummary = sheet.FinancialSharePercent is { } share
-            ? $"Финансовите активи са {share.ToString("0.0", Formats.Bulgarian)} % от всички активи — Стойне съветва делът им да расте."
+            ? $"Финансовите активи са {share.ToString("0.0", Formats.Bulgarian)} % от всички активи - Стойне съветва делът им да расте."
             : string.Empty;
         if (sheet.Liquidity is { } liquidity)
         {
@@ -354,7 +354,7 @@ public sealed class StatementRow(StatementLine line, bool isIncome)
 
     public string Share { get; } = line.SharePercent.ToString("0.0", Formats.Bulgarian) + " %";
 
-    /// <summary>Bar width as a share (0–1) for the inline bar.</summary>
+    /// <summary>Bar width as a share (0-1) for the inline bar.</summary>
     public double Bar { get; } = (double)Math.Clamp(line.SharePercent / 100m, 0m, 1m);
 }
 
@@ -370,7 +370,7 @@ public sealed partial class BudgetRowViewModel : ObservableObject
         _row = row;
         Name = BudgetGroupNames.Of(row.Group, row.IsIncome);
         Actual = Formats.Money(row.Actual);
-        Suggested = row.Suggested == 0m ? "—" : Formats.Money(row.Suggested);
+        Suggested = row.Suggested == 0m ? "-" : Formats.Money(row.Suggested);
         _planned = row.Planned is { } p ? p.ToString("0.##", Formats.Bulgarian) : string.Empty;
     }
 
@@ -510,7 +510,7 @@ public sealed class PayoffRow(string label, PayoffPlan plan, PayoffPlan? against
     public string Label { get; } = label;
 
     public string Months { get; } = plan.Months is { } m
-        ? $"{m} мес. — до {DateOnly.FromDateTime(DateTime.Today).AddMonths(m).ToString("MM.yyyy", Formats.Bulgarian)}"
+        ? $"{m} мес. - до {DateOnly.FromDateTime(DateTime.Today).AddMonths(m).ToString("MM.yyyy", Formats.Bulgarian)}"
         : $"над {DebtPayoff.HorizonMonths / 12} години";
 
     public string Interest { get; } = "лихви " + Formats.Money(plan.TotalInterest);

@@ -24,7 +24,7 @@
       <TextBox Text="{Binding Name}" PlaceholderText="напр. първоначална вноска за жилище, авариен фонд, образование за детето" />
 
       <TextBlock Text="Защо е важна за мен" Classes="label" />
-      <TextBox Text="{Binding Why}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="54" PlaceholderText="ценността зад целта — напр. сигурност за семейството" />
+      <TextBox Text="{Binding Why}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="54" PlaceholderText="ценността зад целта - напр. сигурност за семейството" />
 
       <Grid ColumnDefinitions="*,12,*">
         <StackPanel>

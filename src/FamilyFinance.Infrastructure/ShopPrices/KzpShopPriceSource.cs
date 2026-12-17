@@ -149,7 +149,7 @@ public sealed class KzpShopPriceSource(HttpClient http, KzpOptions options, Time
         }
     }
 
-    /// <summary>Parsing a day's ~60 chain files takes a few seconds, so it runs off the caller's thread — and only once per day and settlement.</summary>
+    /// <summary>Parsing a day's ~60 chain files takes a few seconds, so it runs off the caller's thread - and only once per day and settlement.</summary>
     private Task<ShopPriceSnapshot> LoadAsync(string file, DateOnly day) => Task.Run(() =>
     {
         var code = settlement.Code;

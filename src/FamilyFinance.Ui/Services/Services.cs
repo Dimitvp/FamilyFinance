@@ -240,7 +240,7 @@ public interface IScopeRunner
 /// <summary>One scope per piece of work; work slower than <see cref="AppLog.SlowWork"/> is written to the diary.</summary>
 internal sealed class ScopeRunner(IServiceScopeFactory scopeFactory, AppLog log) : IScopeRunner
 {
-    /// <summary>No answer at all (offline, phone asleep, timeout) — not an error of the app or of the server.</summary>
+    /// <summary>No answer at all (offline, phone asleep, timeout) - not an error of the app or of the server.</summary>
     internal static bool IsOffline(Exception ex) =>
         ex is HttpRequestException { StatusCode: null } or TaskCanceledException { InnerException: TimeoutException };
 

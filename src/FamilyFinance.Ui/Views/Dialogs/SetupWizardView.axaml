@@ -41,7 +41,7 @@
             <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
                        Text="В нея се смятат всички отчети (EUR, BGN, USD…). Сменя се само преди първата транзакция." />
           </StackPanel>
-          <TextBlock TextWrapping="Wrap" Text="Кой е в домакинството. Всяка сметка и всеки разход може да е на някого или „общ“ — така бюджетът се гледа за всички или поотделно." />
+          <TextBlock TextWrapping="Wrap" Text="Кой е в домакинството. Всяка сметка и всеки разход може да е на някого или „общ“ - така бюджетът се гледа за всички или поотделно." />
           <Grid ColumnDefinitions="*,150,40" Margin="0,8,0,0">
             <TextBlock Text="Име" Classes="head" />
             <TextBlock Grid.Column="1" Text="Кой е" Classes="head" Margin="8,0,0,0" />
@@ -67,7 +67,7 @@
 
         <!-- 2. Accounts -->
         <StackPanel Spacing="6" IsVisible="{Binding IsAccountsStep}">
-          <TextBlock TextWrapping="Wrap" Text="Банкови сметки, карти, пари в брой, спестявания, кредити. Салдото е колко има днес (за кредит — колко дължиш, с минус). За сметки, които вече са в приложението, празно салдо значи „без промяна“." />
+          <TextBlock TextWrapping="Wrap" Text="Банкови сметки, карти, пари в брой, спестявания, кредити. Салдото е колко има днес (за кредит - колко дължиш, с минус). За сметки, които вече са в приложението, празно салдо значи „без промяна“." />
           <Grid Classes="wideonly" ColumnDefinitions="*,190,70,160,120,40" Margin="0,8,0,0">
             <TextBlock Text="Име" Classes="head" />
             <TextBlock Grid.Column="1" Text="Вид" Classes="head" Margin="8,0,0,0" />
@@ -154,7 +154,7 @@
           <TextBlock TextWrapping="Wrap" Text="После, когато ти потрябват:" Classes="muted" />
           <TextBlock TextWrapping="Wrap" Text="• Настройки → „Внеси файл“: извлечение от банката (.csv / .xlsx), Money Manager, Interactive Brokers." />
           <TextBlock TextWrapping="Wrap" Text="• Купчинки: годишните разходи (застраховки, данъци, подаръци), разделени на месеци." />
-          <TextBlock TextWrapping="Wrap" Text="• Заплата, Пенсия, Застраховки, Инвестиции — всяка страница си има бутон за добавяне." />
+          <TextBlock TextWrapping="Wrap" Text="• Заплата, Пенсия, Застраховки, Инвестиции - всяка страница си има бутон за добавяне." />
           <TextBlock TextWrapping="Wrap" Text="Тази настройка може да се пусне пак от Настройки → Семейство, за да добавиш още членове, сметки или категории." Classes="muted" />
         </StackPanel>
       </Panel>

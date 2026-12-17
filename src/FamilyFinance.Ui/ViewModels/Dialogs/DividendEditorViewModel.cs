@@ -10,7 +10,7 @@ using FamilyFinance.Ui.Visuals;
 
 namespace FamilyFinance.Ui.ViewModels.Dialogs;
 
-/// <summary>A dividend typed in by hand — from Revolut or any broker without an import.</summary>
+/// <summary>A dividend typed in by hand - from Revolut or any broker without an import.</summary>
 public sealed partial class DividendEditorViewModel(IScoped<IDividendService> dividends, IScoped<ILookupQueries> lookups, AppState state) : DialogViewModel
 {
     private IReadOnlyList<AccountOption> _options = [];

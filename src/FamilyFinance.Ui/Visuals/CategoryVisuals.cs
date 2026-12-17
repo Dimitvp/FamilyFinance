@@ -7,11 +7,11 @@ public sealed record CategoryVisual(MaterialIconKind Icon, string Color);
 
 /// <summary>
 /// Picks a Material icon and a colour for a category by its name, so imported categories look right without setup.
-/// Colours come from a palette that stays distinguishable with red–green colour blindness (Okabe–Ito based).
+/// Colours come from a palette that stays distinguishable with red-green colour blindness (Okabe-Ito based).
 /// </summary>
 public static class CategoryVisuals
 {
-    /// <summary>Okabe–Ito plus lighter/darker variants: safe for deuteranopia, ordered for maximum contrast between neighbours.</summary>
+    /// <summary>Okabe-Ito plus lighter/darker variants: safe for deuteranopia, ordered for maximum contrast between neighbours.</summary>
     public static readonly IReadOnlyList<string> Palette =
     [
         "#E69F00", "#56B4E9", "#F0E442", "#0072B2", "#D55E00", "#CC79A7", "#9AD0F3", "#B8860B",

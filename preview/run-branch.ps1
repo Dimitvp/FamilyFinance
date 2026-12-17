@@ -1,7 +1,7 @@
 ﻿# Проба на клон от GitHub: взима го, билдва го и го пуска върху КОПИЕ на данните, без синхронизация.
 #   powershell -ExecutionPolicy Bypass -File preview\run-branch.ps1 -Branch <клон>
 # Пуска се от твоето копие на хранилището. Кодът, по който работиш, не се пипа: клонът се взима в отделна
-# папка (git worktree в %TEMP%). Трябват git и .NET 10 SDK. Данните — както при Start-Preview.cmd (README.txt).
+# папка (git worktree в %TEMP%). Трябват git и .NET 10 SDK. Данните - както при Start-Preview.cmd (README.txt).
 param(
     [Parameter(Mandatory = $true)][string]$Branch,
     [switch]$Keep   # продължава със старото копие на данните, вместо да вземе ново

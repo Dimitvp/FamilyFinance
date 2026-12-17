@@ -15,7 +15,7 @@ public sealed record StatementChoice(Guid Id, string Name, bool IsTransfer)
 
 public enum StatementRowStatus
 {
-    /// <summary>Not in the app yet — selected for import.</summary>
+    /// <summary>Not in the app yet - selected for import.</summary>
     New,
 
     /// <summary>Already entered by hand (same amount within a week) or imported before.</summary>
@@ -101,7 +101,7 @@ public sealed class StatementImportService(
 
             var status = firstRecord is { } first && row.Date < first ? StatementRowStatus.BeforeFirstRecord : StatementRowStatus.New;
             result.Add(new StatementPreviewRow(row, status,
-                status == StatementRowStatus.BeforeFirstRecord ? "преди първия запис — салдото вече го включва" : null,
+                status == StatementRowStatus.BeforeFirstRecord ? "преди първия запис - салдото вече го включва" : null,
                 Suggest(row, history, accountId, row.Amount < 0m ? expenseChoices : incomeChoices)));
         }
 

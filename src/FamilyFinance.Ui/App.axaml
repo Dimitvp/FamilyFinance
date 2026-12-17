@@ -6,7 +6,7 @@
              RequestedThemeVariant="Dark">
   <Application.Resources>
     <ResourceDictionary>
-      <!-- Income = blue, expense = orange in both themes: safe for red–green colour blindness and distinct in brightness too.
+      <!-- Income = blue, expense = orange in both themes: safe for red-green colour blindness and distinct in brightness too.
            The light theme uses darker shades so text keeps its contrast on white. -->
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Dark">

@@ -11,7 +11,7 @@
     <Style Selector="ScrollViewer#Body"><Setter Property="VerticalScrollBarVisibility" Value="Disabled" /></Style>
     <Style Selector="Grid.compact ScrollViewer#Body"><Setter Property="VerticalScrollBarVisibility" Value="Auto" /></Style>
     <Style Selector="Grid.compact c|AdaptiveColumns#Products"><Setter Property="Height" Value="900" /></Style>
-    <!-- Phone: list or details, never both squeezed — picking a product opens its details, „Назад“ returns -->
+    <!-- Phone: list or details, never both squeezed - picking a product opens its details, „Назад“ returns -->
     <Style Selector="Grid.compact c|AdaptiveColumns#Products.selected"><Setter Property="Height" Value="NaN" /></Style>
     <Style Selector="Grid.compact c|AdaptiveColumns#Products.selected Border#ProductList"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="Grid.compact c|AdaptiveColumns#Products:not(.selected) Border#ProductDetail"><Setter Property="IsVisible" Value="False" /></Style>
@@ -177,7 +177,7 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock DockPanel.Dock="Top" Text="Покупки — натисни една, за да отвориш бележката ѝ" Classes="muted" Margin="0,0,0,4" TextWrapping="Wrap" />
+            <TextBlock DockPanel.Dock="Top" Text="Покупки - натисни една, за да отвориш бележката ѝ" Classes="muted" Margin="0,0,0,4" TextWrapping="Wrap" />
             <ScrollViewer>
               <ItemsControl ItemsSource="{Binding DetailPurchases}" Margin="-8,0">
                 <ItemsControl.ItemTemplate>

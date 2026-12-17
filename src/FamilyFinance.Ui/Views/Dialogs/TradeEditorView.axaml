@@ -108,7 +108,7 @@
           <TextBlock Text="{Binding MoneyLabel}" Classes="label" />
           <ComboBox ItemsSource="{Binding MoneyAccounts}" SelectedItem="{Binding MoneyAccount}" HorizontalAlignment="Stretch" />
           <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                     Text="С избрана сметка се записва и трансфер за сумата на сделката (с таксата), свързан с нея — виждат се в „Транзакции“ и „Сметки“. Ако парите вече са преведени, остави първия избор." />
+                     Text="С избрана сметка се записва и трансфер за сумата на сделката (с таксата), свързан с нея - виждат се в „Транзакции“ и „Сметки“. Ако парите вече са преведени, остави първия избор." />
         </StackPanel>
       </StackPanel>
     </ScrollViewer>

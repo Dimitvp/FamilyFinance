@@ -15,7 +15,7 @@ public sealed record RoutedChanges(IReadOnlyList<ChangeEvent> Family, IReadOnlyL
 /// Decides, when changes are sent, which rows belong to the member's "само моя" space:
 /// <list type="bullet">
 /// <item>an account marked private;</item>
-/// <item>every movement that touches a private account — including a transfer to or from a shared one, which is all
+/// <item>every movement that touches a private account - including a transfer to or from a shared one, which is all
 /// or nothing so other devices never get a row that points at an account they do not have;</item>
 /// <item>its holdings, and receipts used only by private movements (with their lines);</item>
 /// <item>where the photos of those are kept and the keys that open them.</item>

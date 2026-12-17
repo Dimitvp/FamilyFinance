@@ -13,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FamilyFinance.Ui.ViewModels;
 
 /// <summary>
-/// The one "Внеси файл" entry: asks <see cref="ImportDetector"/> what the file is and sends it on — a bank statement
+/// The one "Внеси файл" entry: asks <see cref="ImportDetector"/> what the file is and sends it on - a bank statement
 /// to the statement dialog (after the column mapping for a new bank), IBKR to its dialog, Money Manager, receipts
 /// and starting data straight to their import. Every result is reported through <c>report</c>.
 /// </summary>

@@ -18,7 +18,7 @@ public static class ReviewText
         var f = review.Facts;
         string Money(decimal amount) => amount.ToString("#,##0", Bulgarian) + " " + currencySymbol;
         var text = new StringBuilder();
-        text.Append(CultureInfo.InvariantCulture, $"Месечен преглед на семейния бюджет — {f.Month.ToString("MMMM yyyy", Bulgarian)}").AppendLine().AppendLine();
+        text.Append(CultureInfo.InvariantCulture, $"Месечен преглед на семейния бюджет - {f.Month.ToString("MMMM yyyy", Bulgarian)}").AppendLine().AppendLine();
         text.Append(CultureInfo.InvariantCulture, $"Приходи: {Money(f.IncomeEur)}").AppendLine();
         text.Append(CultureInfo.InvariantCulture, $"Разходи: {Money(f.SpendingEur)}").AppendLine();
         if (f.LoanPaymentsEur != 0m)

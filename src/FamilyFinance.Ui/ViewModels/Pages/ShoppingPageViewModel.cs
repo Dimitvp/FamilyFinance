@@ -380,7 +380,7 @@ public sealed partial class ShoppingPageViewModel(
 
         SelectionNote = Candidates.Count == 0
             ? "Не намирам подобни артикули във веригите. Опитай да преименуваш продукта по-точно (марка, размер)."
-            : "Свържи само артикулите, които наистина са същият продукт — после бутонът ги проверява сам.";
+            : "Свържи само артикулите, които наистина са същият продукт - после бутонът ги проверява сам.";
     }
 
     private async Task AfterLinksChangedAsync(Guid productId)

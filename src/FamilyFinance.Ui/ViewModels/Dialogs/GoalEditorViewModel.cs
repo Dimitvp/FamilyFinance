@@ -10,7 +10,7 @@ using FamilyFinance.Ui.Visuals;
 
 namespace FamilyFinance.Ui.ViewModels.Dialogs;
 
-/// <summary>A goal as „Умни пари“ wants it: what, why, how much, by when — and which money fills it.</summary>
+/// <summary>A goal as „Умни пари“ wants it: what, why, how much, by when - and which money fills it.</summary>
 public sealed partial class GoalEditorViewModel(IScoped<IGoalService> goals, IScoped<ILookupQueries> lookups, AppState state) : DialogViewModel
 {
     private Guid? _editingId;
@@ -82,13 +82,13 @@ public sealed partial class GoalEditorViewModel(IScoped<IGoalService> goals, ISc
         Error = null;
         if (Numbers.Parse(Target) is not { } target || target <= 0m)
         {
-            Error = "Въведи сумата на целта — „Умни пари“ иска целта да е конкретна.";
+            Error = "Въведи сумата на целта - „Умни пари“ иска целта да е конкретна.";
             return;
         }
 
         if (By is null)
         {
-            Error = "Сложи срок — цел без срок остава мечта.";
+            Error = "Сложи срок - цел без срок остава мечта.";
             return;
         }
 

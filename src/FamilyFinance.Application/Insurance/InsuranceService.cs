@@ -68,11 +68,11 @@ public interface IInsuranceService
 /// <inheritdoc cref="IInsuranceService"/>
 public sealed class InsuranceService(IInsurancePolicyRepository policies, IUnitOfWork unitOfWork) : IInsuranceService
 {
-    /// <summary>Yearly fund returns after the funds' own costs — assumptions for comparison, not forecasts.</summary>
+    /// <summary>Yearly fund returns after the funds' own costs - assumptions for comparison, not forecasts.</summary>
     public static readonly IReadOnlyList<decimal> ReturnScenarios = [0m, 3m, 6m];
 
     /// <summary>
-    /// What the policy is compared with: a low-cost ETF on the S&amp;P 500 (TER 0.07 %, e.g. iShares Core S&amp;P 500 UCITS) —
+    /// What the policy is compared with: a low-cost ETF on the S&amp;P 500 (TER 0.07 %, e.g. iShares Core S&amp;P 500 UCITS) -
     /// a common benchmark, not the user's own holding.
     /// </summary>
     public const string AlternativeName = "ETF върху S&P 500";
@@ -132,7 +132,7 @@ public sealed class InsuranceService(IInsurancePolicyRepository policies, IUnitO
         if (feeDrops && nextYearStart < p.End)
         {
             untilChange = PolicyCalculator.Project(p, p.Valuation, nextYearStart, 0m);
-            var projected = new PolicyValuation(nextYearStart, 0m, [new FundHolding("—", null, 1m, untilChange.Value)]);
+            var projected = new PolicyValuation(nextYearStart, 0m, [new FundHolding("-", null, 1m, untilChange.Value)]);
             feeChange = PolicyCalculator.Surrender(p, projected, nextYearStart);
         }
 

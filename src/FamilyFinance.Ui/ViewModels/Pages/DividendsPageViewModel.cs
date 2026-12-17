@@ -88,10 +88,10 @@ public sealed partial class DividendsPageViewModel(AppState state, IScoped<IDivi
         Due = Formats.Money(view.DueInBase);
         ConvertedAtTodaysRate = view.ConvertedAtTodaysRate;
         MissingRates = view.WithoutRate.Count == 0 ? null
-            : $"Няма курс за {string.Join(", ", view.WithoutRate)} — тези дивиденти не са в сумите горе. Добави курса в Настройки → Валути.";
+            : $"Няма курс за {string.Join(", ", view.WithoutRate)} - тези дивиденти не са в сумите горе. Добави курса в Настройки → Валути.";
         TaxNote = $"Дивидент от чужбина се облага в България с {DividendTax.RatePercent:0} % окончателен данък върху брутната сума (чл. 38 и чл. 46 ЗДДФЛ). "
-            + "Удържаният в чужбина данък се приспада за всеки дивидент поотделно, но не повече от българския (чл. 76 ЗДДФЛ) — надвзетото не се връща. "
-            + $"Декларира се в Приложение № 8 към годишната декларация до 30 април {view.Year + 1} г. Спогодба за избягване на двойно облагане може да промени сметката — това е ориентир, не данъчен съвет.";
+            + "Удържаният в чужбина данък се приспада за всеки дивидент поотделно, но не повече от българския (чл. 76 ЗДДФЛ) - надвзетото не се връща. "
+            + $"Декларира се в Приложение № 8 към годишната декларация до 30 април {view.Year + 1} г. Спогодба за избягване на двойно облагане може да промени сметката - това е ориентир, не данъчен съвет.";
     }
 
     partial void OnYearChanged(int? value)
@@ -142,7 +142,7 @@ public sealed class DividendLine
         Symbol = row.Symbol;
         Details = string.Join(" · ", new[] { row.Country, row.Account, row.Note }.Where(t => !string.IsNullOrEmpty(t)));
         Gross = Formats.Money(row.Gross, row.Currency);
-        Withheld = row.WithheldAbroad == 0m ? "—" : Formats.Money(row.WithheldAbroad, row.Currency);
+        Withheld = row.WithheldAbroad == 0m ? "-" : Formats.Money(row.WithheldAbroad, row.Currency);
         Due = Formats.Money(row.Tax.DueInBulgaria, row.Currency);
         DeleteCommand = new AsyncRelayCommand(() => delete(row.Id));
     }

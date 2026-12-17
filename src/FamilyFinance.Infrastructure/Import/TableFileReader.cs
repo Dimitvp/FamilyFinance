@@ -4,7 +4,7 @@ using FamilyFinance.Application.Import.Statements;
 namespace FamilyFinance.Infrastructure.Import;
 
 /// <summary>
-/// .xlsx through ClosedXML; .csv/.txt as text — UTF-8 when it is valid UTF-8, otherwise Windows-1251, which older
+/// .xlsx through ClosedXML; .csv/.txt as text - UTF-8 when it is valid UTF-8, otherwise Windows-1251, which older
 /// Bulgarian bank exports use.
 /// </summary>
 public sealed class TableFileReader(ISpreadsheetReader spreadsheets) : ITableFileReader

@@ -46,7 +46,7 @@
             <TextBox Text="{Binding Cash}" PlaceholderText="напр. 1612,34" />
           </StackPanel>
         </Grid>
-        <TextBlock Text="Фондове — брой дялове и стойност на дял" Classes="label" Margin="0,14,0,4" />
+        <TextBlock Text="Фондове - брой дялове и стойност на дял" Classes="label" Margin="0,14,0,4" />
         <ItemsControl ItemsSource="{Binding Funds}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="d:StatementFundRow">

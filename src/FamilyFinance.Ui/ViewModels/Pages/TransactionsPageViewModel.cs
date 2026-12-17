@@ -198,14 +198,14 @@ public sealed partial class TransactionsPageViewModel : PageViewModel
         IsEmpty = Days.Count == 0;
     }
 
-    /// <summary>What is on screen — the search, or the month — with every row, to Excel or CSV.</summary>
+    /// <summary>What is on screen - the search, or the month - with every row, to Excel or CSV.</summary>
     [RelayCommand]
     private async Task ExportAsync(Application.Export.ExportFormat format)
     {
         var criteria = Search.IsActive
             ? Search.Build(State.Filter, DateOnly.FromDateTime(DateTime.Today))
             : new Application.Search.TransactionSearch(State.Filter, [], From: State.Month, To: State.Month.AddMonths(1).AddDays(-1));
-        var name = Search.IsActive ? "Транзакции — търсене" : $"Транзакции {State.Month:yyyy-MM}";
+        var name = Search.IsActive ? "Транзакции - търсене" : $"Транзакции {State.Month:yyyy-MM}";
         var extension = format == Application.Export.ExportFormat.Excel ? "xlsx" : "csv";
         await using var file = await filePicker.SaveAsync("Износ на транзакциите", $"{name}.{extension}", extension);
         if (file is null)
@@ -228,7 +228,7 @@ public sealed partial class TransactionsPageViewModel : PageViewModel
         NetNote = string.Empty;
         Net = result.Count.ToString(Formats.Bulgarian);
         ResultInfo = result.IsTruncated
-            ? $"Намерени {result.Count} — показани са последните {result.Items.Count}. Сумите горе са за всички."
+            ? $"Намерени {result.Count} - показани са последните {result.Items.Count}. Сумите горе са за всички."
             : $"Намерени {result.Count} {(result.Count == 1 ? "транзакция" : "транзакции")}";
 
         _items = result.Items;

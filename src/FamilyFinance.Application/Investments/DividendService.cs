@@ -31,7 +31,7 @@ public sealed record DividendSymbolTotal(string Symbol, int Payments, decimal Gr
 
 /// <param name="Years">Years that have dividends, newest first (the current year always included).</param>
 /// <param name="ConvertedAtTodaysRate">Some dividends are in another currency and were converted at the app's rate,
-/// not the official one of their payment day — the tax return needs the latter.</param>
+/// not the official one of their payment day - the tax return needs the latter.</param>
 /// <param name="WithoutRate">Currencies with no rate in the app: their dividends are listed but left out of the totals.</param>
 public sealed record DividendYearView(
     int Year,

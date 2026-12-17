@@ -100,7 +100,7 @@ public sealed partial class SettingsPageViewModel(
         {
             var r = await scopes.RunAsync(sp => sp.GetRequiredService<IDataArchive>().StageRestoreAsync(file, CancellationToken.None));
             PendingRestore = $"Архивът от {r.CreatedAt.ToLocalTime():dd.MM.yyyy HH:mm} ({r.Attachments} прикачени файла) ще замени сегашните данни при следващото пускане. "
-                + "Сегашните не се изтриват — местят се в папка „before-restore“ до базата.";
+                + "Сегашните не се изтриват - местят се в папка „before-restore“ до базата.";
             Status = null;
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
@@ -191,15 +191,15 @@ public sealed partial class SettingsPageViewModel(
     public bool HasReceiptPhotosToImport => ReceiptPhotosToImport > 0;
 
     public string ReceiptPhotosToImportText =>
-        $"{ReceiptPhotosToImport} бележки, внесени от Money Manager, са без снимка: в експорта им е само името ѝ. Избери папката със снимките на Money Manager — "
-        + "всяка се закача към бележката със същото име (може да се пусне за няколко папки). Снимките, правени в приложението, не минават оттук — те стигат до другите устройства сами чрез синхронизацията.";
+        $"{ReceiptPhotosToImport} бележки, внесени от Money Manager, са без снимка: в експорта им е само името ѝ. Избери папката със снимките на Money Manager - "
+        + "всяка се закача към бележката със същото име (може да се пусне за няколко папки). Снимките, правени в приложението, не минават оттук - те стигат до другите устройства сами чрез синхронизацията.";
 
     private async Task CountReceiptPhotosToImportAsync() =>
         ReceiptPhotosToImport = await scopes.RunInBackgroundAsync(sp => sp.GetRequiredService<Application.Attachments.AttachmentService>().ReceiptPhotosToImportAsync(CancellationToken.None));
 
     /// <summary>
     /// One button for every file: a bank statement (.csv/.xlsx), Money Manager, Interactive Brokers, receipts or the
-    /// starting data — recognised by what is in the file.
+    /// starting data - recognised by what is in the file.
     /// </summary>
     [RelayCommand]
     private async Task ImportFileAsync()
@@ -266,7 +266,7 @@ public sealed partial class SettingsPageViewModel(
             var r = await scopes.RunAsync(sp => sp.GetRequiredService<Application.Attachments.AttachmentService>().ImportReceiptPhotosAsync(files, CancellationToken.None));
             await CountReceiptPhotosToImportAsync();
             Status = $"Снимки от Money Manager: внесени {r.Added}, вече внесени {r.AlreadyStored}, пропуснати (не са към внесена бележка) {r.NotOnAnyReceipt}."
-                + (ReceiptPhotosToImport > 0 ? $" Още {ReceiptPhotosToImport} бележки са без снимка — избери и другата папка." : " Всички бележки имат снимка.");
+                + (ReceiptPhotosToImport > 0 ? $" Още {ReceiptPhotosToImport} бележки са без снимка - избери и другата папка." : " Всички бележки имат снимка.");
             State.NotifyDataChanged();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

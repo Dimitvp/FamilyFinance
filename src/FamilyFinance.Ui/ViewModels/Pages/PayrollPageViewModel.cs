@@ -9,7 +9,7 @@ using FamilyFinance.Ui.Visuals;
 
 namespace FamilyFinance.Ui.ViewModels.Pages;
 
-/// <summary>"Заплата": where each month's gross goes — net, tax, the two pension pillars, health — and what the employer adds.</summary>
+/// <summary>"Заплата": where each month's gross goes - net, tax, the two pension pillars, health - and what the employer adds.</summary>
 public sealed partial class PayrollPageViewModel(
     AppState state,
     IScoped<IPayrollService> payroll,
@@ -131,7 +131,7 @@ public sealed partial class PayrollPageViewModel(
     }
 
     private static string Percent(decimal part, decimal whole) =>
-        whole == 0 ? "—" : (part / whole).ToString("P1", Formats.Bulgarian);
+        whole == 0 ? "-" : (part / whole).ToString("P1", Formats.Bulgarian);
 
     [RelayCommand(CanExecute = nameof(CanGoPrevious))]
     private async Task PreviousYearAsync()

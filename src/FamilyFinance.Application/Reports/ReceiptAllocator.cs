@@ -8,8 +8,8 @@ public readonly record struct AllocatedPart(Guid? CategoryId, decimal Amount, bo
 
 /// <summary>
 /// Variant „В“: a payment with a receipt is counted in the reports by what it bought. Each line whose product group
-/// counts in a budget category takes its share of the payment there; the rest — lines without a group category,
-/// discounts, rounding — stays in the payment's own category. The parts always add up to the payment, and the
+/// counts in a budget category takes its share of the payment there; the rest - lines without a group category,
+/// discounts, rounding - stays in the payment's own category. The parts always add up to the payment, and the
 /// payment itself is never changed or split.
 /// </summary>
 public static class ReceiptAllocator

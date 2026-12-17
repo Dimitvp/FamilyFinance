@@ -25,7 +25,7 @@ public sealed class StatutoryRates : Entity
 
     public DateOnly ValidFrom { get; private set; }
 
-    /// <summary>Minimum monthly insurable income of self-insured persons — what bought-back service is paid on.</summary>
+    /// <summary>Minimum monthly insurable income of self-insured persons - what bought-back service is paid on.</summary>
     public decimal MinimumInsurableIncome { get; private set; }
 
     /// <summary>Rate of the "Пенсии" fund for people born after 1959 (0.148), paid on bought-back service.</summary>

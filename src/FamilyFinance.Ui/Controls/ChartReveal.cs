@@ -8,7 +8,7 @@ namespace FamilyFinance.Ui.Controls;
 /// <summary>
 /// Keeps a chart in step with its data and draws it in: lines grow from left to right, bars rise, rings sweep round.
 /// The reveal replays when the chart appears and whenever its items change (another month, another member in
-/// "Чий бюджет") — pages refill the same list, so the chart listens to it, not only to being given another list.
+/// "Чий бюджет") - pages refill the same list, so the chart listens to it, not only to being given another list.
 /// It listens only while the chart is on screen, so a closed page's chart is not kept alive by its list.
 /// </summary>
 internal sealed class ChartReveal

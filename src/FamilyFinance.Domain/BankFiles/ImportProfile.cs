@@ -33,7 +33,7 @@ public sealed record ColumnMapping(
 
         if (Amount is null && (MoneyIn is null || MoneyOut is null))
         {
-            throw new DomainException("Избери колоната със сумата, или двете колони — постъпления и плащания.");
+            throw new DomainException("Избери колоната със сумата, или двете колони - постъпления и плащания.");
         }
 
         if (Description is null || Description.Count == 0)

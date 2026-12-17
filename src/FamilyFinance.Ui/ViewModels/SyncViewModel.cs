@@ -10,7 +10,7 @@ namespace FamilyFinance.Ui.ViewModels;
 
 /// <summary>
 /// Settings → Синхронизация: connect this computer to the family on the relay (first computer, or joining one),
-/// and keep it in step — at start, every few minutes and on demand.
+/// and keep it in step - at start, every few minutes and on demand.
 /// </summary>
 public sealed partial class SyncViewModel : ViewModelBase, IDisposable
 {
@@ -207,7 +207,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
         Waiting = waiting.Count > 0 ? waiting[0] : null;
         Status = Waiting is null
             ? "Още никой не е отговорил на поканата."
-            : "Сверете кода по-долу с кода на екрана на другия човек — лично или по телефона. Приеми само ако е същият.";
+            : "Сверете кода по-долу с кода на екрана на другия човек - лично или по телефона. Приеми само ако е същият.";
     });
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
@@ -330,7 +330,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
         connection.Disconnect();
         _registered = false;
         Refresh();
-        Status = "Компютърът не е свързан. Данните му остават тук, а тези на семейството — на сървъра.";
+        Status = "Компютърът не е свързан. Данните му остават тук, а тези на семейството - на сървъра.";
     }
 
     public void Dispose()
@@ -408,7 +408,7 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
             var shared = await scopes.RunLongInBackgroundAsync(sp => sp.GetRequiredService<IAttachmentSharing>().ShareAsync(PhotoBudget, CancellationToken.None));
             if (shared.ServerFull)
             {
-                Status = "Мястото за снимки на сървъра е запълнено — новите снимки остават само на това устройство.";
+                Status = "Мястото за снимки на сървъра е запълнено - новите снимки остават само на това устройство.";
             }
             else if (shared.Uploaded > 0 || shared.Left > 0)
             {

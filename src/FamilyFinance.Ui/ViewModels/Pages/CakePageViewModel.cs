@@ -66,11 +66,11 @@ public sealed partial class CakePageViewModel(AppState state, IScopeRunner scope
 
     public static string Names(CakeLayer layer) => layer switch
     {
-        CakeLayer.RealEstate => "Блат 1 — инвестиционни имоти",
-        CakeLayer.Gold => "Блат 2 — инвестиционно злато",
-        CakeLayer.BroadIndex => "Блат 3 — широки индексни ETF",
-        CakeLayer.Glaze => "Глазура — тематични ETF",
-        _ => "Черешки — акции, крипто",
+        CakeLayer.RealEstate => "Блат 1 - инвестиционни имоти",
+        CakeLayer.Gold => "Блат 2 - инвестиционно злато",
+        CakeLayer.BroadIndex => "Блат 3 - широки индексни ETF",
+        CakeLayer.Glaze => "Глазура - тематични ETF",
+        _ => "Черешки - акции, крипто",
     };
 
     public override async Task LoadAsync()
@@ -95,7 +95,7 @@ public sealed partial class CakePageViewModel(AppState state, IScopeRunner scope
 
         if (cake.WithoutRate.Count > 0)
         {
-            warnings.Add($"Няма курс за {string.Join(", ", cake.WithoutRate)} — тези позиции не са в тортата.");
+            warnings.Add($"Няма курс за {string.Join(", ", cake.WithoutRate)} - тези позиции не са в тортата.");
         }
 
         Warning = warnings.Count == 0 ? null : string.Join(Environment.NewLine, warnings);

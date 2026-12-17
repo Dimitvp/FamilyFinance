@@ -10,7 +10,7 @@
       <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
     </Grid>
     <TextBlock DockPanel.Dock="Top" Classes="muted" TextWrapping="Wrap" Margin="0,0,0,12"
-               Text="Не всичко, което влиза в сметка, е приход. Възстановяване: върнати пари за платен разход — намалява разхода в категорията. Чужди пари: платил си от своя сметка за друг и ти е върнато — става трансфер. Заем: става трансфер от сметката на заема. Предложенията са по бележката; маркираните редове се променят при „Приложи“." />
+               Text="Не всичко, което влиза в сметка, е приход. Възстановяване: върнати пари за платен разход - намалява разхода в категорията. Чужди пари: платил си от своя сметка за друг и ти е върнато - става трансфер. Заем: става трансфер от сметката на заема. Предложенията са по бележката; маркираните редове се променят при „Приложи“." />
 
     <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
       <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
@@ -49,7 +49,7 @@
                 <ComboBox Grid.Column="5" ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}" HorizontalAlignment="Stretch" Margin="8,0,0,0"
                           PlaceholderText="{Binding Treatment.TargetLabel}" />
               </Grid>
-              <!-- Phone: the row as a small card — what came in on top, what it is under it -->
+              <!-- Phone: the row as a small card - what came in on top, what it is under it -->
               <Grid Classes="phoneonly" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" RowSpacing="6">
                 <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding Changes}" VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">

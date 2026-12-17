@@ -8,13 +8,13 @@ public sealed record BasketItem(string Name, CheapestToday? Prices);
 public sealed record ChainBasket(string Chain, decimal Total, int Covered, IReadOnlyList<string> Missing);
 
 /// <param name="Chains">Best first: the one that has the most of the list, then the cheapest.</param>
-/// <param name="CheapestMix">Each priced line at its cheapest chain — the floor, if one went to several shops.</param>
+/// <param name="CheapestMix">Each priced line at its cheapest chain - the floor, if one went to several shops.</param>
 /// <param name="Unpriced">Lines without today's prices (no linked product, or not sold today).</param>
 public sealed record BasketComparison(IReadOnlyList<ChainBasket> Chains, decimal CheapestMix, int Priced, IReadOnlyList<string> Unpriced);
 
 /// <summary>
 /// Where a shopping list costs least today: each chain's total for the lines it sells (one piece or package
-/// each — the list's free-text quantities are not read), best coverage first. Prices are the chains' own,
+/// each - the list's free-text quantities are not read), best coverage first. Prices are the chains' own,
 /// published daily by КЗП.
 /// </summary>
 public static class BasketComparer

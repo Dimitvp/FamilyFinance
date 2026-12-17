@@ -10,7 +10,7 @@
       <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
     </Grid>
     <TextBlock DockPanel.Dock="Top" Classes="muted" TextWrapping="Wrap" Margin="0,0,0,12"
-               Text="Всеки инструмент отива в сметката отдясно (по подразбиране — сметката от Money Manager със същото име, иначе сметката на брокера). Символът с борсата е за живата цена (SXR8.DE, SMH.MI, VUSA.L); Trading 212 не казва борсата, затова там го въведи сам (за акция от САЩ е самият тикер). Вече внесените сделки се пропускат, така че същото извлечение може да се внесе пак." />
+               Text="Всеки инструмент отива в сметката отдясно (по подразбиране - сметката от Money Manager със същото име, иначе сметката на брокера). Символът с борсата е за живата цена (SXR8.DE, SMH.MI, VUSA.L); Trading 212 не казва борсата, затова там го въведи сам (за акция от САЩ е самият тикер). Вече внесените сделки се пропускат, така че същото извлечение може да се внесе пак." />
     <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
       <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
                  IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

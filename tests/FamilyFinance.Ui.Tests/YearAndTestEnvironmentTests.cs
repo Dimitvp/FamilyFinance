@@ -52,9 +52,9 @@ public sealed class YearAndTestEnvironmentTests
         {
             await using var app = await AppUnderTest.StartAsync(AppUnderTest.Computer);
 
-            Assert.True(app.Shows("ТЕСТОВА СРЕДА „проба“ — не са истинските ти данни"));
+            Assert.True(app.Shows("ТЕСТОВА СРЕДА „проба“ - не са истинските ти данни"));
             await app.OpenPageAsync("Сметки");
-            Assert.True(app.Shows("ТЕСТОВА СРЕДА „проба“ — не са истинските ти данни"));
+            Assert.True(app.Shows("ТЕСТОВА СРЕДА „проба“ - не са истинските ти данни"));
             app.Snap("computer-test-environment");
         }
         finally

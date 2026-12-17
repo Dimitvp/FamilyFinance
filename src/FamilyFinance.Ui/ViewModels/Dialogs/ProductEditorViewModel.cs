@@ -42,7 +42,7 @@ public sealed partial class ProductEditorViewModel(IScopeRunner scopes, AppState
     private HashSet<string> _otherNames = new(StringComparer.OrdinalIgnoreCase);
 
     public string MergeNote => !string.Equals(Name.Trim(), _originalName, StringComparison.OrdinalIgnoreCase) && _otherNames.Contains(Name.Trim())
-        ? "Има продукт с това име — при запис двата ще станат един (покупките, имената от бележките и връзките с магазините се събират)."
+        ? "Има продукт с това име - при запис двата ще станат един (покупките, имената от бележките и връзките с магазините се събират)."
         : string.Empty;
 
     /// <summary>Raised after saving with the product's id afterwards (null when nothing was left of it).</summary>

@@ -31,13 +31,13 @@ public static class ReceiptDraftParser
         var currency = Text(root, "currency");
         if (currency is not null && !string.Equals(currency, baseCurrency, StringComparison.OrdinalIgnoreCase))
         {
-            notes.Add($"Сумите са прочетени в {currency}, а приложението води {baseCurrency} — провери ги.");
+            notes.Add($"Сумите са прочетени в {currency}, а приложението води {baseCurrency} - провери ги.");
         }
 
         var linesTotal = lines.Sum(l => l.Total);
         if (total is { } printed && lines.Count > 0 && Math.Abs(printed - linesTotal) > 0.01m)
         {
-            notes.Add($"Продуктите дават {linesTotal.ToString("0.00", CultureInfo.InvariantCulture)}, а общата сума е {printed.ToString("0.00", CultureInfo.InvariantCulture)} — може да има пропуснат ред.");
+            notes.Add($"Продуктите дават {linesTotal.ToString("0.00", CultureInfo.InvariantCulture)}, а общата сума е {printed.ToString("0.00", CultureInfo.InvariantCulture)} - може да има пропуснат ред.");
         }
 
         return new ReceiptDraft(Text(root, "store"), Date(root), Time(root), total, lines, notes);

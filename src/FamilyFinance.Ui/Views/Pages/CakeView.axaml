@@ -4,11 +4,27 @@
              xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
              x:Class="FamilyFinance.Ui.Views.Pages.CakeView"
              x:DataType="p:CakePageViewModel">
+  <UserControl.Styles>
+    <!-- Wide: the layer box beside the position. Phone: under it, full width, so the name and fund can be read -->
+    <Style Selector="ComboBox.piecelayer">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="MinWidth" Value="150" />
+      <Setter Property="MaxWidth" Value="220" />
+    </Style>
+    <Style Selector="Grid.compact ComboBox.piecelayer">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="MaxWidth" Value="NaN" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+  </UserControl.Styles>
   <ScrollViewer Padding="0,0,8,0">
     <StackPanel Spacing="16">
       <StackPanel Classes="pagehead">
         <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
-        <TextBlock Text="Структурата на Стойне: три блата (инвестиционни имоти, злато, широки индексни ETF), глазура от тематични ETF и черешки (акции, крипто — до 5 % на позиция). Жилището, в което живееш, не е част от тортата." Classes="muted" TextWrapping="Wrap" />
+        <TextBlock Text="Структурата на Стойне: три блата (инвестиционни имоти, злато, широки индексни ETF), глазура от тематични ETF и черешки (акции, крипто - до 5 % на позиция). Жилището, в което живееш, не е част от тортата." Classes="muted" TextWrapping="Wrap" />
       </StackPanel>
 
       <Border Classes="card" IsVisible="{Binding !HasCake}">
@@ -41,14 +57,14 @@
                   <ItemsControl ItemsSource="{Binding Pieces}" Margin="12,2,0,0">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="p:PieceRow">
-                        <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,3">
                           <StackPanel>
                             <TextBlock Text="{Binding Name}" FontSize="13" />
                             <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding Value}" Classes="muted" FontSize="11" />
                           </StackPanel>
-                          <ComboBox Grid.Column="1" ItemsSource="{Binding Options}" SelectedItem="{Binding Layer}" IsVisible="{Binding CanMove}"
-                                    MinWidth="150" MaxWidth="220" VerticalAlignment="Center" ToolTip.Tip="В кой слой е" />
+                          <ComboBox Classes="piecelayer" ItemsSource="{Binding Options}" SelectedItem="{Binding Layer}" IsVisible="{Binding CanMove}"
+                                    VerticalAlignment="Center" ToolTip.Tip="В кой слой е" />
                         </Grid>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -58,7 +74,7 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                     Text="ETF-ите влизат в блат 3 по подразбиране — тематичните (полупроводници, отбрана, киберсигурност…) премести в глазурата от падащото меню. Стойността е по последната известна цена." />
+                     Text="ETF-ите влизат в блат 3 по подразбиране - тематичните (полупроводници, отбрана, киберсигурност…) премести в глазурата от падащото меню. Стойността е по последната известна цена." />
         </StackPanel>
       </Border>
 

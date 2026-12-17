@@ -53,7 +53,7 @@ public sealed record TaxYearView(
     public decimal TotalTax => Taxable.Tax + Dividends.DueInBase + RentTax;
 }
 
-/// <summary>Gathers the year's taxable investment and rent income (ROADMAP 7.1) — an estimate, not tax advice.</summary>
+/// <summary>Gathers the year's taxable investment and rent income (ROADMAP 7.1) - an estimate, not tax advice.</summary>
 public sealed class TaxYearService(
     IHoldingRepository holdings,
     IInstrumentRepository instruments,

@@ -5,7 +5,7 @@ namespace FamilyFinance.Application.Sync;
 /// <summary>
 /// A point on a hybrid logical clock: wall-clock milliseconds, a counter for events within the same millisecond
 /// (or when the wall clock lags behind a time already seen) and the device that made it.
-/// Ordering is total and does not trust any device's clock to be right — only to move forward.
+/// Ordering is total and does not trust any device's clock to be right - only to move forward.
 /// </summary>
 public readonly record struct HlcTimestamp(long WallMilliseconds, int Counter, string Device) : IComparable<HlcTimestamp>
 {

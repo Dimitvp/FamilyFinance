@@ -53,7 +53,7 @@ public static class Demo
                 new("Подаръци за Коледа", 300m, [12], null, null),
                 new("Годишен абонамент за фитнес с много дълго име", 360m, [9], "Мария", null),
             ],
-            IncomeSources = [new("Заплата — Фирма Пример ООД", "Иван", 2100m, 2700m), new("Заплата — Учебен център", "Мария", 1500m, null)],
+            IncomeSources = [new("Заплата - Фирма Пример ООД", "Иван", 2100m, 2700m), new("Заплата - Учебен център", "Мария", 1500m, null)],
             Payslips = [.. Enumerable.Range(7, 5).Select(m => new PayslipData("Иван", "Фирма Пример ООД", 2026, m, 2500m, 2500m, 1950m,
             [
                 new(101, "Основна заплата", FamilyFinance.Domain.Payroll.PayslipLineKind.Earning, FamilyFinance.Domain.Payroll.PayPurpose.None, 2400m),
@@ -71,7 +71,7 @@ public static class Demo
                 new FamilyFinance.Domain.Insurance.PolicyTerms(24m, 2m, 1m, 5, [100m, 90m, 60m, 30m, 10m], 1.5m, [0.0015m, 0.0016m, 0.0018m]),
                 new FamilyFinance.Domain.Insurance.PolicyValuation(new DateOnly(2026, 11, 30), 35m,
                 [
-                    new("Фонд Световни акции — динамичен (примерен)", "XX0000000001", 150.123m, 12.34m),
+                    new("Фонд Световни акции - динамичен (примерен)", "XX0000000001", 150.123m, 12.34m),
                     new("Фонд Европейски облигации (примерен)", "XX0000000002", 80.5m, 9.87m),
                 ], 3300m))],
         }, Ct));
@@ -150,7 +150,7 @@ public static class Demo
                 }
             }
 
-            await Add(TransactionKind.Expense, today.AddDays(-20), 486.40m, "Разплащателна", parts, "Смяна на гуми и ремонт на спирачки — сервиз „Пример“");
+            await Add(TransactionKind.Expense, today.AddDays(-20), 486.40m, "Разплащателна", parts, "Смяна на гуми и ремонт на спирачки - сервиз „Пример“");
             await Add(TransactionKind.Income, today.AddDays(-12), 45m, "В брой", other, "Продаден велосипед");
             await Add(TransactionKind.Expense, today.AddDays(-3), 12.99m, "Доларова сметка", fun, "Абонамент");
         });
@@ -185,7 +185,7 @@ public static class Demo
             var gs = sp.GetRequiredService<IGoalService>();
             await gs.CreateAsync(new GoalInput("Авариен фонд за 6 месеца", "Спокойствие", 12000m, new DateOnly(2027, 12, 31), null, [A("Авариен фонд")]), Ct);
             await gs.CreateAsync(new GoalInput("Почивка на море", null, 2500m, new DateOnly(2027, 7, 1), null, [A("Ваканция (сейф)")]), Ct);
-            await gs.CreateAsync(new GoalInput("Образование на Ани — университет в чужбина", "Да има избор", 40000m, new DateOnly(2040, 9, 1), M("Ани"), [A("Брокерска сметка")], 0m, 7m), Ct);
+            await gs.CreateAsync(new GoalInput("Образование на Ани - университет в чужбина", "Да има избор", 40000m, new DateOnly(2040, 9, 1), M("Ани"), [A("Брокерска сметка")], 0m, 7m), Ct);
         });
 
         await In(services, async sp =>

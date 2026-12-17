@@ -12,7 +12,7 @@ public sealed record ShopCandidate(ShopItem Item, decimal Score, decimal Cheapes
 /// Suggests which published articles are the product we buy. Names differ per chain ("Хляб Добруджа нарязан 830 г",
 /// "СИМ 830ГР ХЛЯБ ДОБРУДЖА НАРЯЗАН", "Симид Хляб Добруджа нарязан 830 гр"), so it compares words, not strings:
 /// Latin and Cyrillic spellings are folded together ("Devin" = "Девин"), word endings are ignored
-/// ("пуешки" = "пуешко"), and the package size counts for or against. Suggestions are only suggestions —
+/// ("пуешки" = "пуешко"), and the package size counts for or against. Suggestions are only suggestions -
 /// the user confirms each link, because "Авокадо" also matches an avocado shampoo.
 /// </summary>
 public static class ShopOfferMatcher

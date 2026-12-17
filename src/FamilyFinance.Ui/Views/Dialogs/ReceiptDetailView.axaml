@@ -64,7 +64,7 @@
       <Grid Classes="wideonly" ColumnDefinitions="30,*,1.3*,80,80,80" Margin="0,0,0,6">
         <TextBlock Text="№" Classes="muted" FontSize="11" />
         <TextBlock Grid.Column="1" Text="На бележката" Classes="muted" FontSize="11" />
-        <TextBlock Grid.Column="2" Text="Продукт (за сравнение на цените — може да се поправи)" Classes="muted" FontSize="11" />
+        <TextBlock Grid.Column="2" Text="Продукт (за сравнение на цените - може да се поправи)" Classes="muted" FontSize="11" />
         <TextBlock Grid.Column="3" Text="Кол." Classes="muted" FontSize="11" TextAlignment="Right" />
         <TextBlock Grid.Column="4" Text="Ед. цена" Classes="muted" FontSize="11" TextAlignment="Right" />
         <TextBlock Grid.Column="5" Text="Сума" Classes="muted" FontSize="11" TextAlignment="Right" />
@@ -97,7 +97,7 @@
                   <mi:MaterialIcon Kind="Sale" Width="14" Height="14" Foreground="{DynamicResource IncomeBrush}" IsVisible="{Binding IsDiscounted}" ToolTip.Tip="С отстъпка" />
                   <TextBlock Text="{Binding Total}" FontWeight="SemiBold" FontSize="12" />
                 </StackPanel>
-                <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Product}" FontSize="12" MinHeight="30" Classes.changed="{Binding IsChanged}" ToolTip.Tip="Продукт за сравнение на цените — може да се поправи" />
+                <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Product}" FontSize="12" MinHeight="30" Classes.changed="{Binding IsChanged}" ToolTip.Tip="Продукт за сравнение на цените - може да се поправи" />
               </Grid>
               </Panel>
               </Border>

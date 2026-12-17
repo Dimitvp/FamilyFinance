@@ -1,5 +1,8 @@
-using Microsoft.Extensions.DependencyInjection;
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
+using Microsoft.Extensions.DependencyInjection;
 using FamilyFinance.Ui.ViewModels.Pages;
 
 namespace FamilyFinance.Ui.Tests;
@@ -54,6 +57,33 @@ public sealed class ProductGroupsTests
 
         Assert.Empty(Layout.Problems(app.Window));
         app.Snap("phone-product-groups");
+    }
+
+    [AvaloniaFact]
+    public async Task OnAPhone_PickingAGroup_FoldsTheGroupList_AndTheGroupBoxGoesUnderTheName()
+    {
+        await using var app = await AppUnderTest.StartAsync(AppUnderTest.Phone);
+        await app.OpenPageAsync("Категории");
+        var page = Assert.IsType<CategoriesPageViewModel>(app.Shell.CurrentPage);
+        await app.ClickAsync("Групи продукти");
+        await AppUnderTest.WaitForAsync(() => page.Groups.Products.Count > 0, "групите");
+        await AppUnderTest.SettleAsync();
+        Assert.False(page.Groups.GroupsCollapsed);
+
+        page.Groups.Groups[^1].SelectCommand.Execute(null);
+        await AppUnderTest.WaitForAsync(() => page.Groups.Products.Count > 0, "продуктите");
+        await AppUnderTest.SettleAsync();
+
+        Assert.True(page.Groups.GroupsCollapsed);
+        var name = app.Window.GetVisualDescendants().OfType<TextBlock>().First(t => t.Classes.Contains("productname") && t.IsEffectivelyVisible);
+        var box = app.Window.GetVisualDescendants().OfType<StackPanel>().First(s => s.Classes.Contains("productgroup") && s.IsEffectivelyVisible);
+        Assert.True(box.TranslatePoint(default, app.Window)!.Value.Y > name.TranslatePoint(default, app.Window)!.Value.Y + name.Bounds.Height - 1,
+            "кутийката за група е под името на продукта");
+        Assert.Empty(Layout.Problems(app.Window));
+        app.Snap("phone-product-groups-folded");
+
+        page.Groups.ToggleGroupsCommand.Execute(null);
+        Assert.False(page.Groups.GroupsCollapsed);
     }
 }
 

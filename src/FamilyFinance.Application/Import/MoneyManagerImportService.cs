@@ -11,7 +11,7 @@ public sealed record ImportResult(int Imported, int SkippedAsDuplicate, int Acco
 
 /// <summary>
 /// Imports a Money Manager export: creates missing accounts and categories, then transactions.
-/// Re-running the import is safe — rows already imported are recognised by their external reference.
+/// Re-running the import is safe - rows already imported are recognised by their external reference.
 /// </summary>
 public sealed class MoneyManagerImportService
 {
@@ -134,7 +134,7 @@ public sealed class MoneyManagerImportService
 
         if (amount.IsZero)
         {
-            context.Warnings.Add($"Ред {row.RowNumber}: нулева сума — пропуснат.");
+            context.Warnings.Add($"Ред {row.RowNumber}: нулева сума - пропуснат.");
             return null;
         }
 
@@ -195,7 +195,7 @@ public sealed class MoneyManagerImportService
         }
 
         context.Warnings.Add(
-            $"Ред {row.RowNumber}: трансфер {source.Name} → {target.Name} между {source.Currency} и {target.Currency} без получена сума — въведи я ръчно.");
+            $"Ред {row.RowNumber}: трансфер {source.Name} → {target.Name} между {source.Currency} и {target.Currency} без получена сума - въведи я ръчно.");
         return null;
     }
 

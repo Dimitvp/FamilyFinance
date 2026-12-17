@@ -6,9 +6,9 @@ namespace FamilyFinance.Domain.Tests;
 public sealed class InstrumentTests
 {
     [Theory]
-    [InlineData("IE00B5BMR087")] // SXR8 — iShares Core S&P 500
-    [InlineData("LU0908500753")] // LYP6 — Amundi Stoxx Europe 600
-    [InlineData("IE00BFMXXD54")] // VUAA — Vanguard S&P 500 Acc
+    [InlineData("IE00B5BMR087")] // SXR8 - iShares Core S&P 500
+    [InlineData("LU0908500753")] // LYP6 - Amundi Stoxx Europe 600
+    [InlineData("IE00BFMXXD54")] // VUAA - Vanguard S&P 500 Acc
     public void ValidIsin_IsAccepted(string isin)
     {
         Assert.Equal(isin, Instrument.ValidateIsin(isin.ToLowerInvariant()));
@@ -60,7 +60,7 @@ public sealed class HoldingCostTests
         holding.Buy(Day, 40m, 6.127m, Money.Eur(1.25m));
         holding.Buy(Day, 6.4201m, 38.940187069m, Money.Eur(1.25m));
 
-        // 245.08 + 1.25 and 250.00 + 1.25 — rounding the unit price to cents would give 246.45.
+        // 245.08 + 1.25 and 250.00 + 1.25 - rounding the unit price to cents would give 246.45.
         Assert.Equal(Money.Eur(497.58m), holding.CostBasis(Currency.Eur));
     }
 

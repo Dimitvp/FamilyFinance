@@ -54,7 +54,7 @@ public static class Formats
     public static string Money(decimal amount, string? currency = null) =>
         amount.ToString("#,##0.00", Bulgarian) + " " + Symbol(currency ?? BaseCurrency);
 
-    /// <summary>"1,29 €/кг" — price per comparable unit.</summary>
+    /// <summary>"1,29 €/кг" - price per comparable unit.</summary>
     public static string UnitPrice(decimal price, Domain.Receipts.QuantityUnit unit) =>
         $"{Money(decimal.Round(price, 2))}/{UnitLabel(unit)}";
 

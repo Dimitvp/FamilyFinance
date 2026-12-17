@@ -181,7 +181,7 @@ public sealed class Instrument : Entity
     /// <summary>Last live price seen, kept so balances and net worth can be shown without going online.</summary>
     /// <summary>
     /// The price symbol is of an EU or EEA regulated market. This is where the app reads the price, not necessarily
-    /// where a trade was executed — that is on the broker's confirmation.
+    /// where a trade was executed - that is on the broker's confirmation.
     /// </summary>
     public bool IsOnEuRegulatedMarket =>
         QuoteSymbol.LastIndexOf('.') is var dot and > 0 && EuRegulatedSuffixes.Contains(QuoteSymbol[(dot + 1)..]);
@@ -191,7 +191,7 @@ public sealed class Instrument : Entity
 
     /// <summary>
     /// Where it sits in the cake: the user's choice, else gold and silver as gold, single shares and crypto as
-    /// cherries and the rest (ETFs, bonds) as the broad-index base — a thematic ETF has to be moved to the glaze by hand.
+    /// cherries and the rest (ETFs, bonds) as the broad-index base - a thematic ETF has to be moved to the glaze by hand.
     /// </summary>
     public CakeLayer CakeLayerOrDefault => CakeLayer ?? Type switch
     {

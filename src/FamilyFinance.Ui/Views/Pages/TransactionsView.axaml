@@ -39,7 +39,19 @@
     <Style Selector="Grid.compact StackPanel#FilterAmount"><Setter Property="Grid.Row" Value="4" /></Style>
     <Style Selector="Grid.compact TextBlock#FilterHint"><Setter Property="Grid.Row" Value="5" /></Style>
     <Style Selector="Grid.compact StackPanel#FilterButtons"><Setter Property="Grid.Row" Value="6" /></Style>
-    <Style Selector="Grid.compact ComboBox.quickaccount"><Setter Property="MinWidth" Value="0" /><Setter Property="MaxWidth" Value="110" /></Style>
+    <!-- Quick entry. Phone: the account on a line of its own under the text, so neither is cut short -->
+    <Style Selector="TextBox.quicktext"><Setter Property="Grid.Column" Value="1" /></Style>
+    <Style Selector="ComboBox.quickaccount"><Setter Property="Grid.Column" Value="2" /><Setter Property="Margin" Value="8,0,0,0" /></Style>
+    <Style Selector="Button.quickadd"><Setter Property="Grid.Column" Value="3" /></Style>
+    <Style Selector="Grid.compact TextBox.quicktext"><Setter Property="Grid.ColumnSpan" Value="2" /></Style>
+    <Style Selector="Grid.compact ComboBox.quickaccount">
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Grid.ColumnSpan" Value="3" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Margin" Value="0,4,0,4" />
+    </Style>
     <Style Selector="TextBlock.problem"><Setter Property="Foreground" Value="{DynamicResource ExpenseBrush}" /></Style>
   </UserControl.Styles>
   <!-- Everything scrolls together, so on a phone the list gets the screen once you scroll down. -->
@@ -94,21 +106,21 @@
       <!-- Quick entry: one line, Enter adds -->
       <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="12,6" IsVisible="{Binding !IsSearching}">
         <StackPanel Spacing="4" DataContext="{Binding Quick}" x:DataType="p:QuickEntryViewModel">
-          <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto">
             <mi:MaterialIcon Kind="LightningBolt" Width="20" Height="20" Foreground="{DynamicResource AccentBrush}" />
-            <TextBox Grid.Column="1" Text="{Binding Text}" Classes="search" BorderThickness="0" Background="Transparent" PlaceholderText="Бързо: 12,50 храна лидл">
+            <TextBox Text="{Binding Text}" Classes="search quicktext" BorderThickness="0" Background="Transparent" PlaceholderText="Бързо: 12,50 храна лидл">
               <TextBox.KeyBindings>
                 <KeyBinding Gesture="Enter" Command="{Binding AddCommand}" />
               </TextBox.KeyBindings>
             </TextBox>
-            <ComboBox Grid.Column="2" Classes="quickaccount" ItemsSource="{Binding Accounts}" SelectedItem="{Binding Account}" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip.Tip="От коя сметка">
+            <ComboBox Classes="quickaccount" ItemsSource="{Binding Accounts}" SelectedItem="{Binding Account}" VerticalAlignment="Center" ToolTip.Tip="От коя сметка">
               <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="q:AccountOption">
                   <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
-            <Button Grid.Column="3" Classes="primary" Command="{Binding AddCommand}" IsEnabled="{Binding CanAdd}" Margin="8,0,0,0" ToolTip.Tip="Добави (Enter)">
+            <Button Classes="primary quickadd" Command="{Binding AddCommand}" IsEnabled="{Binding CanAdd}" Margin="8,0,0,0" ToolTip.Tip="Добави (Enter)">
               <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
             </Button>
           </Grid>
@@ -168,7 +180,7 @@
             <TextBlock Text="Сума" Classes="muted" FontSize="12" />
             <Grid ColumnDefinitions="*,Auto,*">
               <TextBox Text="{Binding Search.AmountMin}" PlaceholderText="от" MinWidth="0" />
-              <TextBlock Grid.Column="1" Text="–" Margin="8,0" VerticalAlignment="Center" Classes="muted" />
+              <TextBlock Grid.Column="1" Text="-" Margin="8,0" VerticalAlignment="Center" Classes="muted" />
               <TextBox Grid.Column="2" Text="{Binding Search.AmountMax}" PlaceholderText="до" MinWidth="0" />
             </Grid>
           </StackPanel>

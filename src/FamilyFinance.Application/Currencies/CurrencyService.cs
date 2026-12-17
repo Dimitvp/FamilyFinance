@@ -43,7 +43,7 @@ public interface ICurrencyService
 
 /// <summary>
 /// The currencies besides the base one and their rates (Settings → Валути). Changing a rate doesn't touch amounts
-/// already converted — those are what was actually paid; it only fills in transactions that have no base amount yet.
+/// already converted - those are what was actually paid; it only fills in transactions that have no base amount yet.
 /// </summary>
 public sealed class CurrencyService(ICurrencyRateRepository rates, ITransactionRepository transactions, IUnitOfWork unitOfWork, TimeProvider time, BaseCurrency baseCurrency)
     : ICurrencyService
@@ -70,7 +70,7 @@ public sealed class CurrencyService(ICurrencyRateRepository rates, ITransactionR
         var currency = new Currency(code);
         if (baseCurrency.Is(currency))
         {
-            throw new DomainException($"{currency} е основната валута — за нея няма курс.");
+            throw new DomainException($"{currency} е основната валута - за нея няма курс.");
         }
 
         var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);

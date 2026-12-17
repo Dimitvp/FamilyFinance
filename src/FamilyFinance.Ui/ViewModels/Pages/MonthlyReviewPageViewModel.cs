@@ -136,7 +136,7 @@ public sealed partial class MonthlyReviewPageViewModel(AppState state, IScopeRun
 
         var current = _view with { WentWell = WentWell, ToChange = ToChange };
         await clipboard.CopyAsync(ReviewText.For(current, Formats.BaseSymbol));
-        Message = "Обобщението е копирано. Постави го в AI чат по твой избор — приложението не изпраща нищо.";
+        Message = "Обобщението е копирано. Постави го в AI чат по твой избор - приложението не изпраща нищо.";
     }
 
     private async Task MarkAsync(Guid principleId, PrincipleOutcome outcome)

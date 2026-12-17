@@ -17,7 +17,7 @@ namespace FamilyFinance.Ui.ViewModels.Dialogs;
 /// </summary>
 public sealed partial class ColumnMappingViewModel(IScopeRunner scopes) : DialogViewModel
 {
-    private static readonly ColumnOption None = new(-1, "— няма —");
+    private static readonly ColumnOption None = new(-1, "- няма -");
     private IReadOnlyList<IReadOnlyList<string>> _table = [];
     private bool _ready;
 
@@ -44,7 +44,7 @@ public sealed partial class ColumnMappingViewModel(IScopeRunner scopes) : Dialog
 
     public ObservableCollection<ColumnOption> Columns { get; } = [];
 
-    /// <summary>The same columns plus "— няма —", for the optional ones.</summary>
+    /// <summary>The same columns plus "- няма -", for the optional ones.</summary>
     public ObservableCollection<ColumnOption> OptionalColumns { get; } = [];
 
     public IReadOnlyList<string> DateFormats { get; } = CellValues.DateFormats;
@@ -168,7 +168,7 @@ public sealed partial class ColumnMappingViewModel(IScopeRunner scopes) : Dialog
 
         if (format.Read(_table).Count == 0)
         {
-            Error = "С този избор не се разчита нито едно движение — провери колоните и формата на датата.";
+            Error = "С този избор не се разчита нито едно движение - провери колоните и формата на датата.";
             return;
         }
 

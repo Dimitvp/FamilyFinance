@@ -131,7 +131,7 @@ public sealed class InvestmentService(
         var symbol = input.QuoteSymbol.Trim().ToUpperInvariant();
         if (symbol != instrument.QuoteSymbol && await instruments.FindBySymbolAsync(symbol, cancellationToken).ConfigureAwait(false) is not null)
         {
-            throw new DomainException($"Вече има инструмент {symbol} — сделките се записват към него.");
+            throw new DomainException($"Вече има инструмент {symbol} - сделките се записват към него.");
         }
 
         instrument.ChangePriceSource(input.Source, symbol, Domain.Common.PricePages.Parse(input.PricePages));

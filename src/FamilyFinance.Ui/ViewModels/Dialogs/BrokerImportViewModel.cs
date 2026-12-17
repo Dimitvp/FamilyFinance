@@ -50,7 +50,7 @@ public sealed partial class BrokerImportViewModel(IScopeRunner scopes, AppState 
 
         var newTrades = rows.Sum(r => r.NewTrades);
         var dividends = statement.Dividends?.Count ?? 0;
-        Summary = $"{rows.Sum(r => r.Trades)} сделки за {rows.Count} инструмента · нови: {newTrades}" + (newTrades == 0 ? " — всичко вече е внесено." : ".")
+        Summary = $"{rows.Sum(r => r.Trades)} сделки за {rows.Count} инструмента · нови: {newTrades}" + (newTrades == 0 ? " - всичко вече е внесено." : ".")
             + (dividends > 0 ? $" Дивиденти: {dividends} (вече внесените се пропускат)." : string.Empty);
     }
 
@@ -113,7 +113,7 @@ public sealed partial class BrokerRow : ObservableObject
         Name = row.Name == row.Symbol ? string.Empty : " · " + row.Name;
         Details = $"{row.Trades} {(row.Trades == 1 ? "сделка" : "сделки")} · {row.Quantity.ToString("0.####", Formats.Bulgarian)} бр. · {row.Currency}"
             + (row.NewTrades < row.Trades ? $" · вече внесени {row.Trades - row.NewTrades}" : string.Empty)
-            + (row.DisagreesWithBroker ? $" · в IBKR са {row.BrokerQuantity!.Value.ToString("0.####", Formats.Bulgarian)} бр. — липсват по-стари сделки?" : string.Empty);
+            + (row.DisagreesWithBroker ? $" · в IBKR са {row.BrokerQuantity!.Value.ToString("0.####", Formats.Bulgarian)} бр. - липсват по-стари сделки?" : string.Empty);
         Accounts = accounts;
         _quoteSymbol = row.QuoteSymbol;
         _account = accounts.FirstOrDefault(a => a.Id == row.AccountId);

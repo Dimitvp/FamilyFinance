@@ -31,7 +31,7 @@ public abstract class VisionModelClient(HttpClient http) : IVisionModelClient
         }
         catch (HttpRequestException ex)
         {
-            throw new AiReadingException($"{Name} не отговаря — провери връзката с интернет.", ex);
+            throw new AiReadingException($"{Name} не отговаря - провери връзката с интернет.", ex);
         }
         catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {

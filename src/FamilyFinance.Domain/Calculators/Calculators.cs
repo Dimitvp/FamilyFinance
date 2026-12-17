@@ -53,7 +53,7 @@ public static class CompoundGrowth
     }
 }
 
-/// <summary>An annuity loan (equal monthly payments) — the usual Bulgarian consumer and mortgage loan.</summary>
+/// <summary>An annuity loan (equal monthly payments) - the usual Bulgarian consumer and mortgage loan.</summary>
 public sealed record LoanPlan(decimal Principal, decimal MonthlyPayment, int Months)
 {
     public decimal TotalPaid => MonthlyPayment * Months;
@@ -83,7 +83,7 @@ public sealed record LoanPlan(decimal Principal, decimal MonthlyPayment, int Mon
 
 /// <summary>
 /// Rental property returns as „Умни пари“ counts them: net yield = (yearly rent − yearly costs) / price, and the
-/// payback period = price / yearly net income. The book calls a net yield above 5 % good and 17–22 years a good payback.
+/// payback period = price / yearly net income. The book calls a net yield above 5 % good and 17-22 years a good payback.
 /// </summary>
 public sealed record RentalYield(decimal Price, decimal MonthlyRent, decimal YearlyCosts)
 {
@@ -118,7 +118,7 @@ public sealed record RentalYield(decimal Price, decimal MonthlyRent, decimal Yea
 
 /// <summary>
 /// A profit over some days turned into a yearly percentage, as the book does it:
-/// (profit × 365 / (invested × days)) × 100 — simple, not compounded, so short periods are comparable with a deposit.
+/// (profit × 365 / (invested × days)) × 100 - simple, not compounded, so short periods are comparable with a deposit.
 /// </summary>
 public static class AnnualizedReturn
 {
@@ -137,7 +137,7 @@ public static class AnnualizedReturn
 /// <summary>
 /// Living off investments with a fixed withdrawal rate („процент на теглене“): the capital that gives a wanted monthly
 /// income, and the income a capital gives. 4 % a year is the usual rule of thumb (the Trinity study, US data over
-/// 30 years) — not a guarantee, and not from „Умни пари“.
+/// 30 years) - not a guarantee, and not from „Умни пари“.
 /// </summary>
 public static class WithdrawalRate
 {

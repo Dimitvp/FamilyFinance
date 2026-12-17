@@ -38,7 +38,7 @@ public sealed record Liquidity(decimal Cash, decimal Investments, decimal Debts)
     public decimal LiquidNetWorth => Cash + Investments - Debts;
 }
 
-/// <summary>Стойне's „Баланс“: assets minus liabilities at a moment — the personal net worth.</summary>
+/// <summary>Стойне's „Баланс“: assets minus liabilities at a moment - the personal net worth.</summary>
 public sealed record BalanceSheet(DateOnly AsOf, IReadOnlyList<BalanceLine> Lines, IReadOnlyList<LoanLine> Loans, IReadOnlyList<string> NotIncluded, Liquidity? Liquidity = null)
 {
     /// <summary>What is not quick money: the rest of the assets (property, gold, policies, things).</summary>

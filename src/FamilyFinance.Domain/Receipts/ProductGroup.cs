@@ -4,7 +4,7 @@ namespace FamilyFinance.Domain.Receipts;
 
 /// <summary>
 /// A group of products from the receipts ("бира", "мляко и млечни"): products name it in <see cref="Product.Category"/>.
-/// It may say which budget category its products count in — then a payment with a receipt is counted in the reports
+/// It may say which budget category its products count in - then a payment with a receipt is counted in the reports
 /// by what it bought (variant „В“), without being split into records. Optional: a group without one stays in the
 /// payment's own category. A group used by products needs no row here; one is made when it is named or given a
 /// category.

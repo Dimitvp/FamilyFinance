@@ -52,7 +52,7 @@ public sealed partial class ReceiptLineEditRow : ObservableObject
     private string _filledGroup = string.Empty;
     private bool _filledIsGuess;
 
-    /// <summary>The group is a guess from the name of a new product — shown so it is checked.</summary>
+    /// <summary>The group is a guess from the name of a new product - shown so it is checked.</summary>
     public bool IsGroupGuess => _filledIsGuess && Group.Length > 0 && Group == _filledGroup;
 
     public IReadOnlyList<string> GroupNames => _hints.Groups;

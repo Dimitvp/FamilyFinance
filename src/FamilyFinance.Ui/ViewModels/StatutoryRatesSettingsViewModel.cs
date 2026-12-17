@@ -35,7 +35,7 @@ public sealed partial class StatutoryRatesSettingsViewModel(IScoped<IStatutoryRa
     {
         var draft = await statutoryRates.RunAsync(service => service.DraftNextAsync(CancellationToken.None));
         Rows.Insert(0, new StatutoryRatesRow(null, draft, inForce: false, this));
-        Status = "Нов ред от днес с досегашните стойности — поправи ги по новия бюджет и запази.";
+        Status = "Нов ред от днес с досегашните стойности - поправи ги по новия бюджет и запази.";
     }
 
     internal async Task SaveAsync(StatutoryRatesRow row)

@@ -50,7 +50,7 @@ public interface IPropertyService
 
 /// <summary>
 /// „Имоти“ (ROADMAP 7.2): the value over time, the mortgage as what is owed, the rent as income and the return as
-/// „Умни пари“ counts it — net yield on today's value and years to pay back.
+/// „Умни пари“ counts it - net yield on today's value and years to pay back.
 /// </summary>
 public sealed class PropertyService(
     IPersonalAssetRepository assets,

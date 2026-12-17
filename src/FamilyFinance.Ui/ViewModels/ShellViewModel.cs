@@ -82,7 +82,7 @@ public sealed partial class ShellViewModel : ViewModelBase
     /// <summary>FAMILYFINANCE_ENVIRONMENT names a test environment: a red banner and background.</summary>
     public bool IsTestEnvironment { get; } = AppPaths.TestEnvironment is not null;
 
-    public string TestEnvironmentText { get; } = $"ТЕСТОВА СРЕДА „{AppPaths.TestEnvironment}“ — не са истинските ти данни";
+    public string TestEnvironmentText { get; } = $"ТЕСТОВА СРЕДА „{AppPaths.TestEnvironment}“ - не са истинските ти данни";
 
     [RelayCommand]
     private void DismissNotice() => Notice = null;
@@ -90,7 +90,7 @@ public sealed partial class ShellViewModel : ViewModelBase
     /// <summary>
     /// What nobody caught, told on screen instead of closing the app: in the open dialog (its own error line, so what was
     /// typed stays) or, with no dialog, in the notice bar. A broken rule says what it is; anything else says where to
-    /// look — the diary has the details.
+    /// look - the diary has the details.
     /// </summary>
     public void ShowUnexpected(Exception exception)
     {

@@ -80,7 +80,7 @@ public sealed partial class ShoppingListPageViewModel : PageViewModel
 
     public string Summary => SelectedList is not null
         ? $"{Items.Count(i => !i.IsTaken)} за купуване · {Items.Count(i => i.IsTaken)} взети"
-        : "Общите списъци се виждат от всички; личните — само от теб и поканените.";
+        : "Общите списъци се виждат от всички; личните - само от теб и поканените.";
 
     public Func<string?, CancellationToken, Task<IEnumerable<object>>> ProductPopulator =>
         (text, _) => Task.FromResult<IEnumerable<object>>(TextSuggestions.Match(_productNames, text));
@@ -119,7 +119,7 @@ public sealed partial class ShoppingListPageViewModel : PageViewModel
         }
 
         Owners.Clear();
-        Owners.Add(new OwnerChoice("Общ — за цялото семейство", Ownership.Shared));
+        Owners.Add(new OwnerChoice("Общ - за цялото семейство", Ownership.Shared));
         foreach (var member in members)
         {
             Owners.Add(new OwnerChoice($"Личен на {member.Name}", Ownership.Of(member.Id)));
