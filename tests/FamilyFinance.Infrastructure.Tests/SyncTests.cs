@@ -360,6 +360,39 @@ public sealed class SyncTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheCheck_OpensTheDatabaseItself_AsInTheApp()
+    {
+        // The app's context opens its connection only for a query; the other tests keep one open all the time.
+        var file = Path.Combine(Path.GetTempPath(), "ff-check-" + Guid.NewGuid().ToString("N") + ".db");
+        var clock = new SyncClock(TimeProvider.System);
+        FinanceDbContext Context() =>
+            new(new DbContextOptionsBuilder<FinanceDbContext>().UseSqlite($"Data Source={file};Pooling=False").AddInterceptors(new ChangeCaptureInterceptor(clock, null)).Options);
+        try
+        {
+            await using (var db = Context())
+            {
+                await db.Database.EnsureCreatedAsync();
+                var maria = new Member(Guid.NewGuid(), "Мария", MemberRole.Spouse);
+                db.Members.AddRange(new Member(Guid.NewGuid(), "Иван", MemberRole.Self), maria);
+                await db.SaveChangesAsync();
+                db.Members.Remove(maria);
+                await db.SaveChangesAsync();
+            }
+
+            await using var check = Context();
+            var store = new EfSyncStore(check, clock);
+            Assert.Empty(await store.WaitingAsync(default));
+            Assert.Empty(await store.QueueMissingAsync(default));
+            Assert.Contains("Мария", Assert.Single(await store.DeletedHereAsync(DateTimeOffset.UnixEpoch, default)).Row, StringComparison.Ordinal);
+            Assert.Equal(System.Data.ConnectionState.Closed, check.Database.GetDbConnection().State);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
     public async Task ChangesAppliedFromAnotherDevice_AreNotSentBackAsLocalChanges()
     {
         await _a.AddMemberAsync("Иван");
