@@ -119,6 +119,23 @@ public sealed class AttachmentAndCategoryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task APaymentAlreadyEnteredInThatMinute_IsFoundBeforeEnteringItAgain()
+    {
+        var account = new Account(Guid.NewGuid(), "Allianz Card", AccountType.Card, Currency.Eur, Ownership.Shared, Money.Eur(400m));
+        var car = new Category(Guid.NewGuid(), "Car", CategoryKind.Expense);
+        _db.AddRange(account, car, Transaction.Expense(Guid.NewGuid(), Nov21.AddSeconds(40), Money.Eur(83.68m), account.Id, car.Id, Ownership.Shared, "Бензин"));
+        await _db.SaveChangesAsync();
+        var service = new TransactionService(new TransactionRepository(_db), new AccountRepository(_db), new CategoryRepository(_db), _store, new CurrencyRateRepository(_db), _db, new FamilyFinance.Application.Currencies.BaseCurrency(), Copies());
+        TransactionInput Fuel(DateTimeOffset at, decimal amount) => new(TransactionKind.Expense, at, amount, account.Id, null, null, car.Id, null, null, null);
+
+        var twin = await service.FindLookalikeAsync(Fuel(Nov21, 83.68m), default);
+
+        Assert.Equal((83.68m, "EUR", "Бензин"), (twin?.Amount, twin?.Currency, twin?.Note));
+        Assert.Null(await service.FindLookalikeAsync(Fuel(Nov21.AddMinutes(1), 83.68m), default));
+        Assert.Null(await service.FindLookalikeAsync(Fuel(Nov21, 8.36m), default));
+    }
+
+    [Fact]
     public void Store_RejectsKeysWithAPath()
     {
         Assert.Throws<ArgumentException>(() => _store.PathOf("..\\finance.db"));

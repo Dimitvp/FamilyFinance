@@ -70,6 +70,19 @@ internal sealed class TransactionRepository(FinanceDbContext db) : ITransactionR
     public async Task<IReadOnlyList<Transaction>> ForAccountAsync(Guid accountId, CancellationToken cancellationToken) =>
         await db.Transactions.Where(t => t.AccountId == accountId || t.TargetAccountId == accountId).ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<Transaction>> OnAccountBetweenAsync(Guid accountId, DateTimeOffset since, DateTimeOffset until, CancellationToken cancellationToken) =>
+        (await db.Transactions.AsNoTracking()
+            .Where(t => t.AccountId == accountId && t.OccurredAt >= since - MaxOffset && t.OccurredAt < until + MaxOffset)
+            .ToListAsync(cancellationToken).ConfigureAwait(false))
+            .Where(t => t.OccurredAt >= since && t.OccurredAt < until)
+            .ToList();
+
+    /// <summary>
+    /// The stored value orders by local time, not by the moment (DateTimeOffsetToBinaryConverter), so the database is
+    /// asked for a range wide enough for any time zone and the exact one is picked here.
+    /// </summary>
+    private static readonly TimeSpan MaxOffset = TimeSpan.FromHours(14);
+
     public async Task<IReadOnlyList<Transaction>> ListSharedAsync(CancellationToken cancellationToken) =>
         await db.Transactions.Where(t => t.Owner.MemberId == null).ToListAsync(cancellationToken).ConfigureAwait(false);
 

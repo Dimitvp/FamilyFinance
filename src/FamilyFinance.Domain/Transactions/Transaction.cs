@@ -322,6 +322,24 @@ public sealed class Transaction : Entity
         OriginalAmount = Guard.Positive(originalAmount, nameof(originalAmount));
     }
 
+    /// <summary>
+    /// The same kind of record, on the same accounts, for the same amount, in the same minute. Two such payments are
+    /// almost never real: it is one payment entered twice (by hand and by an import, or on two devices).
+    /// </summary>
+    public bool LooksLike(Transaction other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return other.Kind == Kind
+            && other.AccountId == AccountId
+            && other.TargetAccountId == TargetAccountId
+            && other.Amount == Amount
+            && StartOfMinute(other.OccurredAt) == StartOfMinute(OccurredAt);
+    }
+
+    /// <summary>The minute <paramref name="moment"/> falls in, as the app shows it (seconds are never entered).</summary>
+    public static DateTimeOffset StartOfMinute(DateTimeOffset moment) =>
+        new(moment.UtcTicks - (moment.UtcTicks % TimeSpan.TicksPerMinute), TimeSpan.Zero);
+
     public void MarkImported(string externalReference) =>
         ExternalReference = Guard.NotBlank(externalReference, nameof(externalReference));
 

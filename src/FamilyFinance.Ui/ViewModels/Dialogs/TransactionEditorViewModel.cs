@@ -27,6 +27,9 @@ public sealed partial class TransactionEditorViewModel : DialogViewModel
     private readonly AppState _state;
     private readonly Func<SplitEditorViewModel> _newSplitEditor;
     private Guid? _editingId;
+
+    /// <summary>A new record the person was told looks like one already entered; saving it again means it is another payment.</summary>
+    private TransactionInput? _lookalikeShownFor;
     private IReadOnlyList<NoteSuggestion> _knownNotes = [];
 
     /// <summary>The fee shown is a suggestion, not something typed, so it may be replaced when the accounts change.</summary>
@@ -239,6 +242,14 @@ public sealed partial class TransactionEditorViewModel : DialogViewModel
             Currency.AmountInBaseValue, Currency.PaidAmountValue, Currency.PaidCurrencyValue,
             IsTransfer && TryParse(Fee, out var fee) && fee > 0 ? fee : null);
 
+        if (_editingId is null && input != _lookalikeShownFor && await LookalikeOfAsync(input) is { } twin)
+        {
+            _lookalikeShownFor = input;
+            var note = string.IsNullOrWhiteSpace(twin.Note) ? string.Empty : $" ({twin.Note})";
+            Error = $"Вече има същото плащане: {twin.OccurredAt.ToLocalTime():dd.MM.yyyy HH:mm}, {Formats.Money(twin.Amount, twin.Currency)}{note}. Ако е друго, натисни „Запази“ още веднъж.";
+            return;
+        }
+
         var linkMayExist = _editingId is not null;
         var removed = Attachments.RemovedKeys;
         var pending = Attachments.PendingPaths;
@@ -289,6 +300,19 @@ public sealed partial class TransactionEditorViewModel : DialogViewModel
         catch (IOException ex)
         {
             Error = $"Записът е запазен, но файлът не можа да се прикачи: {ex.Message}";
+        }
+    }
+
+    /// <summary>A record already entered that looks like the new one; none when the input cannot be checked (saving says why).</summary>
+    private async Task<LookalikeTransaction?> LookalikeOfAsync(TransactionInput input)
+    {
+        try
+        {
+            return await _scopes.RunInBackgroundAsync(sp => sp.GetRequiredService<TransactionService>().FindLookalikeAsync(input, CancellationToken.None));
+        }
+        catch (Exception ex) when (ex is DomainException or NotFoundException)
+        {
+            return null;
         }
     }
 
