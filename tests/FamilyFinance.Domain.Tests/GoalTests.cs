@@ -25,6 +25,34 @@ public sealed class GoalTests
         Assert.Throws<DomainException>(() => new Goal(Guid.NewGuid(), "Нищо", Money.Eur(0m), null, Ownership.Shared, DateTimeOffset.UnixEpoch));
 
     [Fact]
+    public void SetAsides_AddUp_AndTakingBackCountsOff()
+    {
+        var goal = Due(null);
+        var account = Guid.NewGuid();
+        goal.SetAsideFrom([
+            new GoalSetAside(Guid.NewGuid(), Today, account, 50m),
+            new GoalSetAside(Guid.NewGuid(), Today.AddDays(-30), account, 100m),
+            new GoalSetAside(Guid.NewGuid(), Today.AddDays(1), account, -30m),
+        ]);
+
+        Assert.Equal(120m, goal.SetAsideTotal);
+        Assert.Equal([Today.AddDays(-30), Today, Today.AddDays(1)], goal.SetAsides.Select(s => s.On));
+    }
+
+    [Fact]
+    public void SetAsides_CannotBeZero_OrTakeBackMoreThanWasPutIn()
+    {
+        var goal = Due(null);
+        var account = Guid.NewGuid();
+        Assert.Throws<DomainException>(() => goal.SetAsideFrom([new GoalSetAside(Guid.NewGuid(), Today, account, 0m)]));
+        Assert.Throws<DomainException>(() => goal.SetAsideFrom([
+            new GoalSetAside(Guid.NewGuid(), Today, account, 50m),
+            new GoalSetAside(Guid.NewGuid(), Today, account, -80m),
+        ]));
+        Assert.Empty(goal.SetAsides);
+    }
+
+    [Fact]
     public void FundFrom_KeepsEachAccountOnce()
     {
         var goal = Due(null);

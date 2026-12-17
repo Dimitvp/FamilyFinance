@@ -16,7 +16,7 @@ namespace FamilyFinance.Infrastructure.Persistence.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("FamilyFinance.Domain.Accounts.Account", b =>
                 {
@@ -308,6 +308,13 @@ namespace FamilyFinance.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValue("[]")
                         .HasColumnName("AccountIds");
+
+                    b.Property<string>("_setAsides")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("[]")
+                        .HasColumnName("SetAsides");
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Owner", "FamilyFinance.Domain.Goals.Goal.Owner#Ownership", b1 =>
                         {

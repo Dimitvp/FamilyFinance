@@ -13,9 +13,16 @@ public enum GoalHorizon
 }
 
 /// <summary>
+/// Money put aside for a goal from an account: it stays in the account, but that part of it is the goal's.
+/// A negative amount is money taken back.
+/// </summary>
+public sealed record GoalSetAside(Guid Id, DateOnly On, Guid AccountId, decimal Amount);
+
+/// <summary>
 /// A financial goal as „Умни пари“ asks for one: concrete (an amount), with a date, and in line with one's values
-/// (<see cref="Why"/>). It is filled by the money in the chosen accounts, plus what was put aside elsewhere
-/// (<see cref="SavedElsewhere"/>); money that is invested may grow by <see cref="ExpectedReturnPercent"/> a year.
+/// (<see cref="Why"/>). It is filled by what was set aside for it from accounts (<see cref="SetAsides"/>), by accounts
+/// kept only for it (<see cref="AccountIds"/>, counted in full) and by money kept elsewhere (<see cref="SavedElsewhere"/>);
+/// money that is invested may grow by <see cref="ExpectedReturnPercent"/> a year.
 /// </summary>
 public sealed class Goal : Entity
 {
@@ -25,6 +32,7 @@ public sealed class Goal : Entity
     public const int LongTermYears = 10;
 
     private List<Guid> _accountIds = [];
+    private List<GoalSetAside> _setAsides = [];
 
     public Goal(Guid id, string name, Money target, DateOnly? by, Ownership owner, DateTimeOffset createdAt)
         : base(id)
@@ -59,8 +67,14 @@ public sealed class Goal : Entity
 
     public DateTimeOffset CreatedAt { get; private set; }
 
-    /// <summary>Accounts whose money counts towards the goal.</summary>
+    /// <summary>Accounts kept only for the goal: all their money counts towards it.</summary>
     public IReadOnlyList<Guid> AccountIds => _accountIds;
+
+    /// <summary>What was set aside for the goal from accounts that hold other money too, oldest first.</summary>
+    public IReadOnlyList<GoalSetAside> SetAsides => _setAsides;
+
+    /// <summary>All set aside, in the goal's currency, less what was taken back.</summary>
+    public decimal SetAsideTotal => _setAsides.Sum(s => s.Amount);
 
     /// <summary>Money for the goal kept outside the app's accounts (cash at home, a relative's account).</summary>
     public Money SavedElsewhere { get; private set; }
@@ -105,6 +119,29 @@ public sealed class Goal : Entity
     public void ChangeOwner(Ownership owner) => Owner = owner;
 
     public void FundFrom(IEnumerable<Guid> accountIds) => _accountIds = [.. accountIds.Distinct()];
+
+    /// <summary>Replaces what was set aside. Each entry is a non-zero amount, and more cannot be taken back than was put in.</summary>
+    public void SetAsideFrom(IEnumerable<GoalSetAside> entries)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        var list = entries.OrderBy(e => e.On).ToList();
+        if (list.Any(e => e.Amount == 0m))
+        {
+            throw new DomainException("Заделената сума не може да е 0.");
+        }
+
+        if (list.Sum(e => e.Amount) < 0m)
+        {
+            throw new DomainException("Не може да се вземе обратно повече, отколкото е заделено.");
+        }
+
+        if (list.Select(e => e.Id).Distinct().Count() != list.Count)
+        {
+            throw new DomainException("Едно заделяне е въведено два пъти.");
+        }
+
+        _setAsides = list;
+    }
 
     public void SetSavedElsewhere(Money amount)
     {

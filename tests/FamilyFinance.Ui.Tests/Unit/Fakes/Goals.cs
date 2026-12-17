@@ -6,8 +6,10 @@ namespace FamilyFinance.Ui.Tests.Unit.Fakes;
 /// <summary>Goals for the tests, with only what a test cares about to fill in.</summary>
 internal static class Goals
 {
-    public static GoalView Open(string name, GoalHorizon horizon = GoalHorizon.ShortTerm, IReadOnlyList<Guid>? accountIds = null, Guid? ownerMemberId = null) =>
-        View(name, horizon, accountIds, ownerMemberId, achievedOn: null);
+    public static GoalView Open(
+        string name, GoalHorizon horizon = GoalHorizon.ShortTerm, IReadOnlyList<Guid>? accountIds = null, Guid? ownerMemberId = null,
+        IReadOnlyList<GoalSetAsideView>? setAsides = null) =>
+        View(name, horizon, accountIds, ownerMemberId, achievedOn: null) with { SetAsideEntries = setAsides };
 
     public static GoalView Achieved(string name) =>
         View(name, GoalHorizon.ShortTerm, accountIds: null, ownerMemberId: null, achievedOn: new DateOnly(2026, 1, 15));

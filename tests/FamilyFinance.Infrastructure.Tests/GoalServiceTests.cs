@@ -44,6 +44,48 @@ public sealed class GoalServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SetAsideMoney_CountsOnlyWhatWasSetAside_NotTheAccountsWholeBalance()
+    {
+        var card = await CreateAccountAsync("Allianz Card", 2_000m);
+        var cash = await CreateAccountAsync("Кеш", 400m);
+        await Run(s => s.CreateAsync(new GoalInput("Плочка", null, 350m, new DateOnly(2027, 3, 8), null, [], SetAsides: [
+            new GoalSetAside(Guid.NewGuid(), Today.AddMonths(-1), card, 100m),
+            new GoalSetAside(Guid.NewGuid(), Today, cash, 50m),
+        ]), default));
+
+        var goal = Assert.Single((await Run(s => s.ListAsync(OwnerFilter.Everyone, Today, default))).Goals);
+
+        Assert.Equal(150m, goal.Saved); // not 2 400 - the accounts hold other money too
+        Assert.Equal(150m, goal.SetAsideTotal);
+        Assert.Equal(25m, goal.MonthlyPace); // 150 over the last 6 months
+        Assert.Equal(["Кеш", "Allianz Card"], goal.SetAsides.Select(s => s.AccountName));
+        Assert.Empty(goal.AccountNames);
+        Assert.Empty(goal.OverdrawnAccounts);
+    }
+
+    [Fact]
+    public async Task SettingAsideMoreThanAnAccountHolds_IsFlagged()
+    {
+        var cash = await CreateAccountAsync("Кеш", 100m);
+        await Run(s => s.CreateAsync(new GoalInput("Море", null, 2_000m, Today.AddYears(1), null, [], SetAsides: [new GoalSetAside(Guid.NewGuid(), Today, cash, 80m)]), default));
+        await Run(s => s.CreateAsync(new GoalInput("Кола", null, 9_000m, Today.AddYears(3), null, [], SetAsides: [new GoalSetAside(Guid.NewGuid(), Today, cash, 70m)]), default));
+
+        var goals = (await Run(s => s.ListAsync(OwnerFilter.Everyone, Today, default))).Goals;
+
+        Assert.All(goals, g => Assert.Equal(["Кеш"], g.OverdrawnAccounts));
+    }
+
+    [Fact]
+    public async Task AnUpdateWithoutSetAsides_KeepsThem()
+    {
+        var cash = await CreateAccountAsync("Кеш", 400m);
+        var id = await Run(s => s.CreateAsync(new GoalInput("Море", null, 2_000m, Today.AddYears(1), null, [], SetAsides: [new GoalSetAside(Guid.NewGuid(), Today, cash, 80m)]), default));
+        await Run(s => s.UpdateAsync(id, new GoalInput("Море", "почивка", 2_000m, Today.AddYears(1), null, []), default));
+
+        Assert.Equal(80m, (await Run(s => s.ListAsync(OwnerFilter.Everyone, Today, default))).Goals.Single().Saved);
+    }
+
+    [Fact]
     public async Task TwoGoalsOnOneAccount_AreFlagged_BecauseItsMoneyCountsForBoth()
     {
         var pot = await CreateAccountAsync("Спестовна", 1_000m);

@@ -551,6 +551,9 @@ internal sealed class GoalConfiguration : IEntityTypeConfiguration<Domain.Goals.
         builder.Ignore(g => g.IsAchieved);
         builder.Ignore(g => g.AccountIds);
         builder.Property<List<Guid>>("_accountIds").HasColumnName("AccountIds").AsJson().HasDefaultValue(new List<Guid>());
+        builder.Ignore(g => g.SetAsides);
+        builder.Ignore(g => g.SetAsideTotal);
+        builder.Property<List<Domain.Goals.GoalSetAside>>("_setAsides").HasColumnName("SetAsides").AsJson().HasDefaultValue(new List<Domain.Goals.GoalSetAside>());
     }
 }
 

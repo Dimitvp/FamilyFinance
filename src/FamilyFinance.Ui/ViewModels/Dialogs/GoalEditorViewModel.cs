@@ -44,7 +44,11 @@ public sealed partial class GoalEditorViewModel(IScoped<IGoalService> goals, ISc
 
     public ObservableCollection<OwnerOption> Owners { get; } = [];
 
+    /// <summary>Accounts kept only for this goal: their whole balance counts.</summary>
     public ObservableCollection<AccountToggle> Accounts { get; } = [];
+
+    /// <summary>Money set aside from accounts that hold other money too: only these amounts count.</summary>
+    public GoalSetAsidesEditor SetAsides { get; } = new();
 
     public async Task InitializeForNewAsync()
     {
@@ -71,6 +75,8 @@ public sealed partial class GoalEditorViewModel(IScoped<IGoalService> goals, ISc
         {
             account.IsSelected = goal.AccountIds.Contains(account.Id);
         }
+
+        SetAsides.Show(goal.SetAsides);
 
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(IsEditing));
@@ -113,7 +119,7 @@ public sealed partial class GoalEditorViewModel(IScoped<IGoalService> goals, ISc
 
         var input = new GoalInput(
             Name, Why, target, DateOnly.FromDateTime(By.Value), Owner?.MemberId,
-            [.. Accounts.Where(a => a.IsSelected).Select(a => a.Id)], elsewhere, expected);
+            [.. Accounts.Where(a => a.IsSelected).Select(a => a.Id)], elsewhere, expected, SetAsides.ToInput());
         try
         {
             await goals.RunAsync(service => _editingId is { } id
@@ -157,6 +163,8 @@ public sealed partial class GoalEditorViewModel(IScoped<IGoalService> goals, ISc
         {
             Accounts.Add(new AccountToggle(a.Id, a.Name));
         }
+
+        SetAsides.ShowAccounts(Accounts.Select(a => new SetAsideAccount(a.Id, a.Name)));
     }
 }
 

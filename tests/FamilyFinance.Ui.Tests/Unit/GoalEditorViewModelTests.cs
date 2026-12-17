@@ -95,6 +95,48 @@ public sealed class GoalEditorViewModelTests
     }
 
     [Fact]
+    public async Task SetAside_IsAddedNewestFirst_RemovedOnClick_AndSavedWithTheGoal()
+    {
+        var goal = Goals.Open("Плочка", setAsides: [new GoalSetAsideView(Guid.NewGuid(), new DateOnly(2026, 11, 1), Savings.Id, "Спестовна", 100m)]);
+        _goals.Goals.Add(goal);
+        await _editor.InitializeForEditAsync(goal.Id);
+        var setAsides = _editor.SetAsides;
+        Assert.Equal(Savings.Id, setAsides.Account?.Id);
+
+        setAsides.Amount = "50";
+        setAsides.On = new DateTime(2026, 12, 10);
+        setAsides.AddCommand.Execute(null);
+        setAsides.Amount = "-20";
+        setAsides.On = new DateTime(2026, 10, 1);
+        setAsides.AddCommand.Execute(null);
+
+        Assert.Equal([50m, 100m, -20m], setAsides.Rows.Select(r => r.Amount));
+        Assert.Equal(string.Empty, setAsides.Amount);
+        setAsides.Rows[1].RemoveCommand.Execute(null);
+        await _editor.SaveCommand.ExecuteAsync(null);
+
+        var saved = Assert.Single(_goals.Updated).Input.SetAsides;
+        Assert.NotNull(saved);
+        Assert.Equal([(new DateOnly(2026, 12, 10), 50m), (new DateOnly(2026, 10, 1), -20m)], saved.Select(s => (s.On, s.Amount)));
+        Assert.All(saved, s => Assert.Equal(Savings.Id, s.AccountId));
+    }
+
+    [Fact]
+    public async Task SetAside_WithoutAnAmount_OrTakingBackTooMuch_ShowsAnError()
+    {
+        await _editor.InitializeForNewAsync();
+        var setAsides = _editor.SetAsides;
+
+        setAsides.AddCommand.Execute(null);
+        Assert.NotNull(setAsides.Error);
+
+        setAsides.Amount = "-10";
+        setAsides.AddCommand.Execute(null);
+        Assert.NotNull(setAsides.Error);
+        Assert.Empty(setAsides.Rows);
+    }
+
+    [Fact]
     public async Task Save_RejectedByADomainRule_ShowsTheRule_AndKeepsTheDialogOpen()
     {
         await _editor.InitializeForNewAsync();
