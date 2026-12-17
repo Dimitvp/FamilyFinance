@@ -127,6 +127,7 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
     /// <summary>The rows received but not written yet, each with what it waits for.</summary>
     public async Task<IReadOnlyList<WaitingRecord>> WaitingAsync(CancellationToken cancellationToken)
     {
+        await using var open = await KeepOpenAsync(cancellationToken).ConfigureAwait(false);
         var writer = new RowWriter(db, SyncModel.For(db.Model), []);
         var waiting = await db.Set<SyncPendingRow>().AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
         var explained = new List<WaitingRecord>(waiting.Count);
@@ -146,6 +147,7 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
     /// <returns>The rows queued.</returns>
     public async Task<IReadOnlyList<SyncRecord>> QueueMissingAsync(CancellationToken cancellationToken)
     {
+        await using var open = await KeepOpenAsync(cancellationToken).ConfigureAwait(false);
         var model = SyncModel.For(db.Model);
         var writer = new RowWriter(db, model, []);
         var pending = (await db.Set<SyncPendingRow>().AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false))
@@ -173,6 +175,7 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
     /// <summary>The rows deleted on this device since <paramref name="since"/>, newest first, as they were before.</summary>
     public async Task<IReadOnlyList<DeletedRecord>> DeletedHereAsync(DateTimeOffset since, CancellationToken cancellationToken)
     {
+        await using var open = await KeepOpenAsync(cancellationToken).ConfigureAwait(false);
         var device = await DeviceAsync(cancellationToken).ConfigureAwait(false);
         var model = SyncModel.For(db.Model);
         var writer = new RowWriter(db, model, []);
@@ -192,6 +195,21 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
         }
 
         return deleted;
+    }
+
+    /// <summary>
+    /// The row writer talks to the database through its connection directly. Inside <see cref="ApplyAsync"/> the
+    /// transaction keeps it open; anywhere else it is opened here and closed again when the returned handle is disposed.
+    /// </summary>
+    private async Task<IAsyncDisposable> KeepOpenAsync(CancellationToken cancellationToken)
+    {
+        await db.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        return new ConnectionCloser(db.Database);
+    }
+
+    private sealed class ConnectionCloser(DatabaseFacade database) : IAsyncDisposable
+    {
+        public ValueTask DisposeAsync() => new(database.CloseConnectionAsync());
     }
 
     /// <summary>Set once the rows refused for a name or key that is no longer unique were given another try.</summary>
