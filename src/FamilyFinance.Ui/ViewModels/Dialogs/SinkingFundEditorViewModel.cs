@@ -97,10 +97,18 @@ public sealed partial class SinkingFundEditorViewModel(IScoped<IScheduledPayment
         }
     }
 
+    /// <summary>The first tap on Изтрий only asks.</summary>
+    public DeleteConfirmation DeleteGuard { get; } = new();
+
     [RelayCommand]
     private async Task DeleteAsync()
     {
         if (_editingId is not { } id)
+        {
+            return;
+        }
+
+        if (DeleteGuard.AskFirst())
         {
             return;
         }

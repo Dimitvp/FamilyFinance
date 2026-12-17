@@ -133,9 +133,17 @@ public sealed partial class ReceiptDetailViewModel(
         Host?.Show(editor);
     }
 
+    /// <summary>The first tap on Изтрий only asks.</summary>
+    public DeleteConfirmation DeleteGuard { get; } = new();
+
     [RelayCommand]
     private async Task DeleteAsync()
     {
+        if (DeleteGuard.AskFirst())
+        {
+            return;
+        }
+
         await scopes.RunAsync(async sp =>
         {
             await sp.GetRequiredService<ReceiptService>().DeleteAsync(_id, CancellationToken.None);

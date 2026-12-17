@@ -194,7 +194,9 @@ public static class DependencyInjection
         services.AddSingleton<Application.Sync.ISyncConnection>(sp => sp.GetRequiredService<Sync.SyncConnection>());
         services.AddSingleton<Application.Sync.ISyncCodeFormat, Sync.SyncCodeFormat>();
         services.AddSingleton(new Sync.RelayHttp(new HttpClient { BaseAddress = relay, Timeout = TimeSpan.FromMinutes(2) }));
-        services.AddScoped<Application.Sync.ISyncStore, Sync.EfSyncStore>();
+        services.AddScoped<Sync.EfSyncStore>();
+        services.AddScoped<Application.Sync.ISyncStore>(sp => sp.GetRequiredService<Sync.EfSyncStore>());
+        services.AddScoped<Application.Sync.ISyncCheckup, Sync.SyncCheckup>();
         services.AddScoped<Sync.SyncSnapshot>();
         services.AddScoped<Sync.SpaceRouter>();
         services.AddSingleton<Sync.JoinState>();

@@ -85,7 +85,7 @@
         <Button Classes="danger" Command="{Binding DeleteCommand}" IsVisible="{Binding IsEditing}" Margin="0,0,8,0">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <mi:MaterialIcon Kind="Delete" Width="18" Height="18" />
-            <TextBlock Text="Изтрий" />
+            <TextBlock Text="{Binding DeleteGuard.Label}" />
           </StackPanel>
         </Button>
         <Button Classes="ghost" Command="{Binding SplitCommand}" IsVisible="{Binding CanSplit}"

@@ -151,11 +151,16 @@ public sealed class GoalEditorViewModelTests
     }
 
     [Fact]
-    public async Task Delete_EditedGoal_IsDeleted_AndTheDialogCloses()
+    public async Task Delete_FirstTapOnlyAsks_TheSecondDeletes_AndTheDialogCloses()
     {
         var goal = Goals.Open("Пенсия");
         _goals.Goals.Add(goal);
         await _editor.InitializeForEditAsync(goal.Id);
+
+        await _editor.DeleteCommand.ExecuteAsync(null);
+        Assert.Empty(_goals.Deleted);
+        Assert.Equal("Потвърди изтриването", _editor.DeleteGuard.Label);
+        Assert.False(_host.WasClosed);
 
         await _editor.DeleteCommand.ExecuteAsync(null);
 

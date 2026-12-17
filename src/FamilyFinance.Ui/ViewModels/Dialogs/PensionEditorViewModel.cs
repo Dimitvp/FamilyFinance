@@ -106,10 +106,18 @@ public sealed partial class PensionEditorViewModel(IScoped<IPensionService> pens
         }
     }
 
+    /// <summary>The first tap on Изтрий only asks.</summary>
+    public DeleteConfirmation DeleteGuard { get; } = new();
+
     [RelayCommand]
     private async Task DeleteAsync()
     {
         if (_editingId is not { } id)
+        {
+            return;
+        }
+
+        if (DeleteGuard.AskFirst())
         {
             return;
         }

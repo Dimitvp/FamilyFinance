@@ -273,6 +273,93 @@ public sealed class SyncTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AReceivedRowThatWaits_SaysWhatItWaitsFor()
+    {
+        Guid receiptId;
+        await using (var db = _a.Context())
+        {
+            var receipt = new Receipt(Guid.NewGuid(), "Пример", DateTimeOffset.UnixEpoch.AddDays(20000), new Money(2m, Eur), Ownership.Shared);
+            receipt.AddLine("Хляб", 1m, QuantityUnit.Piece, new Money(2m, Eur), new Money(2m, Eur));
+            db.Receipts.Add(receipt);
+            await db.SaveChangesAsync();
+            receiptId = receipt.Id;
+        }
+
+        await _b.ApplyAsync([.. (await _a.UnpublishedAsync()).Where(e => e.Table == "ReceiptLines")]);
+
+        await using var check = _b.Context();
+        var waiting = Assert.Single(await new EfSyncStore(check, _b.Clock).WaitingAsync(default));
+        Assert.Equal("ReceiptLines", waiting.Table);
+        Assert.Contains($"не е тук: Receipts [\"{receiptId}\"]", waiting.Reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ARowSavedWhileSyncWasOff_IsLoggedByTheCheck_ButBuiltInRowsAreNot()
+    {
+        var ivan = await _a.AddMemberAsync("Иван");
+        Guid account;
+        await using (var off = _a.Context(new SyncSwitch { IsOn = false }))
+        {
+            var saved = new Account(Guid.NewGuid(), "Карта", AccountType.Card, Eur, Ownership.Shared, new Money(10m, Eur));
+            off.Accounts.Add(saved);
+            await off.SaveChangesAsync();
+            account = saved.Id;
+        }
+
+        int logged;
+        await using (var db = _a.Context())
+        {
+            logged = await new SyncSnapshot(db, _a.Clock).LogNeverLoggedAsync(default);
+        }
+
+        Assert.Equal(1, logged); // the account; not Иван (logged when saved), not the built-in categories
+        var rows = (await _a.UnpublishedAsync()).Select(e => e.RowKey).Distinct().ToList();
+        Assert.Equal([$"[\"{ivan}\"]", $"[\"{account}\"]"], rows);
+
+        await SyncAsync(_a);
+        await SyncAsync(_b);
+        Assert.Equal("Карта", (await _b.FindAsync<Account>(account))?.Name);
+    }
+
+    [Fact]
+    public async Task ARowLostWithoutATrace_IsQueuedByTheCheck_AndWrittenAgainByTheNextSync()
+    {
+        var card = await _a.AddAccountAsync("Карта");
+        await SyncAsync(_a);
+        await SyncAsync(_b);
+        await using (var off = _b.Context(new SyncSwitch { IsOn = false }))
+        {
+            off.Remove(await off.Accounts.SingleAsync(a => a.Id == card));
+            await off.SaveChangesAsync(); // gone here, and nothing says so to anyone
+        }
+
+        IReadOnlyList<SyncRecord> queued;
+        await using (var db = _b.Context())
+        {
+            queued = await new EfSyncStore(db, _b.Clock).QueueMissingAsync(default);
+        }
+
+        Assert.Equal("Accounts", Assert.Single(queued).Table);
+        Assert.Contains("Карта", queued[0].Row, StringComparison.Ordinal);
+        Assert.Null(await _b.FindAsync<Account>(card));
+        await _b.ApplyAsync([]);
+        Assert.Equal("Карта", (await _b.FindAsync<Account>(card))?.Name);
+    }
+
+    [Fact]
+    public async Task WhatWasDeletedHere_IsListedWithWhatItWas()
+    {
+        var ivan = await _a.AddMemberAsync("Иван");
+        await _a.DeleteAsync<Member>(ivan);
+
+        await using var db = _a.Context();
+        var deleted = Assert.Single(await new EfSyncStore(db, _a.Clock).DeletedHereAsync(DateTimeOffset.UnixEpoch, default));
+        Assert.Equal("Members", deleted.Table);
+        Assert.Contains("Иван", deleted.Row, StringComparison.Ordinal);
+        Assert.Empty(await new EfSyncStore(db, _a.Clock).DeletedHereAsync(DateTimeOffset.MaxValue, default));
+    }
+
+    [Fact]
     public async Task ChangesAppliedFromAnotherDevice_AreNotSentBackAsLocalChanges()
     {
         await _a.AddMemberAsync("Иван");
@@ -339,8 +426,8 @@ public sealed class SyncTests : IAsyncLifetime
             await db.Database.EnsureCreatedAsync();
         }
 
-        public FinanceDbContext Context() =>
-            new(new DbContextOptionsBuilder<FinanceDbContext>().UseSqlite(_connection).AddInterceptors(new ChangeCaptureInterceptor(Clock)).Options);
+        public FinanceDbContext Context(SyncSwitch? sync = null) =>
+            new(new DbContextOptionsBuilder<FinanceDbContext>().UseSqlite(_connection).AddInterceptors(new ChangeCaptureInterceptor(Clock, sync)).Options);
 
         public void Advance(TimeSpan by) => _time.Now += by;
 
