@@ -28,6 +28,11 @@ public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : Observ
     [ObservableProperty]
     private string? _message;
 
+    /// <summary>On a phone the group list folds away once a group is picked, so its products are not a long scroll down.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GroupsToggleText))]
+    private bool _groupsCollapsed;
+
     private IReadOnlyList<ProductGroupInfo> _shown = [];
     private List<GroupedProductRow> _all = [];
     private List<GroupedProductRow> _matching = [];
@@ -62,6 +67,8 @@ public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : Observ
 
     /// <summary>Products are drawn this many at a time: hundreds of rows made the page slow to open.</summary>
     public const int PageSize = 40;
+
+    public string GroupsToggleText => GroupsCollapsed ? $"Покажи групите ({Groups.Count})" : "Скрий групите";
 
     public string ProductsTitle => Selected is null ? "Избери група" : $"Продукти в „{Selected.Name}“";
 
@@ -98,6 +105,7 @@ public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : Observ
         }
 
         Selected = Groups.FirstOrDefault(g => string.Equals(g.Name, keep, StringComparison.OrdinalIgnoreCase)) ?? Groups.FirstOrDefault();
+        OnPropertyChanged(nameof(GroupsToggleText));
     }
 
     /// <summary>Top-level expense categories, then their subcategories as „Храна › Алкохол“.</summary>
@@ -129,7 +137,14 @@ public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : Observ
         _ = LoadProductsAsync();
     }
 
-    private void Select(ProductGroupRow row) => Selected = row;
+    private void Select(ProductGroupRow row)
+    {
+        Selected = row;
+        GroupsCollapsed = true;
+    }
+
+    [RelayCommand]
+    private void ToggleGroups() => GroupsCollapsed = !GroupsCollapsed;
 
     private async Task LoadProductsAsync()
     {

@@ -37,7 +37,25 @@
       <Setter Property="Grid.ColumnSpan" Value="2" />
       <Setter Property="Width" Value="NaN" />
     </Style>
-    <Style Selector="Grid.compact :is(Control).productgroup"><Setter Property="Width" Value="150" /></Style>
+    <!-- Phone: the group box goes under the product's name, full width, so the name can be read -->
+    <Style Selector="StackPanel.productgroup">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Width" Value="200" />
+    </Style>
+    <Style Selector="Grid.compact StackPanel.productgroup">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Width" Value="NaN" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+    <Style Selector="Grid.compact TextBlock.productname">
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <!-- Phone: the group list folds away once a group is picked; on a computer it is always there, beside the products -->
+    <Style Selector="Button#GroupsToggle"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Grid.compact Button#GroupsToggle"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="Grid.compact StackPanel#GroupsBody.collapsed"><Setter Property="IsVisible" Value="False" /></Style>
   </UserControl.Styles>
 
   <ScrollViewer Padding="0,0,8,0">
@@ -50,6 +68,15 @@
       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
         <Border x:Name="GroupsCard" Classes="card" Padding="8" VerticalAlignment="Top" Width="380">
           <StackPanel Spacing="6">
+            <Button x:Name="GroupsToggle" Classes="ghost" Command="{Binding ToggleGroupsCommand}" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <mi:MaterialIcon Kind="ChevronDown" Width="18" Height="18" IsVisible="{Binding GroupsCollapsed}" />
+                <mi:MaterialIcon Kind="ChevronUp" Width="18" Height="18" IsVisible="{Binding !GroupsCollapsed}" />
+                <TextBlock Text="{Binding GroupsToggleText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <StackPanel x:Name="GroupsBody" Spacing="6" Classes.collapsed="{Binding GroupsCollapsed}">
             <Grid ColumnDefinitions="*,Auto" Margin="4,0,0,4">
               <TextBox Text="{Binding NewGroupName}" PlaceholderText="Нова група…" />
               <Button Grid.Column="1" Classes="ghost" Command="{Binding CreateCommand}" ToolTip.Tip="Добави групата" Margin="4,0,0,0">
@@ -76,6 +103,7 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            </StackPanel>
           </StackPanel>
         </Border>
 
@@ -98,12 +126,12 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="p:GroupedProductRow">
                   <Border Classes="prow">
-                  <Grid ColumnDefinitions="*,Auto">
+                  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                     <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
-                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="productname" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                       <TextBlock Text="{Binding Info}" Classes="muted" FontSize="11" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="2" Classes="productgroup" Width="200">
+                    <StackPanel Spacing="2" Classes="productgroup">
                       <!-- A plain button until clicked: a group box on every row of a long list made the page slow to draw -->
                       <Button Classes="groupfield" Command="{Binding EditCommand}" IsVisible="{Binding !IsEditing}" HorizontalAlignment="Stretch"
                               HorizontalContentAlignment="Left" ToolTip.Tip="Смени групата">

@@ -5,6 +5,21 @@
              xmlns:q="using:FamilyFinance.Application.Queries"
              x:Class="FamilyFinance.Ui.Views.Dialogs.SplitEditorView"
              x:DataType="d:SplitEditorViewModel">
+  <UserControl.Styles>
+    <!-- Wide: category, amount and buttons on one line. Phone: the category on its own line, so its name can be read -->
+    <Style Selector="TextBox.splitamount"><Setter Property="Grid.Column" Value="2" /></Style>
+    <Style Selector="Button.splitfill"><Setter Property="Grid.Column" Value="3" /></Style>
+    <Style Selector="Button.splitremove"><Setter Property="Grid.Column" Value="4" /></Style>
+    <Style Selector="Grid.compact ComboBox.splitcategory"><Setter Property="Grid.ColumnSpan" Value="5" /></Style>
+    <Style Selector="Grid.compact TextBox.splitamount">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="3" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+    <Style Selector="Grid.compact Button.splitfill"><Setter Property="Grid.Row" Value="1" /></Style>
+    <Style Selector="Grid.compact Button.splitremove"><Setter Property="Grid.Row" Value="1" /></Style>
+  </UserControl.Styles>
   <!-- Scrolls when taller than the screen (a phone); otherwise just its content -->
   <ScrollViewer Padding="0,0,8,0">
     <DockPanel>
@@ -35,18 +50,18 @@
       <ItemsControl ItemsSource="{Binding Rows}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="d:SplitRowViewModel">
-            <Grid ColumnDefinitions="*,8,96,Auto,Auto" Margin="0,3">
-              <ComboBox ItemsSource="{Binding $parent[UserControl].((d:SplitEditorViewModel)DataContext).Categories}" SelectedItem="{Binding Category}"
+            <Grid ColumnDefinitions="*,8,96,Auto,Auto" RowDefinitions="Auto,Auto" Margin="0,3">
+              <ComboBox Classes="splitcategory" ItemsSource="{Binding $parent[UserControl].((d:SplitEditorViewModel)DataContext).Categories}" SelectedItem="{Binding Category}"
                         HorizontalAlignment="Stretch" PlaceholderText="категория">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="q:CategoryOption"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
-              <TextBox Grid.Column="2" Text="{Binding Amount}" PlaceholderText="сума" TextAlignment="Right" />
-              <Button Grid.Column="3" Classes="ghost" Command="{Binding FillRemainingCommand}" ToolTip.Tip="Сложи тук остатъка" Margin="4,0,0,0">
+              <TextBox Classes="splitamount" Text="{Binding Amount}" PlaceholderText="сума" TextAlignment="Right" />
+              <Button Classes="ghost splitfill" Command="{Binding FillRemainingCommand}" ToolTip.Tip="Сложи тук остатъка" Margin="4,0,0,0">
                 <mi:MaterialIcon Kind="ArrowCollapseLeft" Width="16" Height="16" />
               </Button>
-              <Button Grid.Column="4" Classes="ghost" Command="{Binding RemoveCommand}" ToolTip.Tip="Махни реда">
+              <Button Classes="ghost splitremove" Command="{Binding RemoveCommand}" ToolTip.Tip="Махни реда">
                 <mi:MaterialIcon Kind="Delete" Width="16" Height="16" />
               </Button>
             </Grid>
