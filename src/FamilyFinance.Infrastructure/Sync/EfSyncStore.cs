@@ -138,6 +138,62 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
         return explained;
     }
 
+    /// <summary>
+    /// Rows the log says are here (created, never deleted) but are not: removed while this device's sync was off, so no
+    /// deletion was ever logged, and no later sync writes them again. They are put among the waiting rows, so the next
+    /// sync writes them as it would any row that arrived. Rows whose parent was deleted stay away, as they would on arrival.
+    /// </summary>
+    /// <returns>The rows queued.</returns>
+    public async Task<IReadOnlyList<SyncRecord>> QueueMissingAsync(CancellationToken cancellationToken)
+    {
+        var model = SyncModel.For(db.Model);
+        var writer = new RowWriter(db, model, []);
+        var pending = (await db.Set<SyncPendingRow>().AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false))
+            .Select(p => (p.TableName, p.RowKey)).ToHashSet();
+        var rows = await db.Set<SyncEventRecord>().AsNoTracking()
+            .GroupBy(e => new { e.TableName, e.RowKey })
+            .Select(g => new { g.Key.TableName, g.Key.RowKey, Deleted = g.Max(e => e.ColumnName == ChangeEvent.Deleted ? 1 : 0) })
+            .Where(r => r.Deleted == 0)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var queued = new List<SyncRecord>();
+        foreach (var row in rows.Where(r => !pending.Contains((r.TableName, r.RowKey))))
+        {
+            if (model.Find(row.TableName) is { } table && await writer.CanComeBackAsync(table, row.RowKey, cancellationToken).ConfigureAwait(false))
+            {
+                db.Set<SyncPendingRow>().Add(new SyncPendingRow { TableName = row.TableName, RowKey = row.RowKey });
+                queued.Add(new SyncRecord(row.TableName, await writer.DescribeAsync(table, row.RowKey, cancellationToken).ConfigureAwait(false)));
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return queued;
+    }
+
+    /// <summary>The rows deleted on this device since <paramref name="since"/>, newest first, as they were before.</summary>
+    public async Task<IReadOnlyList<DeletedRecord>> DeletedHereAsync(DateTimeOffset since, CancellationToken cancellationToken)
+    {
+        var device = await DeviceAsync(cancellationToken).ConfigureAwait(false);
+        var model = SyncModel.For(db.Model);
+        var writer = new RowWriter(db, model, []);
+        var tombstones = await db.Set<SyncEventRecord>().AsNoTracking()
+            .Where(e => e.Device == device && e.ColumnName == ChangeEvent.Deleted)
+            .Select(e => new { e.TableName, e.RowKey, e.Clock })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var deleted = new List<DeletedRecord>();
+        foreach (var t in tombstones
+            .Select(t => (t.TableName, t.RowKey, At: DateTimeOffset.FromUnixTimeMilliseconds(HlcTimestamp.Parse(t.Clock).WallMilliseconds)))
+            .Where(t => t.At >= since)
+            .OrderByDescending(t => t.At))
+        {
+            var row = model.Find(t.TableName) is { } table ? await writer.DescribeAsync(table, t.RowKey, cancellationToken).ConfigureAwait(false) : t.RowKey;
+            deleted.Add(new DeletedRecord(t.TableName, row, t.At));
+        }
+
+        return deleted;
+    }
+
     /// <summary>Set once the rows refused for a name or key that is no longer unique were given another try.</summary>
     internal const string RetriedKey = "sync.retried-unique";
 
@@ -325,6 +381,23 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
                 ParentState.Missing => $"записът, към който сочи, не е тук: {parent}",
                 _ => "нищо не липсва; ще се запише при следващата синхронизация",
             });
+        }
+
+        /// <summary>What the log says about the row, in the fields a person recognises it by; its key when it says nothing.</summary>
+        public async Task<string> DescribeAsync(SyncTable table, string rowKey, CancellationToken cancellationToken) =>
+            Describe(await WinnersAsync(table, rowKey, cancellationToken).ConfigureAwait(false)) ?? rowKey;
+
+        /// <summary>The row is not here, but all it needs to be written again is: its creation and its parents.</summary>
+        public async Task<bool> CanComeBackAsync(SyncTable table, string rowKey, CancellationToken cancellationToken)
+        {
+            if (await ExistsAsync(table, SyncModel.ParseRowKey(rowKey, table.Key), cancellationToken).ConfigureAwait(false))
+            {
+                return false;
+            }
+
+            var winners = await WinnersAsync(table, rowKey, cancellationToken).ConfigureAwait(false);
+            return table.Required.All(c => winners.TryGetValue(c.Name, out var w) && w.Value is not null)
+                && (await ParentsAsync(table, winners, cancellationToken).ConfigureAwait(false)).State != ParentState.Deleted;
         }
 
         /// <summary>The fields a person recognises a row by, as far as the log has them.</summary>

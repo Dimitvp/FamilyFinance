@@ -40,7 +40,10 @@
         <Button Classes="danger" Command="{Binding DeleteCommand}" ToolTip.Tip="Изтрий бележката">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <mi:MaterialIcon Kind="Delete" Width="18" Height="18" />
-            <TextBlock Classes="wideonly" Text="Изтрий бележката" />
+            <Panel IsVisible="{Binding !DeleteGuard.IsAsking}">
+              <TextBlock Classes="wideonly" Text="Изтрий бележката" />
+            </Panel>
+            <TextBlock Text="{Binding DeleteGuard.Label}" IsVisible="{Binding DeleteGuard.IsAsking}" />
           </StackPanel>
         </Button>
         <Button Grid.Column="1" Classes="ghost" Command="{Binding EditCommand}" Margin="8,0,0,0"

@@ -6,10 +6,23 @@ namespace FamilyFinance.Application.Sync;
 /// <param name="Reason">What it waits for, in words.</param>
 public sealed record WaitingRecord(string Table, string Row, string Reason);
 
+/// <summary>A record, as a person recognises it.</summary>
+/// <param name="Row">What the record says about itself (amount, note, name).</param>
+public sealed record SyncRecord(string Table, string Row);
+
+/// <summary>A record deleted on this device, and when.</summary>
+public sealed record DeletedRecord(string Table, string Row, DateTimeOffset DeletedAt);
+
 /// <param name="Unsent">Records with changes made on this device that were not handed to the server yet.</param>
 /// <param name="Waiting">Received records that cannot be written yet.</param>
 /// <param name="Resent">Records that had never got into the change log (so no other device had them) and were logged now.</param>
-public sealed record SyncCheckupResult(int Unsent, IReadOnlyList<WaitingRecord> Waiting, int Resent);
+/// <param name="Restored">Records the other devices have but this one had lost without a trace; the next sync brings them back.</param>
+/// <param name="DeletedHere">Records deleted on this device lately, newest first.</param>
+public sealed record SyncCheckupResult(int Unsent, IReadOnlyList<WaitingRecord> Waiting, int Resent, IReadOnlyList<SyncRecord> Restored, IReadOnlyList<DeletedRecord> DeletedHere)
+{
+    /// <summary>How far back <see cref="DeletedHere"/> looks.</summary>
+    public static readonly TimeSpan DeletedLookBack = TimeSpan.FromDays(30);
+}
 
 /// <summary>Looks for what keeps devices apart, and sends what was never sent.</summary>
 public interface ISyncCheckup

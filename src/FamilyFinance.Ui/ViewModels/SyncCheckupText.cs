@@ -25,11 +25,31 @@ public static class SyncCheckupText
             text.AppendLine().Append(CultureInfo.InvariantCulture, $"• {waiting.Table}: {waiting.Row}. {waiting.Reason}.");
         }
 
-        if (result.Waiting.Count > Listed)
+        AppendRest(text, result.Waiting.Count);
+
+        text.AppendLine().Append(CultureInfo.InvariantCulture, $"Записи, които липсваха тук без следа: {(result.Restored.Count == 0 ? "няма" : $"{result.Restored.Count}. Връщат се сега")}.");
+        foreach (var restored in result.Restored.Take(Listed))
         {
-            text.AppendLine().Append(CultureInfo.InvariantCulture, $"…и още {result.Waiting.Count - Listed}.");
+            text.AppendLine().Append(CultureInfo.InvariantCulture, $"• {restored.Table}: {restored.Row}.");
         }
 
+        AppendRest(text, result.Restored.Count);
+
+        text.AppendLine().Append(CultureInfo.InvariantCulture, $"Изтрити на това устройство за последните {SyncCheckupResult.DeletedLookBack.Days} дни: {(result.DeletedHere.Count == 0 ? "няма" : result.DeletedHere.Count.ToString(CultureInfo.InvariantCulture))}.");
+        foreach (var deleted in result.DeletedHere.Take(Listed))
+        {
+            text.AppendLine().Append(CultureInfo.InvariantCulture, $"• {deleted.DeletedAt.ToLocalTime():dd.MM HH:mm} {deleted.Table}: {deleted.Row}.");
+        }
+
+        AppendRest(text, result.DeletedHere.Count);
         return text.ToString();
+    }
+
+    private static void AppendRest(StringBuilder text, int count)
+    {
+        if (count > Listed)
+        {
+            text.AppendLine().Append(CultureInfo.InvariantCulture, $"…и още {count - Listed}.");
+        }
     }
 }

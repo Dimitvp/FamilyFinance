@@ -322,6 +322,44 @@ public sealed class SyncTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ARowLostWithoutATrace_IsQueuedByTheCheck_AndWrittenAgainByTheNextSync()
+    {
+        var card = await _a.AddAccountAsync("Карта");
+        await SyncAsync(_a);
+        await SyncAsync(_b);
+        await using (var off = _b.Context(new SyncSwitch { IsOn = false }))
+        {
+            off.Remove(await off.Accounts.SingleAsync(a => a.Id == card));
+            await off.SaveChangesAsync(); // gone here, and nothing says so to anyone
+        }
+
+        IReadOnlyList<SyncRecord> queued;
+        await using (var db = _b.Context())
+        {
+            queued = await new EfSyncStore(db, _b.Clock).QueueMissingAsync(default);
+        }
+
+        Assert.Equal("Accounts", Assert.Single(queued).Table);
+        Assert.Contains("Карта", queued[0].Row, StringComparison.Ordinal);
+        Assert.Null(await _b.FindAsync<Account>(card));
+        await _b.ApplyAsync([]);
+        Assert.Equal("Карта", (await _b.FindAsync<Account>(card))?.Name);
+    }
+
+    [Fact]
+    public async Task WhatWasDeletedHere_IsListedWithWhatItWas()
+    {
+        var ivan = await _a.AddMemberAsync("Иван");
+        await _a.DeleteAsync<Member>(ivan);
+
+        await using var db = _a.Context();
+        var deleted = Assert.Single(await new EfSyncStore(db, _a.Clock).DeletedHereAsync(DateTimeOffset.UnixEpoch, default));
+        Assert.Equal("Members", deleted.Table);
+        Assert.Contains("Иван", deleted.Row, StringComparison.Ordinal);
+        Assert.Empty(await new EfSyncStore(db, _a.Clock).DeletedHereAsync(DateTimeOffset.MaxValue, default));
+    }
+
+    [Fact]
     public async Task ChangesAppliedFromAnotherDevice_AreNotSentBackAsLocalChanges()
     {
         await _a.AddMemberAsync("Иван");
