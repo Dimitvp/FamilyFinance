@@ -1,6 +1,8 @@
 using FamilyFinance.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
+using FamilyFinance.Application.Sync;
 
 namespace FamilyFinance.Infrastructure.Sync;
 
@@ -33,7 +35,35 @@ public sealed class SyncSnapshot(FinanceDbContext db, SyncClock clocks)
             return 0;
         }
 
-        foreach (var type in db.Model.GetEntityTypes().Where(t => t.BaseType is null && !t.IsOwned() && t.FindPrimaryKey() is not null && !SyncModel.IsOwn(t.ClrType) && !t.HasSharedClrType))
+        var (stamp, events) = await LogRowsAsync(_ => true, cancellationToken).ConfigureAwait(false);
+        db.Set<SyncStateRecord>().Add(new SyncStateRecord { Key = TakenKey, Value = stamp.ToString() });
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return events.Count;
+    }
+
+    /// <summary>
+    /// Rows that never got into the change log, so no other device has them: saved while this device was not
+    /// connected, or while its sync was off because the identity could not be read at start. They are logged now.
+    /// Built-in rows are left out: every device has them, and a new clock on one would undo another device's edit.
+    /// </summary>
+    /// <returns>The rows logged.</returns>
+    public async Task<int> LogNeverLoggedAsync(CancellationToken cancellationToken)
+    {
+        var logged = (await db.Set<SyncEventRecord>().AsNoTracking()
+                .Select(e => new { e.TableName, e.RowKey }).Distinct()
+                .ToListAsync(cancellationToken).ConfigureAwait(false))
+            .Select(e => (e.TableName, e.RowKey))
+            .Concat(BuiltInRows())
+            .ToHashSet();
+        var (_, events) = await LogRowsAsync(e => !logged.Contains((e.Table, e.RowKey)), cancellationToken).ConfigureAwait(false);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return events.DistinctBy(e => (e.Table, e.RowKey)).Count();
+    }
+
+    /// <summary>Puts every column of the rows <paramref name="include"/> picks into the log, under one new clock; saved by the caller.</summary>
+    private async Task<(HlcTimestamp Clock, List<ChangeEvent> Events)> LogRowsAsync(Func<ChangeEvent, bool> include, CancellationToken cancellationToken)
+    {
+        foreach (var type in SyncedTypes())
         {
             var set = (IQueryable<object>)typeof(DbContext).GetMethod(nameof(DbContext.Set), Type.EmptyTypes)!.MakeGenericMethod(type.ClrType).Invoke(db, null)!;
             await set.AsTracking().LoadAsync(cancellationToken).ConfigureAwait(false);
@@ -42,6 +72,7 @@ public sealed class SyncSnapshot(FinanceDbContext db, SyncClock clocks)
         var stamp = (await clocks.GetAsync(db, cancellationToken).ConfigureAwait(false)).Tick();
         var events = ChangeCaptureInterceptor.Tracked(db, e => e.State == EntityState.Unchanged)
             .SelectMany(x => ChangeCaptureInterceptor.Events(x.Entry, x.Table, stamp))
+            .Where(include)
             .ToList();
         db.ChangeTracker.Clear();
         db.Set<SyncEventRecord>().AddRange(events.Select(e => new SyncEventRecord
@@ -53,9 +84,29 @@ public sealed class SyncSnapshot(FinanceDbContext db, SyncClock clocks)
             Clock = e.Clock.ToString(),
             Device = e.Clock.Device,
         }));
-        db.Set<SyncStateRecord>().Add(new SyncStateRecord { Key = TakenKey, Value = stamp.ToString() });
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return events.Count;
+        return (stamp, events);
+    }
+
+    private IEnumerable<IEntityType> SyncedTypes() =>
+        db.Model.GetEntityTypes().Where(t => t.BaseType is null && !t.IsOwned() && t.FindPrimaryKey() is not null && !SyncModel.IsOwn(t.ClrType) && !t.HasSharedClrType);
+
+    /// <summary>The rows the database is made with (seed data), as the change log names them.</summary>
+    private IEnumerable<(string Table, string RowKey)> BuiltInRows()
+    {
+        var designModel = db.GetService<IDesignTimeModel>().Model; // seed data is kept only there
+        foreach (var type in SyncedTypes())
+        {
+            if (type.GetTableName() is not { } table || designModel.FindEntityType(type.Name) is not { } design)
+            {
+                continue;
+            }
+
+            var key = type.FindPrimaryKey()!.Properties;
+            foreach (var seed in design.GetSeedData())
+            {
+                yield return (table, SyncModel.RowKey(key.Select(p => SyncModel.ToProvider(p, seed[p.Name]))));
+            }
+        }
     }
 
     /// <summary>A device that joined gets everything from the relay; it has nothing of its own to copy.</summary>
@@ -71,9 +122,8 @@ public sealed class SyncSnapshot(FinanceDbContext db, SyncClock clocks)
     /// <summary>True when nothing but the built-in rows is here: the only kind of database that may join a family.</summary>
     public async Task<bool> IsEmptyAsync(CancellationToken cancellationToken)
     {
-        var designModel = db.GetService<Microsoft.EntityFrameworkCore.Metadata.IDesignTimeModel>().Model; // seed data is kept only there
-        foreach (var type in db.Model.GetEntityTypes().Where(t => t.BaseType is null && !t.IsOwned() && t.FindPrimaryKey() is not null && !SyncModel.IsOwn(t.ClrType) && !t.HasSharedClrType
-            && designModel.FindEntityType(t.Name)?.GetSeedData().Any() != true))
+        var designModel = db.GetService<IDesignTimeModel>().Model; // seed data is kept only there
+        foreach (var type in SyncedTypes().Where(t => designModel.FindEntityType(t.Name)?.GetSeedData().Any() != true))
         {
             var set = (IQueryable<object>)typeof(DbContext).GetMethod(nameof(DbContext.Set), Type.EmptyTypes)!.MakeGenericMethod(type.ClrType).Invoke(db, null)!;
             if (await set.AnyAsync(cancellationToken).ConfigureAwait(false))

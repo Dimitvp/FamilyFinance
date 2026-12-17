@@ -124,6 +124,76 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
             outcome.Values.Count(o => o.Kind == RowOutcomeKind.Rejected));
     }
 
+    /// <summary>The rows received but not written yet, each with what it waits for.</summary>
+    public async Task<IReadOnlyList<WaitingRecord>> WaitingAsync(CancellationToken cancellationToken)
+    {
+        var writer = new RowWriter(db, SyncModel.For(db.Model), []);
+        var waiting = await db.Set<SyncPendingRow>().AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
+        var explained = new List<WaitingRecord>(waiting.Count);
+        foreach (var row in waiting)
+        {
+            explained.Add(await writer.ExplainAsync(row.TableName, row.RowKey, cancellationToken).ConfigureAwait(false));
+        }
+
+        return explained;
+    }
+
+    /// <summary>
+    /// Rows the log says are here (created, never deleted) but are not: removed while this device's sync was off, so no
+    /// deletion was ever logged, and no later sync writes them again. They are put among the waiting rows, so the next
+    /// sync writes them as it would any row that arrived. Rows whose parent was deleted stay away, as they would on arrival.
+    /// </summary>
+    /// <returns>The rows queued.</returns>
+    public async Task<IReadOnlyList<SyncRecord>> QueueMissingAsync(CancellationToken cancellationToken)
+    {
+        var model = SyncModel.For(db.Model);
+        var writer = new RowWriter(db, model, []);
+        var pending = (await db.Set<SyncPendingRow>().AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false))
+            .Select(p => (p.TableName, p.RowKey)).ToHashSet();
+        var rows = await db.Set<SyncEventRecord>().AsNoTracking()
+            .GroupBy(e => new { e.TableName, e.RowKey })
+            .Select(g => new { g.Key.TableName, g.Key.RowKey, Deleted = g.Max(e => e.ColumnName == ChangeEvent.Deleted ? 1 : 0) })
+            .Where(r => r.Deleted == 0)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var queued = new List<SyncRecord>();
+        foreach (var row in rows.Where(r => !pending.Contains((r.TableName, r.RowKey))))
+        {
+            if (model.Find(row.TableName) is { } table && await writer.CanComeBackAsync(table, row.RowKey, cancellationToken).ConfigureAwait(false))
+            {
+                db.Set<SyncPendingRow>().Add(new SyncPendingRow { TableName = row.TableName, RowKey = row.RowKey });
+                queued.Add(new SyncRecord(row.TableName, await writer.DescribeAsync(table, row.RowKey, cancellationToken).ConfigureAwait(false)));
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return queued;
+    }
+
+    /// <summary>The rows deleted on this device since <paramref name="since"/>, newest first, as they were before.</summary>
+    public async Task<IReadOnlyList<DeletedRecord>> DeletedHereAsync(DateTimeOffset since, CancellationToken cancellationToken)
+    {
+        var device = await DeviceAsync(cancellationToken).ConfigureAwait(false);
+        var model = SyncModel.For(db.Model);
+        var writer = new RowWriter(db, model, []);
+        var tombstones = await db.Set<SyncEventRecord>().AsNoTracking()
+            .Where(e => e.Device == device && e.ColumnName == ChangeEvent.Deleted)
+            .Select(e => new { e.TableName, e.RowKey, e.Clock })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var deleted = new List<DeletedRecord>();
+        foreach (var t in tombstones
+            .Select(t => (t.TableName, t.RowKey, At: DateTimeOffset.FromUnixTimeMilliseconds(HlcTimestamp.Parse(t.Clock).WallMilliseconds)))
+            .Where(t => t.At >= since)
+            .OrderByDescending(t => t.At))
+        {
+            var row = model.Find(t.TableName) is { } table ? await writer.DescribeAsync(table, t.RowKey, cancellationToken).ConfigureAwait(false) : t.RowKey;
+            deleted.Add(new DeletedRecord(t.TableName, row, t.At));
+        }
+
+        return deleted;
+    }
+
     /// <summary>Set once the rows refused for a name or key that is no longer unique were given another try.</summary>
     internal const string RetriedKey = "sync.retried-unique";
 
@@ -263,7 +333,7 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
                     return new RowOutcome(RowOutcomeKind.Waiting); // its creation has not arrived
                 }
 
-                switch (await ParentsAsync(table, winners, cancellationToken).ConfigureAwait(false))
+                switch ((await ParentsAsync(table, winners, cancellationToken).ConfigureAwait(false)).State)
                 {
                     case ParentState.Deleted:
                         return new RowOutcome(RowOutcomeKind.Unchanged); // its parent is gone; so is it
@@ -281,6 +351,64 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
                 // SQLite keeps the transaction usable after a failed statement; the row stays as it was.
                 return new RowOutcome(RowOutcomeKind.Rejected);
             }
+        }
+
+        /// <summary>Why a row that is waiting cannot be written, and what it says about itself.</summary>
+        public async Task<WaitingRecord> ExplainAsync(string tableName, string rowKey, CancellationToken cancellationToken)
+        {
+            if (model.Find(tableName) is not { } table)
+            {
+                return new WaitingRecord(tableName, rowKey, "таблица, която тази версия не познава; ще се запише след обновяване");
+            }
+
+            var winners = await WinnersAsync(table, rowKey, cancellationToken).ConfigureAwait(false);
+            var row = Describe(winners) ?? rowKey;
+            if (await IsTombstonedAsync(tableName, rowKey, cancellationToken).ConfigureAwait(false))
+            {
+                return new WaitingRecord(tableName, row, "изтрит е, но още стои в списъка на чакащите");
+            }
+
+            var missing = table.Required.Where(c => !winners.ContainsKey(c.Name)).Select(c => c.Name).ToList();
+            if (missing.Count > 0)
+            {
+                return new WaitingRecord(tableName, row, $"създаването му не е пристигнало (липсва {string.Join(", ", missing)})");
+            }
+
+            var (state, parent) = await ParentsAsync(table, winners, cancellationToken).ConfigureAwait(false);
+            return new WaitingRecord(tableName, row, state switch
+            {
+                ParentState.Deleted => $"записът, към който сочи, е изтрит: {parent}",
+                ParentState.Missing => $"записът, към който сочи, не е тук: {parent}",
+                _ => "нищо не липсва; ще се запише при следващата синхронизация",
+            });
+        }
+
+        /// <summary>What the log says about the row, in the fields a person recognises it by; its key when it says nothing.</summary>
+        public async Task<string> DescribeAsync(SyncTable table, string rowKey, CancellationToken cancellationToken) =>
+            Describe(await WinnersAsync(table, rowKey, cancellationToken).ConfigureAwait(false)) ?? rowKey;
+
+        /// <summary>The row is not here, but all it needs to be written again is: its creation and its parents.</summary>
+        public async Task<bool> CanComeBackAsync(SyncTable table, string rowKey, CancellationToken cancellationToken)
+        {
+            if (await ExistsAsync(table, SyncModel.ParseRowKey(rowKey, table.Key), cancellationToken).ConfigureAwait(false))
+            {
+                return false;
+            }
+
+            var winners = await WinnersAsync(table, rowKey, cancellationToken).ConfigureAwait(false);
+            return table.Required.All(c => winners.TryGetValue(c.Name, out var w) && w.Value is not null)
+                && (await ParentsAsync(table, winners, cancellationToken).ConfigureAwait(false)).State != ParentState.Deleted;
+        }
+
+        /// <summary>The fields a person recognises a row by, as far as the log has them.</summary>
+        private static string? Describe(Dictionary<string, (object? Value, HlcTimestamp Clock)> winners)
+        {
+            string[] telling = ["Name", "Amount", "Currency", "Description", "Note"];
+            var parts = telling
+                .Select(c => winners.TryGetValue(c, out var w) ? Convert.ToString(w.Value, System.Globalization.CultureInfo.InvariantCulture) : null)
+                .Where(v => !string.IsNullOrWhiteSpace(v))
+                .ToList();
+            return parts.Count == 0 ? null : string.Join(" ", parts);
         }
 
         /// <summary>Fills the empty fields of <paramref name="table"/> whose latest logged value is not empty.</summary>
@@ -375,7 +503,8 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
             Deleted,
         }
 
-        private async Task<ParentState> ParentsAsync(SyncTable table, Dictionary<string, (object? Value, HlcTimestamp Clock)> winners, CancellationToken cancellationToken)
+        /// <returns>The state of the first parent that is not there, with its table and key; or Present.</returns>
+        private async Task<(ParentState State, string? Parent)> ParentsAsync(SyncTable table, Dictionary<string, (object? Value, HlcTimestamp Clock)> winners, CancellationToken cancellationToken)
         {
             foreach (var fk in table.ForeignKeys)
             {
@@ -388,18 +517,18 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
                 if (parent.Key.Select(k => k.Name).SequenceEqual(fk.PrincipalColumns)
                     && await IsTombstonedAsync(parent.Name, SyncModel.RowKey(parentKey), cancellationToken).ConfigureAwait(false))
                 {
-                    return ParentState.Deleted;
+                    return (ParentState.Deleted, $"{parent.Name} {SyncModel.RowKey(parentKey)}");
                 }
 
                 var filter = string.Join(" AND ", fk.PrincipalColumns.Select((c, i) => $"{Quote(c)} = @k{i}"));
                 var parameters = fk.PrincipalColumns.Select((c, i) => Parameter($"@k{i}", parent.Columns[c], parentKey[i]));
                 if (await ScalarAsync($"SELECT COUNT(*) FROM {Quote(parent.Name)} WHERE {filter}", [.. parameters], cancellationToken).ConfigureAwait(false) == 0)
                 {
-                    return ParentState.Missing;
+                    return (ParentState.Missing, $"{parent.Name} {SyncModel.RowKey(parentKey)}");
                 }
             }
 
-            return ParentState.Present;
+            return (ParentState.Present, null);
         }
 
         private Task<bool> IsTombstonedAsync(string table, string rowKey, CancellationToken cancellationToken) =>

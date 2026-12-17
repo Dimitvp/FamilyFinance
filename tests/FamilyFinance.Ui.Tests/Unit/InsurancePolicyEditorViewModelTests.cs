@@ -69,6 +69,8 @@ public sealed class InsurancePolicyEditorViewModelTests
         _state.DataChanged += (_, _) => dataChanged = true;
 
         await _editor.DeleteCommand.ExecuteAsync(null);
+        Assert.Empty(_insurance.Deleted); // the first tap only asks
+        await _editor.DeleteCommand.ExecuteAsync(null);
 
         Assert.Equal([id], _insurance.Deleted);
         Assert.True(dataChanged);

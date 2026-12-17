@@ -79,6 +79,8 @@ public sealed class SinkingFundEditorViewModelTests
         _state.DataChanged += (_, _) => dataChanged = true;
 
         await _editor.DeleteCommand.ExecuteAsync(null);
+        Assert.Empty(_funds.Deleted); // the first tap only asks
+        await _editor.DeleteCommand.ExecuteAsync(null);
 
         Assert.Equal([fund.Id], _funds.Deleted);
         Assert.True(dataChanged);

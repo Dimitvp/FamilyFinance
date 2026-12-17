@@ -83,8 +83,12 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private string? _status;
 
+    /// <summary>What the last "Провери синхронизацията" found on this device.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(DeleteFamilyCommand), nameof(CreateCommand), nameof(JoinCommand), nameof(ConfirmAuthenticatorCommand), nameof(SyncNowCommand), nameof(InviteCommand), nameof(AcceptInvitationCommand), nameof(StartInvitationJoinCommand), nameof(FinishInvitationJoinCommand), nameof(SetUpLoginCommand))]
+    private string? _checkupReport;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(DeleteFamilyCommand), nameof(CreateCommand), nameof(JoinCommand), nameof(ConfirmAuthenticatorCommand), nameof(SyncNowCommand), nameof(CheckCommand), nameof(InviteCommand), nameof(AcceptInvitationCommand), nameof(StartInvitationJoinCommand), nameof(FinishInvitationJoinCommand), nameof(SetUpLoginCommand))]
     private bool _isBusy;
 
     // First computer
@@ -297,6 +301,16 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private Task SyncNowAsync() => SyncCoreAsync(quiet: false);
+
+    /// <summary>Looks for what keeps this device apart from the others; what was never sent goes with the sync that follows.</summary>
+    [RelayCommand(CanExecute = nameof(IsIdle))]
+    private Task CheckAsync() => RunAsync("Проверявам синхронизацията…", async () =>
+    {
+        var result = await scopes.RunInBackgroundAsync(sp => sp.GetRequiredService<ISyncCheckup>().RunAsync(CancellationToken.None));
+        CheckupReport = SyncCheckupText.Format(result, DateTime.Now);
+        log.Info($"Проверка на синхронизацията: {CheckupReport}");
+        await SyncCoreAsync(quiet: false);
+    });
 
     /// <summary>Typed by hand before the family can be deleted from the server.</summary>
     public const string DeleteWord = "ИЗТРИЙ";
