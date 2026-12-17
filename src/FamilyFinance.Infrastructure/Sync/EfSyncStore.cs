@@ -150,21 +150,13 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
         await using var open = await KeepOpenAsync(cancellationToken).ConfigureAwait(false);
         var model = SyncModel.For(db.Model);
         var writer = new RowWriter(db, model, []);
-        var pending = (await db.Set<SyncPendingRow>().AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false))
-            .Select(p => (p.TableName, p.RowKey)).ToHashSet();
-        var rows = await db.Set<SyncEventRecord>().AsNoTracking()
-            .GroupBy(e => new { e.TableName, e.RowKey })
-            .Select(g => new { g.Key.TableName, g.Key.RowKey, Deleted = g.Max(e => e.ColumnName == ChangeEvent.Deleted ? 1 : 0) })
-            .Where(r => r.Deleted == 0)
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
-
         var queued = new List<SyncRecord>();
-        foreach (var row in rows.Where(r => !pending.Contains((r.TableName, r.RowKey))))
+        foreach (var (table, rowKey) in await AbsentAsync(model, cancellationToken).ConfigureAwait(false))
         {
-            if (model.Find(row.TableName) is { } table && await writer.CanComeBackAsync(table, row.RowKey, cancellationToken).ConfigureAwait(false))
+            if (await writer.CanComeBackAsync(table, rowKey, cancellationToken).ConfigureAwait(false))
             {
-                db.Set<SyncPendingRow>().Add(new SyncPendingRow { TableName = row.TableName, RowKey = row.RowKey });
-                queued.Add(new SyncRecord(row.TableName, await writer.DescribeAsync(table, row.RowKey, cancellationToken).ConfigureAwait(false)));
+                db.Set<SyncPendingRow>().Add(new SyncPendingRow { TableName = table.Name, RowKey = rowKey });
+                queued.Add(new SyncRecord(table.Name, await writer.DescribeAsync(table, rowKey, cancellationToken).ConfigureAwait(false)));
             }
         }
 
@@ -172,26 +164,65 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
         return queued;
     }
 
-    /// <summary>The rows deleted on this device since <paramref name="since"/>, newest first, as they were before.</summary>
-    public async Task<IReadOnlyList<DeletedRecord>> DeletedHereAsync(DateTimeOffset since, CancellationToken cancellationToken)
+    /// <summary>
+    /// Rows the log says are here (created, never deleted) but are not, and that cannot come back yet: their creation
+    /// never arrived, or a record they point to was deleted. Each with the reason, as for a waiting row.
+    /// </summary>
+    public async Task<IReadOnlyList<WaitingRecord>> KeptAwayAsync(CancellationToken cancellationToken)
+    {
+        await using var open = await KeepOpenAsync(cancellationToken).ConfigureAwait(false);
+        var model = SyncModel.For(db.Model);
+        var writer = new RowWriter(db, model, []);
+        var kept = new List<WaitingRecord>();
+        foreach (var (table, rowKey) in await AbsentAsync(model, cancellationToken).ConfigureAwait(false))
+        {
+            if (!await writer.CanComeBackAsync(table, rowKey, cancellationToken).ConfigureAwait(false)
+                && !await writer.ExistsAsync(table, rowKey, cancellationToken).ConfigureAwait(false))
+            {
+                kept.Add(await writer.ExplainAsync(table.Name, rowKey, cancellationToken).ConfigureAwait(false));
+            }
+        }
+
+        return kept;
+    }
+
+    /// <summary>The logged rows of known tables with no deletion logged and not among the waiting rows; some may be here.</summary>
+    private async Task<List<(SyncTable Table, string RowKey)>> AbsentAsync(SyncModel model, CancellationToken cancellationToken)
+    {
+        var pending = (await db.Set<SyncPendingRow>().AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false))
+            .Select(p => (p.TableName, p.RowKey)).ToHashSet();
+        var rows = await db.Set<SyncEventRecord>().AsNoTracking()
+            .GroupBy(e => new { e.TableName, e.RowKey })
+            .Select(g => new { g.Key.TableName, g.Key.RowKey, Deleted = g.Max(e => e.ColumnName == ChangeEvent.Deleted ? 1 : 0) })
+            .Where(r => r.Deleted == 0)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. rows
+            .Where(r => !pending.Contains((r.TableName, r.RowKey)))
+            .Select(r => (Table: model.Find(r.TableName), r.RowKey))
+            .Where(r => r.Table is not null)
+            .Select(r => (r.Table!, r.RowKey))];
+    }
+
+    /// <summary>The rows deleted since <paramref name="since"/>, here or on another device, newest first, as they were before.</summary>
+    public async Task<IReadOnlyList<DeletedRecord>> DeletedAsync(DateTimeOffset since, CancellationToken cancellationToken)
     {
         await using var open = await KeepOpenAsync(cancellationToken).ConfigureAwait(false);
         var device = await DeviceAsync(cancellationToken).ConfigureAwait(false);
         var model = SyncModel.For(db.Model);
         var writer = new RowWriter(db, model, []);
         var tombstones = await db.Set<SyncEventRecord>().AsNoTracking()
-            .Where(e => e.Device == device && e.ColumnName == ChangeEvent.Deleted)
-            .Select(e => new { e.TableName, e.RowKey, e.Clock })
+            .Where(e => e.ColumnName == ChangeEvent.Deleted)
+            .Select(e => new { e.TableName, e.RowKey, e.Clock, e.Device })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
         var deleted = new List<DeletedRecord>();
         foreach (var t in tombstones
-            .Select(t => (t.TableName, t.RowKey, At: DateTimeOffset.FromUnixTimeMilliseconds(HlcTimestamp.Parse(t.Clock).WallMilliseconds)))
+            .Select(t => (t.TableName, t.RowKey, t.Device, At: DateTimeOffset.FromUnixTimeMilliseconds(HlcTimestamp.Parse(t.Clock).WallMilliseconds)))
             .Where(t => t.At >= since)
             .OrderByDescending(t => t.At))
         {
             var row = model.Find(t.TableName) is { } table ? await writer.DescribeAsync(table, t.RowKey, cancellationToken).ConfigureAwait(false) : t.RowKey;
-            deleted.Add(new DeletedRecord(t.TableName, row, t.At));
+            deleted.Add(new DeletedRecord(t.TableName, row, t.At, t.Device == device));
         }
 
         return deleted;
@@ -564,6 +595,9 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
                 .Select(g => g.MaxBy(e => HlcTimestamp.Parse(e.Clock))!)
                 .ToDictionary(e => e.ColumnName, e => (SyncModel.Deserialize(e.Value, table.Columns[e.ColumnName].ProviderType), HlcTimestamp.Parse(e.Clock)), StringComparer.Ordinal);
         }
+
+        public Task<bool> ExistsAsync(SyncTable table, string rowKey, CancellationToken cancellationToken) =>
+            ExistsAsync(table, SyncModel.ParseRowKey(rowKey, table.Key), cancellationToken);
 
         private async Task<bool> ExistsAsync(SyncTable table, object?[] key, CancellationToken cancellationToken) =>
             await ScalarAsync($"SELECT COUNT(*) FROM {Quote(table.Name)} WHERE {KeyFilter(table)}", KeyParameters(table, key), cancellationToken).ConfigureAwait(false) > 0;

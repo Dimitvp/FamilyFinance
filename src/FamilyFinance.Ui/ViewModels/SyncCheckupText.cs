@@ -35,6 +35,14 @@ public static class SyncCheckupText
 
         AppendRest(text, result.Restored.Count);
 
+        text.AppendLine().Append(CultureInfo.InvariantCulture, $"Записи, които липсват тук и не могат да се върнат: {Count(result.KeptAway.Count)}.");
+        foreach (var kept in result.KeptAway.Take(Listed))
+        {
+            text.AppendLine().Append(CultureInfo.InvariantCulture, $"• {kept.Table}: {kept.Row}. {kept.Reason}.");
+        }
+
+        AppendRest(text, result.KeptAway.Count);
+
         text.AppendLine().Append(CultureInfo.InvariantCulture, $"Изтрити на това устройство за последните {SyncCheckupResult.DeletedLookBack.Days} дни: {(result.DeletedHere.Count == 0 ? "няма" : result.DeletedHere.Count.ToString(CultureInfo.InvariantCulture))}.");
         foreach (var deleted in result.DeletedHere.Take(Listed))
         {
@@ -42,8 +50,18 @@ public static class SyncCheckupText
         }
 
         AppendRest(text, result.DeletedHere.Count);
+
+        text.AppendLine().Append(CultureInfo.InvariantCulture, $"Плащания, изтрити на други устройства за последните {SyncCheckupResult.DeletedLookBack.Days} дни: {Count(result.PaymentsDeletedElsewhere.Count)}.");
+        foreach (var deleted in result.PaymentsDeletedElsewhere.Take(Listed))
+        {
+            text.AppendLine().Append(CultureInfo.InvariantCulture, $"• {deleted.DeletedAt.ToLocalTime():dd.MM HH:mm} {deleted.Row}.");
+        }
+
+        AppendRest(text, result.PaymentsDeletedElsewhere.Count);
         return text.ToString();
     }
+
+    private static string Count(int count) => count == 0 ? "няма" : count.ToString(CultureInfo.InvariantCulture);
 
     private static void AppendRest(StringBuilder text, int count)
     {
