@@ -583,7 +583,31 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
         private Task<bool> IsTombstonedAsync(string table, string rowKey, CancellationToken cancellationToken) =>
             db.Set<SyncEventRecord>().AnyAsync(e => e.TableName == table && e.RowKey == rowKey && e.ColumnName == ChangeEvent.Deleted, cancellationToken);
 
+        /// <summary>
+        /// Each field's latest value; a key to a deleted parent that only lets go of its rows is emptied, as deleting
+        /// the parent did on the device where it was deleted.
+        /// </summary>
         private async Task<Dictionary<string, (object? Value, HlcTimestamp Clock)>> WinnersAsync(SyncTable table, string rowKey, CancellationToken cancellationToken)
+        {
+            var winners = await LoggedWinnersAsync(table, rowKey, cancellationToken).ConfigureAwait(false);
+            foreach (var fk in table.ForeignKeys.Where(f => f.LetsGo && f.Columns.All(c => winners.TryGetValue(c, out var w) && w.Value is not null)))
+            {
+                var parentKey = SyncModel.RowKey([.. fk.Columns.Select(c => winners[c].Value)]);
+                if (model.Find(fk.PrincipalTable) is { } parent
+                    && parent.Key.Select(k => k.Name).SequenceEqual(fk.PrincipalColumns)
+                    && await IsTombstonedAsync(parent.Name, parentKey, cancellationToken).ConfigureAwait(false))
+                {
+                    foreach (var column in fk.Columns)
+                    {
+                        winners[column] = (null, winners[column].Clock);
+                    }
+                }
+            }
+
+            return winners;
+        }
+
+        private async Task<Dictionary<string, (object? Value, HlcTimestamp Clock)>> LoggedWinnersAsync(SyncTable table, string rowKey, CancellationToken cancellationToken)
         {
             var logged = await db.Set<SyncEventRecord>().AsNoTracking()
                 .Where(e => e.TableName == table.Name && e.RowKey == rowKey)

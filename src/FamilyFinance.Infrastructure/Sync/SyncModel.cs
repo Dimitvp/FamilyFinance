@@ -9,7 +9,11 @@ namespace FamilyFinance.Infrastructure.Sync;
 internal sealed record SyncColumn(string Name, Type ProviderType, string? StoreType, bool IsNullable);
 
 /// <summary>A foreign key of a synced table, so a row is not created before (or after the deletion of) its parent.</summary>
-internal sealed record SyncForeignKey(IReadOnlyList<string> Columns, string PrincipalTable, IReadOnlyList<string> PrincipalColumns);
+/// <param name="LetsGo">
+/// Deleting the parent only empties the key here (a payment keeps living without its receipt), so a row pointing
+/// to a deleted parent is written without it, not dropped.
+/// </param>
+internal sealed record SyncForeignKey(IReadOnlyList<string> Columns, string PrincipalTable, IReadOnlyList<string> PrincipalColumns, bool LetsGo = false);
 
 internal sealed record SyncTable(string Name, IReadOnlyList<SyncColumn> Key, IReadOnlyDictionary<string, SyncColumn> Columns, IReadOnlyList<SyncForeignKey> ForeignKeys)
 {
@@ -116,7 +120,8 @@ internal sealed class SyncModel
                 .Select(fk => new SyncForeignKey(
                     [.. fk.Properties.Select(p => p.GetColumnName(table)!)],
                     fk.PrincipalEntityType.GetTableName()!,
-                    [.. fk.PrincipalKey.Properties.Select(p => p.GetColumnName(StoreObjectIdentifier.Table(fk.PrincipalEntityType.GetTableName()!, fk.PrincipalEntityType.GetSchema()))!)])));
+                    [.. fk.PrincipalKey.Properties.Select(p => p.GetColumnName(StoreObjectIdentifier.Table(fk.PrincipalEntityType.GetTableName()!, fk.PrincipalEntityType.GetSchema()))!)],
+                    fk.DeleteBehavior is DeleteBehavior.SetNull or DeleteBehavior.ClientSetNull && fk.Properties.All(p => p.IsNullable))));
         }
 
         return key is null ? null : new SyncTable(types.Key, key, columns, foreignKeys);
