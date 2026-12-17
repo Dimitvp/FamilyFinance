@@ -223,6 +223,23 @@ public sealed class Instrument : Entity
         LastPriceAt = asOf;
     }
 
+    /// <summary>
+    /// Yahoo reads a plain ticker with no exchange suffix (AAPL, ADS) as a US listing in dollars. A position in another
+    /// currency with such a symbol never gets a live price, so the exchange has to be named (ADS.DE for Xetra).
+    /// Symbols with any other mark (BTC-EUR, GC=F, ^GDAXI) are left alone.
+    /// </summary>
+    public static void EnsureYahooSymbolFits(string quoteSymbol, Currency currency)
+    {
+        var symbol = Guard.NotBlank(quoteSymbol, nameof(quoteSymbol)).Trim().ToUpperInvariant();
+        var isPlainTicker = symbol.All(char.IsAsciiLetterOrDigit);
+        if (isPlainTicker && currency != Currency.Usd)
+        {
+            throw new DomainException(
+                $"В Yahoo символ без борса ({symbol}) е американска акция в долари, а позицията е в {currency.Code}. " +
+                $"Добави борсата след точка, напр. {symbol}.DE за Xetra, {symbol}.MI за Милано, {symbol}.PA за Париж.");
+        }
+    }
+
     /// <summary>ISIN: 2 letters, 9 alphanumerics, 1 check digit (Luhn over the letter-expanded string).</summary>
     public static string ValidateIsin(string isin)
     {

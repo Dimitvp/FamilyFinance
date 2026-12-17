@@ -178,6 +178,23 @@ public sealed class InvestmentTests : IAsyncLifetime
         await Assert.ThrowsAsync<DomainException>(() => Investments().ChangePriceSourceAsync("IWDA.AS", new PriceSourceInput(PriceSource.BullionBuyback, "IWDA.AS", null), default));
     }
 
+    [Fact]
+    public async Task YahooSymbolWithoutExchange_ForAEuroPosition_IsRejected_UntilTheExchangeIsAdded()
+    {
+        var adidas = new NewInstrument("ADS", "Adidas", "EUR", InstrumentType.Stock, null, PriceSource.Yahoo);
+        await Assert.ThrowsAsync<DomainException>(() =>
+            Investments().RecordTradeAsync(new TradeInput(_ibkr.Id, null, adidas, false, At(2), 1m, 160m, 0m), default));
+        Assert.Empty(await _db.Instruments.AsNoTracking().ToListAsync());
+
+        var unquoted = adidas with { Source = PriceSource.None };
+        await Investments().RecordTradeAsync(new TradeInput(_ibkr.Id, null, unquoted, false, At(2), 1m, 160m, 0m), default);
+        await Assert.ThrowsAsync<DomainException>(() =>
+            Investments().ChangePriceSourceAsync("ADS", new PriceSourceInput(PriceSource.Yahoo, "ADS", null), default));
+
+        await Investments().ChangePriceSourceAsync("ADS", new PriceSourceInput(PriceSource.Yahoo, "ads.de", null), default);
+        Assert.Equal("ADS.DE", (await _db.Instruments.AsNoTracking().SingleAsync()).QuoteSymbol);
+    }
+
     private sealed class SymbolHistory(Dictionary<string, List<(DateOnly, decimal)>> bySymbol) : IPriceHistory
     {
         public Task<IReadOnlyList<PriceSeries>> GetAsync(IReadOnlyList<Instrument> instruments, HistoryRange range, CancellationToken cancellationToken) =>

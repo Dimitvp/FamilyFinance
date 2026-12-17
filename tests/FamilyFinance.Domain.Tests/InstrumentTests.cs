@@ -23,6 +23,27 @@ public sealed class InstrumentTests
         Assert.Throws<DomainException>(() => Instrument.ValidateIsin(isin));
     }
 
+    [Theory]
+    [InlineData("ADS", "EUR")] // Adidas without its exchange: Yahoo reads it as a US ticker
+    [InlineData("sap", "EUR")]
+    [InlineData("VOD", "GBP")]
+    public void YahooPlainTicker_InAnotherCurrencyThanDollars_IsRejected(string symbol, string currency)
+    {
+        var error = Assert.Throws<DomainException>(() => Instrument.EnsureYahooSymbolFits(symbol, new Currency(currency)));
+
+        Assert.Contains($"{symbol.ToUpperInvariant()}.DE", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("ADS.DE", "EUR")]
+    [InlineData("AAPL", "USD")]
+    [InlineData("BTC-EUR", "EUR")]
+    [InlineData("GC=F", "USD")]
+    public void YahooSymbol_WithExchangeOrInDollars_IsAccepted(string symbol, string currency)
+    {
+        Instrument.EnsureYahooSymbolFits(symbol, new Currency(currency));
+    }
+
     [Fact]
     public void Holding_TracksQuantityAndInvestedAmount()
     {

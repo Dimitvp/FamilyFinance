@@ -129,6 +129,11 @@ public sealed class InvestmentService(
         var instrument = await instruments.FindBySymbolAsync(quoteSymbol, cancellationToken).ConfigureAwait(false)
             ?? throw new DomainException($"Няма инструмент {quoteSymbol}.");
         var symbol = input.QuoteSymbol.Trim().ToUpperInvariant();
+        if (input.Source == PriceSource.Yahoo)
+        {
+            Instrument.EnsureYahooSymbolFits(symbol, instrument.Currency);
+        }
+
         if (symbol != instrument.QuoteSymbol && await instruments.FindBySymbolAsync(symbol, cancellationToken).ConfigureAwait(false) is not null)
         {
             throw new DomainException($"Вече има инструмент {symbol} - сделките се записват към него.");
@@ -157,7 +162,13 @@ public sealed class InvestmentService(
             return existing;
         }
 
-        var instrument = new Instrument(Guid.NewGuid(), symbol, n.Name, new Currency(n.Currency), n.Type, n.Isin, n.Source);
+        var currency = new Currency(n.Currency);
+        if (n.Source == PriceSource.Yahoo)
+        {
+            Instrument.EnsureYahooSymbolFits(symbol, currency);
+        }
+
+        var instrument = new Instrument(Guid.NewGuid(), symbol, n.Name, currency, n.Type, n.Isin, n.Source);
         instrument.UsePricePages(Domain.Common.PricePages.Parse(n.PricePages));
         instruments.Add(instrument);
         return instrument;
