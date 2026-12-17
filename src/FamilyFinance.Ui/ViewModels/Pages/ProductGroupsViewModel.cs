@@ -6,6 +6,8 @@ using FamilyFinance.Application.Queries;
 using FamilyFinance.Application.Receipts;
 using FamilyFinance.Domain.Transactions;
 using FamilyFinance.Ui.Services;
+using FamilyFinance.Ui.ViewModels.Dialogs;
+using FamilyFinance.Ui.Visuals;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Pages;
@@ -14,7 +16,8 @@ namespace FamilyFinance.Ui.ViewModels.Pages;
 /// Категории → „Групи продукти“: the groups the products from the receipts are in, which budget category each counts
 /// in (variant „В“ - the reports count a payment by what it bought), and moving products between groups by hand.
 /// </summary>
-public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : ObservableObject
+public sealed partial class ProductGroupsViewModel(
+    IScopeRunner scopes, IScoped<IReceiptQueries> receipts, IDialogHost dialogs, Func<ReceiptDetailViewModel> newReceipt) : ObservableObject
 {
     [ObservableProperty]
     private ProductGroupRow? _selected;
@@ -145,6 +148,42 @@ public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : Observ
 
     [RelayCommand]
     private void ToggleGroups() => GroupsCollapsed = !GroupsCollapsed;
+
+    /// <summary>
+    /// Opens or closes a product's purchases: when and where it was bought, so a vague name such as „Аксесоари“
+    /// can be traced back to its receipt. Loaded on the first open only.
+    /// </summary>
+    [RelayCommand]
+    private async Task TogglePurchasesAsync(GroupedProductRow? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        row.ArePurchasesOpen = !row.ArePurchasesOpen;
+        if (!row.ArePurchasesOpen || row.Purchases.Count > 0)
+        {
+            return;
+        }
+
+        var history = await receipts.RunAsync(q => q.ProductHistoryAsync(row.Id, OwnerFilter.Everyone, CancellationToken.None));
+        row.ShowPurchases(history?.Points ?? []);
+    }
+
+    /// <summary>Opens the receipt a purchase came from, with its line marked, where its photo can be seen.</summary>
+    [RelayCommand]
+    private async Task OpenPurchaseAsync(GroupedProductPurchase? purchase)
+    {
+        if (purchase is null)
+        {
+            return;
+        }
+
+        var receipt = newReceipt();
+        await receipt.InitializeAsync(purchase.ReceiptId, purchase.LineId);
+        dialogs.Show(receipt);
+    }
 
     private async Task LoadProductsAsync()
     {
@@ -423,4 +462,44 @@ public sealed partial class GroupedProductRow : ObservableObject
 
     [RelayCommand]
     private void UseSuggestion() => Group = Suggestion ?? Group;
+
+    /// <summary>Whether the product's purchases are shown under it.</summary>
+    [ObservableProperty]
+    private bool _arePurchasesOpen;
+
+    /// <summary>Every purchase of the product, newest first; empty until first opened.</summary>
+    public ObservableCollection<GroupedProductPurchase> Purchases { get; } = [];
+
+    public void ShowPurchases(IEnumerable<PricePoint> points)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        Purchases.Clear();
+        foreach (var point in points.OrderByDescending(p => p.Date))
+        {
+            Purchases.Add(new GroupedProductPurchase(point, Name));
+        }
+    }
+}
+
+/// <summary>One purchase of a product, as a line that opens its receipt: date, shop, amount and the name as printed.</summary>
+public sealed class GroupedProductPurchase(PricePoint point, string productName)
+{
+    public string Date { get; } = point.Date.ToString("dd.MM.yyyy", Formats.Bulgarian);
+
+    public string Merchant { get; } = point.Merchant;
+
+    public string WhenAndWhere => $"{Date} · {Merchant}";
+
+    public string Paid { get; } = Formats.Money(point.Total);
+
+    /// <summary>The name printed on the receipt, when it says more than the product's own name; otherwise null.</summary>
+    public string? PrintedName { get; } = string.Equals(point.RawName.Trim(), productName.Trim(), StringComparison.OrdinalIgnoreCase)
+        ? null
+        : $"на бележката: „{point.RawName.Trim()}“";
+
+    public bool HasPrintedName => PrintedName is not null;
+
+    public Guid ReceiptId { get; } = point.ReceiptId;
+
+    public Guid LineId { get; } = point.LineId;
 }

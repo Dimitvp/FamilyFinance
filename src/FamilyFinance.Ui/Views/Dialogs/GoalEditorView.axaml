@@ -10,6 +10,14 @@
       <Setter Property="FontSize" Value="12" />
       <Setter Property="Margin" Value="0,10,0,4" />
     </Style>
+    <!-- Two fields side by side on a computer; one under the other on a phone, so nothing is cut short -->
+    <Style Selector="StackPanel.second"><Setter Property="Grid.Column" Value="2" /></Style>
+    <Style Selector="Grid.compact StackPanel.second">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="3" />
+      <Setter Property="Grid.Row" Value="1" />
+    </Style>
+    <Style Selector="Grid.compact StackPanel.first"><Setter Property="Grid.ColumnSpan" Value="3" /></Style>
   </UserControl.Styles>
   <!-- Scrolls when taller than the screen (a phone); otherwise just its content -->
   <ScrollViewer Padding="0,0,8,0">
@@ -26,32 +34,75 @@
       <TextBlock Text="Защо е важна за мен" Classes="label" />
       <TextBox Text="{Binding Why}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="54" PlaceholderText="ценността зад целта - напр. сигурност за семейството" />
 
-      <Grid ColumnDefinitions="*,12,*">
-        <StackPanel>
+      <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,Auto">
+        <StackPanel Classes="first">
           <TextBlock Classes="label">
             <Run Text="Сума, " /><Run Text="{Binding Currency}" />
           </TextBlock>
           <TextBox Text="{Binding Target}" FontSize="18" FontWeight="SemiBold" />
         </StackPanel>
-        <StackPanel Grid.Column="2">
+        <StackPanel Classes="second">
           <TextBlock Text="До кога" Classes="label" />
           <CalendarDatePicker SelectedDate="{Binding By}" HorizontalAlignment="Stretch" />
         </StackPanel>
       </Grid>
 
-      <Grid ColumnDefinitions="*,12,*">
-        <StackPanel>
+      <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,Auto">
+        <StackPanel Classes="first">
           <TextBlock Text="Чия е" Classes="label" />
           <ComboBox ItemsSource="{Binding Owners}" SelectedItem="{Binding Owner}" HorizontalAlignment="Stretch" />
         </StackPanel>
-        <StackPanel Grid.Column="2">
+        <StackPanel Classes="second">
           <TextBlock Text="Очаквана доходност, % годишно" Classes="label" />
           <TextBox Text="{Binding ExpectedReturn}" PlaceholderText="само ако парите са инвестирани" />
         </StackPanel>
       </Grid>
 
-      <TextBlock Text="Пълни се от сметките" Classes="label" />
-      <ItemsControl ItemsSource="{Binding Accounts}">
+      <!-- Set aside: the money stays in the account, the goal counts only what was set aside for it -->
+      <TextBlock Text="Заделени пари" Classes="label" />
+      <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                 Text="Когато отделиш пари за целта, запиши колко и от коя сметка. Парите остават в сметката, но целта брои само заделеното. С минус записваш, ако си взел обратно." />
+      <StackPanel DataContext="{Binding SetAsides}" x:DataType="d:GoalSetAsidesEditor" Spacing="6" Margin="0,6,0,0">
+        <Grid ColumnDefinitions="*,8,*" RowDefinitions="Auto,Auto">
+          <TextBox Text="{Binding Amount}" PlaceholderText="сума, напр. 50">
+            <TextBox.KeyBindings>
+              <KeyBinding Gesture="Enter" Command="{Binding AddCommand}" />
+            </TextBox.KeyBindings>
+          </TextBox>
+          <ComboBox Grid.Column="2" ItemsSource="{Binding Accounts}" SelectedItem="{Binding Account}" HorizontalAlignment="Stretch"
+                    PlaceholderText="от сметка" ToolTip.Tip="От коя сметка" />
+          <CalendarDatePicker Grid.Row="1" SelectedDate="{Binding On}" HorizontalAlignment="Stretch" Margin="0,6,0,0" />
+          <Button Grid.Row="1" Grid.Column="2" Classes="primary" Command="{Binding AddCommand}" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center" Margin="0,6,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+              <TextBlock Text="Задели" />
+            </StackPanel>
+          </Button>
+        </Grid>
+        <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="d:SetAsideRow">
+              <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,2">
+                <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Text="{Binding AmountText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0"
+                           Classes="income" Classes.expense="{Binding IsTakenBack}" />
+                <Button Grid.Column="2" Classes="ghost" Command="{Binding RemoveCommand}" ToolTip.Tip="Махни (запазва се с „Запази“)">
+                  <mi:MaterialIcon Kind="Delete" Width="16" Height="16" />
+                </Button>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Text="{Binding Total}" FontWeight="SemiBold" IsVisible="{Binding HasRows}" />
+      </StackPanel>
+
+      <TextBlock Text="Сметки само за тази цел (броят се изцяло)" Classes="label" />
+      <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                 Text="Само за сметка или сейф, в който държиш парите единствено за тази цел. Цялото салдо се брои за целта, затова не избирай тук сметка за ежедневни плащания." />
+      <ItemsControl ItemsSource="{Binding Accounts}" Margin="0,6,0,0">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>

@@ -144,21 +144,20 @@ public sealed class GoalCard
             : $"Остават {Formats.Money(Plan.Remaining)}.";
 
     public string Pace => _goal.IsAchieved || Plan.IsReached ? string.Empty
-        : _goal.AccountIds.Count == 0 ? "Не е вързана за сметка - избери сметките, които я пълнят, за да се вижда темпото."
+        : _goal.AccountIds.Count == 0 && _goal.SetAsides.Count == 0 ? "Още няма заделени пари. Отвори целта и запиши колко заделяш и от коя сметка, за да се вижда темпото."
         : Plan.ReachedAround is { } at
             ? $"При темпа от последните {GoalPlanner.PaceMonths} месеца ({Formats.Money(_goal.MonthlyPace)}/мес.) - около {Formats.MonthTitle(new DateOnly(at.Year, at.Month, 1)).ToLower(Formats.Bulgarian)}{(Plan.OnTrack ? "." : ", след срока.")}"
-            : $"През последните {GoalPlanner.PaceMonths} месеца в сметките не е влизало повече, отколкото е излизало - така целта не се приближава.";
+            : $"През последните {GoalPlanner.PaceMonths} месеца за целта не е отделяно нищо ново - така тя не се приближава.";
 
     public bool HasPace => Pace.Length > 0;
 
     public bool IsBehind => !_goal.IsAchieved && !Plan.IsReached && !Plan.OnTrack;
 
-    public string FundedFrom => _goal.AccountNames.Count == 0 ? string.Empty : "От: " + string.Join(", ", _goal.AccountNames);
+    public string FundedFrom => string.Join(" · ", new[] { SetAsideText, KeptInText }.Where(s => s.Length > 0));
 
     public bool HasFundedFrom => FundedFrom.Length > 0;
 
-    public string Shared => _goal.SharedAccounts.Count == 0 ? string.Empty
-        : $"„{string.Join("“, „", _goal.SharedAccounts)}“ пълни и друга цел - парите се броят и за двете. По-ясно е всяка цел да има своя сметка (сейф).";
+    public string Shared => string.Join(" ", new[] { SharedText, OverdrawnText }.Where(s => s.Length > 0));
 
     public bool HasShared => Shared.Length > 0;
 
@@ -167,6 +166,17 @@ public sealed class GoalCard
     public IAsyncRelayCommand EditCommand { get; }
 
     public IAsyncRelayCommand ToggleAchievedCommand { get; }
+
+    private string SetAsideText => _goal.SetAsides.Count == 0 ? string.Empty
+        : $"Заделено {Formats.Money(_goal.SetAsideTotal)} от {string.Join(", ", _goal.SetAsides.Select(s => s.AccountName).Distinct())}";
+
+    private string KeptInText => _goal.AccountNames.Count == 0 ? string.Empty : "Сметки само за целта: " + string.Join(", ", _goal.AccountNames);
+
+    private string SharedText => _goal.SharedAccounts.Count == 0 ? string.Empty
+        : $"„{string.Join("“, „", _goal.SharedAccounts)}“ е избрана като сметка само за тази цел, но и за друга - парите се броят и за двете. Запиши по-добре колко заделяш за всяка.";
+
+    private string OverdrawnText => _goal.OverdrawnAccounts.Count == 0 ? string.Empty
+        : $"За целите е заделено повече, отколкото има сега в „{string.Join("“, „", _goal.OverdrawnAccounts)}“.";
 
     private string ReturnNote => _goal.ExpectedReturnPercent is { } rate and > 0m
         ? $", при {rate.ToString("0.#", Formats.Bulgarian)} % годишна доходност"

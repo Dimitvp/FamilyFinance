@@ -79,6 +79,7 @@ public sealed class SyncTests : IAsyncLifetime
             db.Accounts.Add(account);
             var goal = new Domain.Goals.Goal(goalId, "Авариен фонд", new Money(10000m, Eur), new DateOnly(2027, 12, 31), Ownership.Shared, DateTimeOffset.UnixEpoch);
             goal.FundFrom([accountId]);
+            goal.SetAsideFrom([new Domain.Goals.GoalSetAside(Guid.Empty, new DateOnly(2026, 12, 1), accountId, 75.5m)]);
             goal.ExpectReturn(2.5m);
             db.Goals.Add(goal);
             var receipt = new Receipt(Guid.NewGuid(), "Пример", new DateTimeOffset(2026, 11, 29, 17, 42, 0, TimeSpan.FromHours(2)), new Money(4.47m, Eur), Ownership.Shared);
@@ -95,6 +96,7 @@ public sealed class SyncTests : IAsyncLifetime
         var goalCopy = await check.Goals.SingleAsync(g => g.Id == goalId);
         Assert.Equal((10000m, new DateOnly(2027, 12, 31), 2.5m), (goalCopy.Target.Amount, goalCopy.By, goalCopy.ExpectedReturnPercent));
         Assert.Equal([accountId], goalCopy.AccountIds);
+        Assert.Equal([new Domain.Goals.GoalSetAside(Guid.Empty, new DateOnly(2026, 12, 1), accountId, 75.5m)], goalCopy.SetAsides);
         var copied = await check.Receipts.Include(r => r.Lines).SingleAsync();
         Assert.Equal(new DateTimeOffset(2026, 11, 29, 17, 42, 0, TimeSpan.FromHours(2)), copied.IssuedAt);
         Assert.Equal(("Мляко 1 л", 3m, 4.47m), (copied.Lines.Single().RawName, copied.Lines.Single().Quantity, copied.Lines.Single().LineTotal.Amount));
