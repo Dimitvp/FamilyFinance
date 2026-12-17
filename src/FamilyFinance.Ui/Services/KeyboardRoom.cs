@@ -80,7 +80,7 @@ public sealed class KeyboardRoom
         {
             if (_root.Margin.Bottom > 0)
             {
-                _log?.Info($"Клавиатурата я няма, а за нея бяха пазени {_root.Margin.Bottom:0} px — махнати");
+                _log?.Info($"Клавиатурата я няма, а за нея бяха пазени {_root.Margin.Bottom:0} px - махнати");
             }
 
             Closed();

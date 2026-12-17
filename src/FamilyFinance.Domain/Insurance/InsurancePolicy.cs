@@ -88,7 +88,7 @@ public sealed class InsurancePolicy : Entity
 
     public int InstalmentsPerYear { get; private set; }
 
-    /// <summary>Застрахователна сума — paid on death if higher than the account.</summary>
+    /// <summary>Застрахователна сума - paid on death if higher than the account.</summary>
     public decimal SumInsured { get; private set; }
 
     public PolicyTerms Terms { get; private set; }
@@ -148,7 +148,7 @@ public sealed class InsurancePolicy : Entity
         ArgumentNullException.ThrowIfNull(valuation);
         if (termYears is < 1 or > 60 || instalmentsPerYear is not (1 or 2 or 4 or 12))
         {
-            throw new DomainException("Term must be 1–60 years and instalments 1, 2, 4 or 12 a year.");
+            throw new DomainException("Term must be 1-60 years and instalments 1, 2, 4 or 12 a year.");
         }
 
         Guard.Positive(instalment, nameof(instalment));

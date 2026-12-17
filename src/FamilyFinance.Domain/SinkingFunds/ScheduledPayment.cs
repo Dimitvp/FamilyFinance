@@ -4,7 +4,7 @@ using FamilyFinance.Domain.Household;
 namespace FamilyFinance.Domain.SinkingFunds;
 
 /// <summary>
-/// A certain, recurring obligation (ток, каско, застраховка, HelenDoron...) — a "купчинка".
+/// A certain, recurring obligation (ток, каско, застраховка, HelenDoron...) - a "купчинка".
 /// It is due in specific calendar months; between due dates money is set aside for it.
 /// </summary>
 /// <summary>A known amount for one calendar month (e.g. the actual electricity bill in January).</summary>
@@ -40,7 +40,7 @@ public sealed class ScheduledPayment : Entity
 
     public bool IsActive { get; private set; } = true;
 
-    /// <summary>Calendar months (1–12) in which the payment is made. All 12 means a monthly bill.</summary>
+    /// <summary>Calendar months (1-12) in which the payment is made. All 12 means a monthly bill.</summary>
     public IReadOnlyCollection<int> DueMonths => _dueMonths;
 
     public bool IsMonthly => _dueMonths.Count == 12;

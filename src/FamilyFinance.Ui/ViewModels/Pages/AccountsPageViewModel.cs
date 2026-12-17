@@ -46,7 +46,7 @@ public sealed partial class AccountsPageViewModel(
     private string _netWorth = Formats.Money(0);
 
     [ObservableProperty]
-    private string _emergencyCoverage = "—";
+    private string _emergencyCoverage = "-";
 
     [ObservableProperty]
     private string _emergencyCoverageTip = string.Empty;
@@ -84,15 +84,15 @@ public sealed partial class AccountsPageViewModel(
         Liabilities = Formats.Money(liabilities);
         NetWorth = Formats.Money(assets - liabilities);
 
-        // Стойне: the emergency fund should cover 3–6 months of expenses.
+        // Стойне: the emergency fund should cover 3-6 months of expenses.
         var emergency = eur.Where(b => b.IsEmergencyFund).Sum(b => b.Value);
         var coverage = Application.Reports.EmergencyCoverage.Of(emergency, trend);
-        EmergencyCoverage = coverage.Months is { } months ? $"{months.ToString("0.0", Formats.Bulgarian)} мес." : "—";
+        EmergencyCoverage = coverage.Months is { } months ? $"{months.ToString("0.0", Formats.Bulgarian)} мес." : "-";
         EmergencyCoverageTip = coverage.Counted.Count == 0
-            ? "Колко месеца средни разходи покрива аварийният фонд. Стойне препоръчва 3–6. Още няма пълен месец с разходи."
+            ? "Колко месеца средни разходи покрива аварийният фонд. Стойне препоръчва 3-6. Още няма пълен месец с разходи."
             : $"Аварийни фондове {Formats.Money(emergency)} ÷ средни разходи {Formats.Money(coverage.AverageExpense)} на месец "
-              + $"за {Formats.MonthTitle(new DateOnly(coverage.Counted[0].Year, coverage.Counted[0].Month, 1))} – {Formats.MonthTitle(new DateOnly(coverage.Counted[^1].Year, coverage.Counted[^1].Month, 1))} "
-              + $"(последните {coverage.Counted.Count} пълни месеца; текущият не се брои). Стойне препоръчва 3–6.";
+              + $"за {Formats.MonthTitle(new DateOnly(coverage.Counted[0].Year, coverage.Counted[0].Month, 1))} - {Formats.MonthTitle(new DateOnly(coverage.Counted[^1].Year, coverage.Counted[^1].Month, 1))} "
+              + $"(последните {coverage.Counted.Count} пълни месеца; текущият не се брои). Стойне препоръчва 3-6.";
 
         Sections.Clear();
         var owners = members
@@ -221,7 +221,7 @@ public sealed class CashFlowCard(Application.Reports.CashFlowForecast forecast, 
 
     private static string Signed(decimal amount, string currency) => (amount > 0m ? "+" : string.Empty) + Formats.Money(amount, currency);
 
-    public string Basis => $"По обичайното от последните {forecast.MonthsUsed} пълни месеца в разплащателните сметки, картите и кеша. Еднократните неща не се броят — оценка, не план.";
+    public string Basis => $"По обичайното от последните {forecast.MonthsUsed} пълни месеца в разплащателните сметки, картите и кеша. Еднократните неща не се броят - оценка, не план.";
 }
 
 public sealed record CashFlowLine(string Name, string Amount, bool IsIn, string Usual);

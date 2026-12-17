@@ -7,7 +7,7 @@ namespace FamilyFinance.Ui.Services;
 /// <summary>
 /// A short diary of errors and slow spots, kept on the device (<c>app.log</c>, at most about half a megabyte) and
 /// shown in Settings → Дневник, so a problem on the phone can be copied and sent. Nothing leaves the device by itself,
-/// and no amounts, names or notes are written — only what failed or was slow, and where in the code.
+/// and no amounts, names or notes are written - only what failed or was slow, and where in the code.
 /// </summary>
 public sealed class AppLog
 {

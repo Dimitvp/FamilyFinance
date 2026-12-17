@@ -93,7 +93,7 @@ public static class SearchTextParser
             return Number(token[1..]) is { } n ? new AmountRange(null, n - 0.005m) : null;
         }
 
-        var range = token.Split(["..", "-", "–"], 2, StringSplitOptions.None);
+        var range = token.Split(["..", "-", "\u2013"], 2, StringSplitOptions.None);
         if (range.Length == 2 && Number(range[0]) is { } from && Number(range[1]) is { } to)
         {
             return new AmountRange(Math.Min(from, to), Math.Max(from, to));

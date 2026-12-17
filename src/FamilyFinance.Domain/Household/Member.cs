@@ -12,7 +12,7 @@ public enum MemberRole
     Other,
 }
 
-/// <summary>A person in the household. "Общо семейство" is not a member — see <see cref="Ownership"/>.</summary>
+/// <summary>A person in the household. "Общо семейство" is not a member - see <see cref="Ownership"/>.</summary>
 public sealed class Member : Entity
 {
     public Member(Guid id, string name, MemberRole role)

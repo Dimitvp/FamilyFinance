@@ -24,7 +24,7 @@ public sealed record StatementEntry(EntryKind Kind, BudgetGroup Group, decimal A
 public sealed record StatementLine(BudgetGroup Group, decimal AmountEur, decimal SharePercent);
 
 /// <summary>
-/// Стойне's „Отчет за приходите и разходите“: income, expenses by his budget rows, and the net cash flow —
+/// Стойне's „Отчет за приходите и разходите“: income, expenses by his budget rows, and the net cash flow -
 /// what is left to save. Taxes withheld from pay are shown on their own row, as in the book.
 /// </summary>
 public sealed record IncomeStatement(int Year, int Month, IReadOnlyList<StatementLine> Income, IReadOnlyList<StatementLine> Expenses)

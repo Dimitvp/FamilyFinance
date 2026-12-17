@@ -47,7 +47,7 @@ public sealed class Goal : Entity
 
     public string Name { get; private set; }
 
-    /// <summary>Why it matters — the value behind it.</summary>
+    /// <summary>Why it matters - the value behind it.</summary>
     public string Why { get; private set; }
 
     public Money Target { get; private set; }

@@ -80,7 +80,7 @@ public sealed class CategoryService(
         var category = all.FirstOrDefault(c => c.Id == id) ?? throw new NotFoundException("Category", id);
         if (all.Any(c => c.ParentId == id))
         {
-            throw new DomainException("Категорията има подкатегории — изтрий ги или ги премести първо.");
+            throw new DomainException("Категорията има подкатегории - изтрий ги или ги премести първо.");
         }
 
         var usage = await UsageAsync(id, cancellationToken).ConfigureAwait(false);
@@ -89,7 +89,7 @@ public sealed class CategoryService(
             var replacement = replacementId is { } r ? all.FirstOrDefault(c => c.Id == r) : null;
             if (replacement is null || replacement.Id == id)
             {
-                throw new DomainException($"Категорията се ползва от {usage.Transactions} записа — избери къде да се преместят.");
+                throw new DomainException($"Категорията се ползва от {usage.Transactions} записа - избери къде да се преместят.");
             }
 
             if (replacement.Kind != category.Kind)

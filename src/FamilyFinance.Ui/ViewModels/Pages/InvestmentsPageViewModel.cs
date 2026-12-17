@@ -65,9 +65,9 @@ public sealed partial class InvestmentsPageViewModel(
 
     /// <summary>Where the prices come from and how fresh they are.</summary>
     public string PricesNote { get; } =
-        "Цените са от Yahoo Finance, със закъснение около 15 мин спрямо борсата (Милано — до 20). Обновяват се при отваряне на "
-        + "страницата, ако са на повече от 10 мин, и веднага с бутона „Цени“. Златото и среброто — изкупната цена на търговеца при "
-        + "същото обновяване. Графиката за деня е през 5 мин, за седмицата — през 30 мин.";
+        "Цените са от Yahoo Finance, със закъснение около 15 мин спрямо борсата (Милано - до 20). Обновяват се при отваряне на "
+        + "страницата, ако са на повече от 10 мин, и веднага с бутона „Цени“. Златото и среброто - изкупната цена на търговеца при "
+        + "същото обновяване. Графиката за деня е през 5 мин, за седмицата - през 30 мин.";
 
     public bool IsDay
     {
@@ -167,17 +167,17 @@ public sealed partial class InvestmentsPageViewModel(
         HistoryChange = HasHistory && history.Change is { } change
             ? Gains.Text(change, history.ChangePercent, history.Currency) + " " + PeriodName(Range)
             : string.Empty;
-        HistoryNote = (HasHistory ? "Плътната линия е стойността, пунктирът — вложеното." : "Няма история на цените (нужен е интернет).")
+        HistoryNote = (HasHistory ? "Плътната линия е стойността, пунктирът - вложеното." : "Няма история на цените (нужен е интернет).")
             + (history.Missing.Count > 0 ? $" Без история (няма връзка с източника): {string.Join(", ", history.Missing)}." : string.Empty)
             + (history.AtTradePrice is { Count: > 0 } flat
                 ? Range is HistoryRange.Day or HistoryRange.Week
                     ? $" По последната известна цена (няма цена през деня): {string.Join(", ", flat)}."
-                    : $" По цената на сделките (няма откъде да се чете цена — „Цена от“ в позицията): {string.Join(", ", flat)}."
+                    : $" По цената на сделките (няма откъде да се чете цена - „Цена от“ в позицията): {string.Join(", ", flat)}."
                 : string.Empty)
             + (Range == HistoryRange.Day && history.Before is not null ? " Промяната е спрямо затварянето на предишния ден; покупките не се броят за печалба." : string.Empty)
             + (history.OtherCurrency is { Count: > 0 } other ? $" Не са в графиката (друга валута): {string.Join(", ", other)}." : string.Empty)
             + (history.EstimatedBefore is { } since && HasHistory && history.Days[0].Day < since
-                ? $" Златото и среброто до {since.ToString("dd.MM.yyyy", Formats.Bulgarian)} са оценка: борсовата цена на метала в евро, мащабирана към изкупуването в първия ден, за който приложението има цена от търговеца. От тогава нататък — реалното изкупуване."
+                ? $" Златото и среброто до {since.ToString("dd.MM.yyyy", Formats.Bulgarian)} са оценка: борсовата цена на метала в евро, мащабирана към изкупуването в първия ден, за който приложението има цена от търговеца. От тогава нататък - реалното изкупуване."
                 : string.Empty);
     }
 
@@ -347,7 +347,7 @@ public sealed partial class PositionRow : ObservableObject
         Price = Formats.Money(p.Price, p.Currency);
         PriceTip = p.IsLivePrice
             ? $"Цена към {p.PriceAsOf?.ToLocalTime():dd.MM HH:mm}"
-            : $"Последна известна цена{(p.PriceAsOf is { } d ? $" ({d.ToLocalTime():dd.MM.yyyy HH:mm})" : string.Empty)}" + (p.PriceProblem is { } why ? $" — {why}" : string.Empty);
+            : $"Последна известна цена{(p.PriceAsOf is { } d ? $" ({d.ToLocalTime():dd.MM.yyyy HH:mm})" : string.Empty)}" + (p.PriceProblem is { } why ? $" - {why}" : string.Empty);
         IsStalePrice = !p.IsLivePrice;
         DayChange = p.DayChangePercent is { } day ? day.ToString("+0.00;−0.00;0.00", Formats.Bulgarian) + " % днес" : string.Empty;
         IsDayDown = p.DayChangePercent < 0m;

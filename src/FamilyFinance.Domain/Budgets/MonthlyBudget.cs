@@ -19,7 +19,7 @@ public sealed class MonthlyBudget : Entity
     {
         if (month is < 1 or > 12)
         {
-            throw new DomainException($"Month must be 1–12 (was {month}).");
+            throw new DomainException($"Month must be 1-12 (was {month}).");
         }
 
         Year = year;

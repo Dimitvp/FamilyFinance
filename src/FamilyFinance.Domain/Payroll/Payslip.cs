@@ -19,7 +19,7 @@ public enum PayslipLineKind
     EmployerContribution,
 }
 
-/// <summary>What the money is for — the answer to "за какво ми удържат".</summary>
+/// <summary>What the money is for - the answer to "за какво ми удържат".</summary>
 public enum PayPurpose
 {
     None,

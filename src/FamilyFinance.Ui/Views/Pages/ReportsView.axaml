@@ -35,7 +35,7 @@
       <Panel>
         <Grid Classes="wideonly" ColumnDefinitions="*,130,120,120,120" Margin="0,2">
           <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Name}" VerticalAlignment="Center" />
-          <TextBox Grid.Column="1" Text="{Binding Planned}" HorizontalContentAlignment="Right" Margin="8,0,0,0" PlaceholderText="—" />
+          <TextBox Grid.Column="1" Text="{Binding Planned}" HorizontalContentAlignment="Right" Margin="8,0,0,0" PlaceholderText="-" />
           <TextBlock Grid.Column="2" Text="{Binding Actual}" Classes="num" />
           <TextBlock Grid.Column="3" Text="{Binding Difference}" Classes="num diff" Classes.off="{Binding IsOff}" IsVisible="{Binding HasDifference}" />
           <TextBlock Grid.Column="4" Text="{Binding Suggested}" Classes="muted num" />
@@ -188,7 +188,7 @@
               <TextBlock Grid.Column="1" Text="План" Classes="muted num wideonly" FontSize="12" />
               <TextBlock Grid.Column="2" Text="Реално" Classes="muted num wideonly" FontSize="12" />
               <TextBlock Grid.Column="3" Text="Разлика" Classes="muted num wideonly" FontSize="12" ToolTip.Tip="+ по-добре от плана (останали пари или повече приход), − по-зле" />
-              <TextBlock Grid.Column="4" Text="Средно 3 мес." Classes="muted num wideonly" FontSize="12" ToolTip.Tip="Средно от предните три месеца — отправна точка за плана" />
+              <TextBlock Grid.Column="4" Text="Средно 3 мес." Classes="muted num wideonly" FontSize="12" ToolTip.Tip="Средно от предните три месеца - отправна точка за плана" />
             </Grid>
             <ItemsControl ItemsSource="{Binding BudgetIncome}" ItemTemplate="{StaticResource BudgetRowTemplate}" />
           </StackPanel>
@@ -200,7 +200,7 @@
               <TextBlock Grid.Column="1" Text="План" Classes="muted num wideonly" FontSize="12" />
               <TextBlock Grid.Column="2" Text="Реално" Classes="muted num wideonly" FontSize="12" />
               <TextBlock Grid.Column="3" Text="Разлика" Classes="muted num wideonly" FontSize="12" ToolTip.Tip="+ по-добре от плана (останали пари или повече приход), − по-зле" />
-              <TextBlock Grid.Column="4" Text="Средно 3 мес." Classes="muted num wideonly" FontSize="12" ToolTip.Tip="Средно от предните три месеца — отправна точка за плана" />
+              <TextBlock Grid.Column="4" Text="Средно 3 мес." Classes="muted num wideonly" FontSize="12" ToolTip.Tip="Средно от предните три месеца - отправна точка за плана" />
             </Grid>
             <ItemsControl ItemsSource="{Binding BudgetExpenses}" ItemTemplate="{StaticResource BudgetRowTemplate}" />
           </StackPanel>

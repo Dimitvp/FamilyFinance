@@ -54,7 +54,7 @@ public sealed class PropertyServiceTests : IAsyncLifetime
         Assert.Equal((10_000m, 20m), (view.Gain, view.GainPercent));
         Assert.Equal(4m, view.GainPercentPerYear); // 20 % over five years, not compounded
         Assert.Equal(("Ипотека", 40_000m, 20_000m), (view.LoanName, view.LoanRemaining, view.Equity));
-        Assert.Equal((4_320m, 770m), (view.Rent, view.Costs)); // Dec 2025 – Nov 2026: twelve rents, no December 2026
+        Assert.Equal((4_320m, 770m), (view.Rent, view.Costs)); // Dec 2025 - Nov 2026: twelve rents, no December 2026
         Assert.Equal(5.92m, decimal.Round(view.Yield!.NetYieldPercent, 2));
         Assert.Equal(388.80m, view.RentTax);
     }

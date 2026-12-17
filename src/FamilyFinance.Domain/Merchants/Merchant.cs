@@ -38,7 +38,7 @@ public sealed class Merchant : Entity
         DisplayName = string.Empty;
     }
 
-    /// <summary>Name shown in the app — the colloquial one the user chose.</summary>
+    /// <summary>Name shown in the app - the colloquial one the user chose.</summary>
     public string DisplayName { get; private set; }
 
     public string? LegalName { get; private set; }

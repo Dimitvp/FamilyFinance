@@ -131,7 +131,7 @@
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <StackPanel IsVisible="{Binding HasGrowth}" Margin="10,12,10,0" Spacing="4">
-                      <TextBlock Text="Как расте сумата — стойност (синьо) срещу внесените премии (сиво)" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                      <TextBlock Text="Как расте сумата - стойност (синьо) срещу внесените премии (сиво)" Classes="muted" FontSize="12" TextWrapping="Wrap" />
                       <c:ValueChart Points="{Binding Growth}" Height="180"
                                     ValueBrush="{DynamicResource IncomeBrush}" InvestedBrush="{DynamicResource MutedBrush}" LabelBrush="{DynamicResource MutedBrush}" />
                     </StackPanel>

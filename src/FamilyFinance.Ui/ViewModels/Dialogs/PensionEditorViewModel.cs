@@ -123,8 +123,8 @@ public sealed partial class PensionEditorViewModel(IScoped<IPensionService> pens
     {
         var stateData = new StatePensionData(
             Date(StateAsOf, "дата на данните от НОИ"),
-            Int(ServiceYears, "стаж — години"),
-            Int(ServiceMonths, "стаж — месеци"),
+            Int(ServiceYears, "стаж - години"),
+            Int(ServiceMonths, "стаж - месеци"),
             Dec(Coefficient, "индивидуален коефициент"),
             Dec(ReducedCoefficient, "намален коефициент"),
             Dec(NationalAverageIncome, "СОД"),

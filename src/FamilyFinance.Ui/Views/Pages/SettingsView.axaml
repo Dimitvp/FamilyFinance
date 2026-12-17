@@ -31,7 +31,7 @@
             </Border>
             <StackPanel Grid.Column="1" Margin="14,0">
               <TextBlock Text="Тема" Classes="h2" />
-              <TextBlock Classes="muted" TextWrapping="Wrap" Text="Тъмна, светла или като системата. Приходите остават сини, а разходите — оранжеви." />
+              <TextBlock Classes="muted" TextWrapping="Wrap" Text="Тъмна, светла или като системата. Приходите остават сини, а разходите - оранжеви." />
             </StackPanel>
             <ComboBox Classes="action" ItemsSource="{x:Static p:SettingsPageViewModel.Themes}" SelectedItem="{Binding Theme}" MinWidth="170" VerticalAlignment="Center" />
           </Grid>
@@ -47,7 +47,7 @@
             <StackPanel Grid.Column="1" Margin="14,0">
               <TextBlock Text="Внеси файл" Classes="h2" />
               <TextBlock Classes="muted" TextWrapping="Wrap"
-                         Text="Извлечение от банка (.csv или .xlsx — Revolut се разпознава сам, за друга банка показваш веднъж колоните), експорт от Money Manager (.xlsx), извлечение от Interactive Brokers или Trading 212 (.csv). Вече внесеното не се дублира." />
+                         Text="Извлечение от банка (.csv или .xlsx - Revolut се разпознава сам, за друга банка показваш веднъж колоните), експорт от Money Manager (.xlsx), извлечение от Interactive Brokers или Trading 212 (.csv). Вече внесеното не се дублира." />
             </StackPanel>
             <Button Classes="primary action" Content="Избери файл…" Command="{Binding ImportFileCommand}" IsEnabled="{Binding !IsBusy}" VerticalAlignment="Center" />
           </Grid>
@@ -61,7 +61,7 @@
               </Border>
               <StackPanel Grid.Column="1" Margin="14,0">
                 <TextBlock Text="Архив на всички данни" Classes="h2" />
-                <TextBlock Text="Един файл (.zip) с всички записи и снимките на бележките — за друг компютър или за връщане назад. Ключовете и токените не влизат в него." Classes="muted" TextWrapping="Wrap" />
+                <TextBlock Text="Един файл (.zip) с всички записи и снимките на бележките - за друг компютър или за връщане назад. Ключовете и токените не влизат в него." Classes="muted" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
             <WrapPanel Margin="58,0,0,0">
@@ -75,7 +75,7 @@
                   <Button Classes="primary" Content="Затвори приложението" Command="{Binding CloseAppCommand}" />
                   <Button Content="Откажи" Command="{Binding CancelRestoreCommand}" />
                 </StackPanel>
-                <TextBlock Text="След затваряне го отвори пак — възстановяването става при пускане." Classes="muted" FontSize="12" />
+                <TextBlock Text="След затваряне го отвори пак - възстановяването става при пускане." Classes="muted" FontSize="12" />
               </StackPanel>
             </Border>
           </StackPanel>
@@ -138,7 +138,7 @@
             </Grid>
             <TextBlock Text="{Binding Currencies.BaseNote}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
             <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="Добави другите валути, които ползваш, и курса, по който да се смятат (колко единици е 1 от основната). При плащане с карта банката смята по свой курс — тогава въведи в транзакцията сумата, която реално е взела." />
+                       Text="Добави другите валути, които ползваш, и курса, по който да се смятат (колко единици е 1 от основната). При плащане с карта банката смята по свой курс - тогава въведи в транзакцията сумата, която реално е взела." />
             <ItemsControl ItemsSource="{Binding Currencies.Rates}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:CurrencyRow">
@@ -259,7 +259,7 @@
               <TextBlock Text="Цени в магазините (КЗП)" Classes="h2" VerticalAlignment="Center" />
             </StackPanel>
             <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="„Цени“ и „Пазаруване“ сравняват с цените, които веригите публикуват всеки ден в kolkostruva.bg — за магазините в едно населено място." />
+                       Text="„Цени“ и „Пазаруване“ сравняват с цените, които веригите публикуват всеки ден в kolkostruva.bg - за магазините в едно населено място." />
             <TextBlock TextWrapping="Wrap">
               <Run Text="Сега: " /><Run Text="{Binding ShopSettlement.Current}" FontWeight="SemiBold" />
             </TextBlock>
@@ -293,7 +293,7 @@
               <ToggleSwitch Grid.Column="2" IsChecked="{Binding AiReader.IsEnabled}" OnContent="Вкл." OffContent="Изкл." />
             </Grid>
             <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="В „Нова бележка“ се появява „Прочети от снимка“: снимката се изпраща на избраната услуга, тя връща магазина, датата и продуктите, а ти ги проверяваш преди запис. Плаща се по тарифата на услугата, с твой ключ. Снимката отива при тази услуга — не снимай нищо друго освен бележката." />
+                       Text="В „Нова бележка“ се появява „Прочети от снимка“: снимката се изпраща на избраната услуга, тя връща магазина, датата и продуктите, а ти ги проверяваш преди запис. Плаща се по тарифата на услугата, с твой ключ. Снимката отива при тази услуга - не снимай нищо друго освен бележката." />
             <c:AdaptiveColumns MinColumnWidth="200" Spacing="10" Weights="1,1.2">
               <StackPanel Spacing="4">
                 <TextBlock Text="Услуга" Classes="muted" FontSize="12" />
@@ -410,7 +410,7 @@
                   <StackPanel Spacing="6" IsVisible="{Binding Sync.WaitingSafetyCode, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <TextBlock Text="Код за сверяване:" />
                     <TextBlock Text="{Binding Sync.WaitingSafetyCode}" FontFamily="Consolas,monospace" FontSize="22" />
-                    <Button Classes="primary" Content="Кодът съвпада — приеми" Command="{Binding Sync.AcceptInvitationCommand}" HorizontalAlignment="Left" />
+                    <Button Classes="primary" Content="Кодът съвпада - приеми" Command="{Binding Sync.AcceptInvitationCommand}" HorizontalAlignment="Left" />
                   </StackPanel>
                 </StackPanel>
               </Expander>
@@ -498,11 +498,11 @@
               <TextBlock Classes="muted" TextWrapping="Wrap"
                          Text="Свързва устройствата на семейството (компютри и телефони) през сървъра sync.svara.bg. Данните се криптират тук; сървърът пази само шифър, който не може да прочете." />
               <TextBlock TextWrapping="Wrap"
-                         Text="Избери едно: ① на устройството, където са ти данните (обикновено компютъра) — веднъж; ② на телефона и всяко следващо твое устройство; ③ за друг човек, когото си поканил." />
+                         Text="Избери едно: ① на устройството, където са ти данните (обикновено компютъра) - веднъж; ② на телефона и всяко следващо твое устройство; ③ за друг човек, когото си поканил." />
               <Expander Header="① Създай семейство" HorizontalAlignment="Stretch" IsExpanded="False">
                 <StackPanel Spacing="6">
                   <TextBlock Classes="muted" TextWrapping="Wrap"
-                             Text="Направи го веднъж, на устройството, където са ти данните (обикновено компютъра). Имейлът и паролата са нов вход само за синхронизацията — измисли ги сега и ги запомни. След това ще получиш тайна за комплекта (запиши я на хартия) и QR код за приложение за кодове." />
+                             Text="Направи го веднъж, на устройството, където са ти данните (обикновено компютъра). Имейлът и паролата са нов вход само за синхронизацията - измисли ги сега и ги запомни. След това ще получиш тайна за комплекта (запиши я на хартия) и QR код за приложение за кодове." />
                   <TextBox Text="{Binding Sync.Username}" PlaceholderText="Имейл (за вход)" />
                   <TextBox Text="{Binding Sync.Password}" PasswordChar="•" Classes="revealPasswordButton" PlaceholderText="Нова парола (поне 12 знака)" />
                   <TextBox Text="{Binding Sync.PasswordAgain}" PasswordChar="•" Classes="revealPasswordButton" PlaceholderText="Паролата отново" />

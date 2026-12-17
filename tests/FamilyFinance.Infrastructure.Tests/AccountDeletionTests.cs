@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FamilyFinance.Infrastructure.Tests;
 
-/// <summary>Deleting an account takes its records, the transfers to and from it and its positions — and only on the typed name.</summary>
+/// <summary>Deleting an account takes its records, the transfers to and from it and its positions - and only on the typed name.</summary>
 public sealed class AccountDeletionTests : IAsyncLifetime
 {
     private static readonly DateTimeOffset Day = new(2026, 11, 2, 10, 0, 0, TimeSpan.Zero);

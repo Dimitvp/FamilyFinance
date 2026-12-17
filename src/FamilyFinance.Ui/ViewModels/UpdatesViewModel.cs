@@ -4,7 +4,7 @@ using FamilyFinance.Ui.Services;
 
 namespace FamilyFinance.Ui.ViewModels;
 
-/// <summary>Version, update check and "Обнови" — shared by the banner in the shell and the settings page.</summary>
+/// <summary>Version, update check and "Обнови" - shared by the banner in the shell and the settings page.</summary>
 public sealed partial class UpdatesViewModel(IUpdateService updates, IAppSettingsStore settings, IUiThread screen) : ViewModelBase
 {
     [ObservableProperty]
@@ -28,7 +28,7 @@ public sealed partial class UpdatesViewModel(IUpdateService updates, IAppSetting
     [ObservableProperty]
     private string _token = string.Empty;
 
-    public string CurrentVersion => updates.IsInstalled ? $"Версия {updates.CurrentVersion}" : "Стартирано от кода (dotnet run) — обновява се с git pull";
+    public string CurrentVersion => updates.IsInstalled ? $"Версия {updates.CurrentVersion}" : "Стартирано от кода (dotnet run) - обновява се с git pull";
 
     public bool HasToken => !string.IsNullOrEmpty(settings.GitHubToken);
 
@@ -70,7 +70,7 @@ public sealed partial class UpdatesViewModel(IUpdateService updates, IAppSetting
         try
         {
             await CheckCoreAsync();
-            Status ??= updates.IsInstalled ? "Имаш последната версия." : "Тази версия е стартирана от кода — няма какво да се обновява.";
+            Status ??= updates.IsInstalled ? "Имаш последната версия." : "Тази версия е стартирана от кода - няма какво да се обновява.";
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException or TaskCanceledException)
         {

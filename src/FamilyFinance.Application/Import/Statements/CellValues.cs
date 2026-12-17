@@ -30,7 +30,7 @@ public static class CellValues
     }
 
     /// <summary>
-    /// The format that reads the most of the samples, if it reads at least two thirds of them — a bank's table has
+    /// The format that reads the most of the samples, if it reads at least two thirds of them - a bank's table has
     /// title, total and footer lines among its dates.
     /// </summary>
     public static string? DateFormatOfMost(IEnumerable<string> samples)

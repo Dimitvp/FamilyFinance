@@ -51,7 +51,7 @@ public enum PrincipleOutcome
 
 /// <summary>
 /// The household's look back at one month, as „Умни пари“ asks at each month's end: what worked, what to change,
-/// and how the personal principles held. The numbers of the month are not stored here — they come from the
+/// and how the personal principles held. The numbers of the month are not stored here - they come from the
 /// transactions, so they stay right when a payment is fixed later.
 /// </summary>
 public sealed class MonthlyReview : Entity

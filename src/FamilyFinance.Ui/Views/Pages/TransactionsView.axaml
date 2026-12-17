@@ -168,7 +168,7 @@
             <TextBlock Text="Сума" Classes="muted" FontSize="12" />
             <Grid ColumnDefinitions="*,Auto,*">
               <TextBox Text="{Binding Search.AmountMin}" PlaceholderText="от" MinWidth="0" />
-              <TextBlock Grid.Column="1" Text="–" Margin="8,0" VerticalAlignment="Center" Classes="muted" />
+              <TextBlock Grid.Column="1" Text="-" Margin="8,0" VerticalAlignment="Center" Classes="muted" />
               <TextBox Grid.Column="2" Text="{Binding Search.AmountMax}" PlaceholderText="до" MinWidth="0" />
             </Grid>
           </StackPanel>

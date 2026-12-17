@@ -130,7 +130,7 @@ internal sealed class EfTransactionQueries(FinanceDbContext db, TimeZoneInfo tim
         return groups
             .Select(g => new CategorySpending(
                 g.Category?.Id,
-                g.Category?.Name ?? "—",
+                g.Category?.Name ?? "-",
                 g.Amount,
                 Share(g.Amount, total),
                 g.Count)
@@ -222,7 +222,7 @@ internal sealed class EfTransactionQueries(FinanceDbContext db, TimeZoneInfo tim
         {
             TransactionKind.Transfer => "Трансфер",
             TransactionKind.BalanceAdjustment => "Корекция",
-            _ => category?.Name ?? "—",
+            _ => category?.Name ?? "-",
         };
         return new TransactionListItem(
             t.Id,
@@ -413,8 +413,8 @@ internal sealed class EfLookupQueries(FinanceDbContext db) : ILookupQueries
             .Select(t => (t.Note, t.Kind, t.CategoryId, t.OccurredAt)));
 
     /// <summary>
-    /// The accounts to choose from. A name several people use (each their own „Кеш“) is shown with whose it is —
-    /// „Кеш · Мария“ — so the right one is picked.
+    /// The accounts to choose from. A name several people use (each their own „Кеш“) is shown with whose it is -
+    /// „Кеш · Мария“ - so the right one is picked.
     /// </summary>
     public async Task<IReadOnlyList<AccountOption>> AccountsAsync(CancellationToken cancellationToken)
     {

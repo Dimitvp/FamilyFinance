@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.ViewModels.Pages;
 
-/// <summary>„Данъци“: a year's sales, foreign dividends and rent for the annual return — an estimate, not advice.</summary>
+/// <summary>„Данъци“: a year's sales, foreign dividends and rent for the annual return - an estimate, not advice.</summary>
 public sealed partial class TaxesPageViewModel(AppState state, IScopeRunner scopes) : PageViewModel(state)
 {
     private bool _loading;
@@ -119,7 +119,7 @@ public sealed partial class TaxesPageViewModel(AppState state, IScopeRunner scop
 
         var missing = view.WithoutRate.Concat(d.WithoutRate).Distinct().ToList();
         Warning = missing.Count > 0
-            ? $"Няма курс за {string.Join(", ", missing)} — тези суми не са в сметката. Добави курса в Настройки → Валути."
+            ? $"Няма курс за {string.Join(", ", missing)} - тези суми не са в сметката. Добави курса в Настройки → Валути."
             : view.Sales.Any(s => s.Currency != Formats.BaseCurrency) || d.ConvertedAtTodaysRate
                 ? "Има суми в друга валута, превалутирани по курса в приложението. За декларацията се ползва курсът към датата на всяка сделка."
                 : null;
@@ -148,7 +148,7 @@ public sealed class SaleLine(SaleRow sale)
 
     public bool IsProfit { get; } = sale.Result >= 0m;
 
-    public string Market { get; } = sale.IsExempt ? "ЕС — необлагаема" : "облагаема";
+    public string Market { get; } = sale.IsExempt ? "ЕС - необлагаема" : "облагаема";
 
     public bool IsExempt { get; } = sale.IsExempt;
 }

@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FamilyFinance.Infrastructure.Tests;
 
-/// <summary>Two copies of the database ("devices") exchanging their change logs — stage 2 of the sync design.</summary>
+/// <summary>Two copies of the database ("devices") exchanging their change logs - stage 2 of the sync design.</summary>
 public sealed class SyncTests : IAsyncLifetime
 {
     private static readonly Currency Eur = new("EUR");

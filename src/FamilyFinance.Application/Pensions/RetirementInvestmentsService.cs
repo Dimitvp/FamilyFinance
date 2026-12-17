@@ -9,7 +9,7 @@ namespace FamilyFinance.Application.Pensions;
 /// <param name="MonthlyIncome">What the sum pays per month by the withdrawal rate, in today's money.</param>
 public sealed record InvestmentScenario(decimal RealReturnPercent, decimal ValueAtRetirement, decimal MonthlyIncome);
 
-/// <param name="MonthlyInvesting">Net buys of the last 12 months (or since the first buy, if later), per month — assumed to go on until retirement.</param>
+/// <param name="MonthlyInvesting">Net buys of the last 12 months (or since the first buy, if later), per month - assumed to go on until retirement.</param>
 /// <param name="Excluded">Positions in a currency without a rate, left out.</param>
 public sealed record InvestmentsAtRetirement(
     decimal ValueToday,

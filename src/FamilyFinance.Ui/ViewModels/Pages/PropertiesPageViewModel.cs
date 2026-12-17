@@ -10,7 +10,7 @@ using FamilyFinance.Ui.Visuals;
 
 namespace FamilyFinance.Ui.ViewModels.Pages;
 
-/// <summary>„Имоти“: each home or property to let — value over time, what is owed, rent, costs and return.</summary>
+/// <summary>„Имоти“: each home or property to let - value over time, what is owed, rent, costs and return.</summary>
 public sealed partial class PropertiesPageViewModel(AppState state, IScoped<IPropertyService> properties, IDialogHost dialogs, Func<AssetEditorViewModel> newEditor)
     : PageViewModel(state)
 {
@@ -76,15 +76,15 @@ public sealed class PropertyCard
             Payback = y.PaybackYears is { } years ? $"изплаща се за {years.ToString("0.0", Formats.Bulgarian)} г." : "не се изплаща";
             IsGoodYield = y.IsGood;
             Verdict = y.IsGood
-                ? $"Над {RentalYield.GoodNetYieldPercent:0} % нетно — по „Умни пари“ това е добра доходност."
-                : $"Под {RentalYield.GoodNetYieldPercent:0} % нетно — по „Умни пари“ добре е над {RentalYield.GoodNetYieldPercent:0} % и изплащане до {RentalYield.GoodPaybackYears:0} г.";
+                ? $"Над {RentalYield.GoodNetYieldPercent:0} % нетно - по „Умни пари“ това е добра доходност."
+                : $"Под {RentalYield.GoodNetYieldPercent:0} % нетно - по „Умни пари“ добре е над {RentalYield.GoodNetYieldPercent:0} % и изплащане до {RentalYield.GoodPaybackYears:0} г.";
         }
 
         RentTax = $"Данък върху наема ≈ {Formats.Money(p.RentTax)} за годината: 10 % върху наема след 10 % признати разходи (чл. 31 ЗДДФЛ), авансово всяко тримесечие, ако наемателят не е фирма (чл. 44). Ориентир, не данъчен съвет.";
         NoRentNote = p.Kind == AssetKind.RealEstate && p.Details.RentCategoryId is null
             ? "Избери категорията на наема в „Промени“, за да се види доходността."
             : null;
-        History = [.. p.History.OrderByDescending(h => h.ValuedOn).Select(h => $"{h.ValuedOn.ToString("dd.MM.yyyy", Formats.Bulgarian)} — {Formats.Money(h.Value)}")];
+        History = [.. p.History.OrderByDescending(h => h.ValuedOn).Select(h => $"{h.ValuedOn.ToString("dd.MM.yyyy", Formats.Bulgarian)} - {Formats.Money(h.Value)}")];
         EditCommand = new AsyncRelayCommand(() => edit(p.Id));
     }
 

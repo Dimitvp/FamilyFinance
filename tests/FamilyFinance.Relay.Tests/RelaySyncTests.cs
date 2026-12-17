@@ -20,7 +20,7 @@ using OtpNet;
 namespace FamilyFinance.Relay.Tests;
 
 /// <summary>
-/// The family's devices — a computer, phones — each with its own database and services as the app has them, kept in
+/// The family's devices - a computer, phones - each with its own database and services as the app has them, kept in
 /// step through a real relay: the closest the tests come to people using the app on several devices at once.
 /// </summary>
 public abstract partial class RelaySyncTests : IDisposable

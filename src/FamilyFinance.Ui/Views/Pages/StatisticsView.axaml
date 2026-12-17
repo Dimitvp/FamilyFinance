@@ -26,7 +26,7 @@
           <RadioButton Classes="segment" GroupName="statKind" Content="Разходи" IsChecked="{Binding ExpensesMode}" />
           <RadioButton Classes="segment" GroupName="statKind" Content="Приходи" IsChecked="{Binding IncomeMode}" />
           <RadioButton Classes="segment" GroupName="statKind" Content="Продукти" IsChecked="{Binding ProductsMode}"
-                       ToolTip.Tip="Какво е купено според касовите бележки, по групите на продуктите — бюджетът не се променя" />
+                       ToolTip.Tip="Какво е купено според касовите бележки, по групите на продуктите - бюджетът не се променя" />
         </StackPanel>
       </Border>
       <Border Classes="tool2" Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="4">
@@ -51,7 +51,7 @@
                   <TextBlock Text="{Binding TotalLabel}" Classes="muted" VerticalAlignment="Bottom" Margin="0,0,0,3" />
                   <TextBlock Text="{Binding Total}" FontSize="24" FontWeight="Bold" />
                 </StackPanel>
-                <!-- „Продукти“: the receipts cover only part of the month — said plainly -->
+                <!-- „Продукти“: the receipts cover only part of the month - said plainly -->
                 <TextBlock Text="{Binding Coverage}" Classes="muted" FontSize="11" TextWrapping="Wrap" TextAlignment="Center"
                            IsVisible="{Binding Coverage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>

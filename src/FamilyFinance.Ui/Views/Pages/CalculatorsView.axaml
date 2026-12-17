@@ -105,7 +105,7 @@
       <Border Classes="card" DataContext="{Binding AnnualReturn}">
         <StackPanel Spacing="10" x:DataType="p:AnnualReturnCard">
           <TextBlock Text="Годишна доходност" Classes="h2" />
-          <TextBlock Text="Печалба за няколко дни, превърната в % годишно: (печалба × 365 ÷ (вложени × дни)) × 100 — за сравнение с депозит." Classes="muted" TextWrapping="Wrap" />
+          <TextBlock Text="Печалба за няколко дни, превърната в % годишно: (печалба × 365 ÷ (вложени × дни)) × 100 - за сравнение с депозит." Classes="muted" TextWrapping="Wrap" />
           <c:AdaptiveColumns>
             <StackPanel><TextBlock Text="Вложени" Classes="muted label" /><TextBox Text="{Binding Invested}" /></StackPanel>
             <StackPanel><TextBlock Text="Печалба" Classes="muted label" /><TextBox Text="{Binding Profit}" /></StackPanel>
@@ -121,7 +121,7 @@
       <Border Classes="card" DataContext="{Binding Withdrawal}">
         <StackPanel Spacing="10" x:DataType="p:WithdrawalCard">
           <TextBlock Text="Процент на теглене" Classes="h2" />
-          <TextBlock Text="Колко капитал е нужен, за да живееш от инвестициите. 4 % годишно е популярното правило (проучването „Тринити“, данни от САЩ за 30 години) — ориентир, не гаранция; не е от „Умни пари“." Classes="muted" TextWrapping="Wrap" />
+          <TextBlock Text="Колко капитал е нужен, за да живееш от инвестициите. 4 % годишно е популярното правило (проучването „Тринити“, данни от САЩ за 30 години) - ориентир, не гаранция; не е от „Умни пари“." Classes="muted" TextWrapping="Wrap" />
           <c:AdaptiveColumns>
             <StackPanel><TextBlock Text="Желан доход на месец" Classes="muted label" /><TextBox Text="{Binding WantedIncome}" /></StackPanel>
             <StackPanel><TextBlock Text="Имам капитал" Classes="muted label" /><TextBox Text="{Binding Capital}" /></StackPanel>

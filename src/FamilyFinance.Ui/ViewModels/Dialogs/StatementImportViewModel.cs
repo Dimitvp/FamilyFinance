@@ -78,7 +78,7 @@ public sealed partial class StatementImportViewModel(IScopeRunner scopes, AppSta
             ?? Accounts.FirstOrDefault(a => a.Name.Contains(format.Name, StringComparison.OrdinalIgnoreCase));
         if (Account is null)
         {
-            Summary = $"{_all.Count} движения {_all.Min(r => r.Date):dd.MM.yyyy}–{_all.Max(r => r.Date):dd.MM.yyyy}. Избери в коя сметка да се внесат — тогава ще видиш кои вече са въведени.";
+            Summary = $"{_all.Count} движения {_all.Min(r => r.Date):dd.MM.yyyy}-{_all.Max(r => r.Date):dd.MM.yyyy}. Избери в коя сметка да се внесат - тогава ще видиш кои вече са въведени.";
         }
 
         return true;
@@ -111,7 +111,7 @@ public sealed partial class StatementImportViewModel(IScopeRunner scopes, AppSta
 
         Fill();
         var count = _preview.Rows.GroupBy(r => r.Status).ToDictionary(g => g.Key, g => g.Count());
-        Summary = $"{rows.Count} движения {rows.Min(r => r.Date):dd.MM.yyyy}–{rows.Max(r => r.Date):dd.MM.yyyy} · "
+        Summary = $"{rows.Count} движения {rows.Min(r => r.Date):dd.MM.yyyy}-{rows.Max(r => r.Date):dd.MM.yyyy} · "
             + $"вече въведени: {count.GetValueOrDefault(StatementRowStatus.AlreadyRecorded)} · нови: {count.GetValueOrDefault(StatementRowStatus.New)}"
             + (count.GetValueOrDefault(StatementRowStatus.BeforeFirstRecord) is var before and > 0
                 ? $" · преди първия запис ({_preview.FirstRecord:dd.MM.yyyy}): {before}, не се внасят по подразбиране"

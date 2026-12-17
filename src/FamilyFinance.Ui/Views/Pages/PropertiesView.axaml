@@ -24,7 +24,7 @@
         <Border Classes="card" IsVisible="{Binding !HasProperties}">
           <StackPanel Spacing="6">
             <TextBlock Text="Няма въведени имоти" Classes="h2" />
-            <TextBlock Text="Добави жилището си или имот под наем. Стойността влиза в баланса (Отчети), а при имот под наем — с категорията на наема — се вижда и доходността." Classes="muted" TextWrapping="Wrap" />
+            <TextBlock Text="Добави жилището си или имот под наем. Стойността влиза в баланса (Отчети), а при имот под наем - с категорията на наема - се вижда и доходността." Classes="muted" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
 
@@ -38,7 +38,7 @@
                       <TextBlock Text="{Binding Name}" Classes="h2" TextWrapping="Wrap" />
                       <TextBlock Text="{Binding Kind}" Classes="muted" FontSize="12" />
                     </StackPanel>
-                    <Button Grid.Column="1" Classes="ghost" Command="{Binding EditCommand}" ToolTip.Tip="Промени — нова оценка, кредит, наем">
+                    <Button Grid.Column="1" Classes="ghost" Command="{Binding EditCommand}" ToolTip.Tip="Промени - нова оценка, кредит, наем">
                       <StackPanel Orientation="Horizontal" Spacing="4">
                         <mi:MaterialIcon Kind="PencilOutline" Width="18" Height="18" />
                         <TextBlock Classes="wideonly" Text="Промени" />

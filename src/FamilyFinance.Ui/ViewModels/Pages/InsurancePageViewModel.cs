@@ -9,7 +9,7 @@ using FamilyFinance.Ui.Visuals;
 
 namespace FamilyFinance.Ui.ViewModels.Pages;
 
-/// <summary>"Застраховки": unit-linked life policies — paid, left, value today, on surrender and at the end.</summary>
+/// <summary>"Застраховки": unit-linked life policies - paid, left, value today, on surrender and at the end.</summary>
 public sealed partial class InsurancePageViewModel(
     AppState state,
     IScoped<IInsuranceService> insurance,
@@ -89,7 +89,7 @@ public sealed class PolicyCard
     /// <summary>What the insurer holds now: the last statement plus the transfers after it.</summary>
     public string MoneyNow { get; } = string.Empty;
 
-    /// <summary>Paid in so far, waiting to be invested and the gain — from the last statement plus the transfers after it.</summary>
+    /// <summary>Paid in so far, waiting to be invested and the gain - from the last statement plus the transfers after it.</summary>
     public string MoneyBreakdown { get; } = string.Empty;
 
     /// <summary>One point per yearly statement plus today: value against premiums paid.</summary>
@@ -134,17 +134,17 @@ public sealed class PolicyCard
             Growth = points;
             Payments = payments.TransfersSince.Select(t => $"{t.On:dd.MM.yyyy}  {Formats.Money(t.Amount)}" + (t.From is { } from ? $"  от {from}" : string.Empty)).ToList();
             PaymentsSummary = payments.AccountName is null
-                ? "Не намирам сметка от вид „Застраховка с инвестиция“ за полицата — преводите към нея се добавят към извлечението."
+                ? "Не намирам сметка от вид „Застраховка с инвестиция“ за полицата - преводите към нея се добавят към извлечението."
                 : $"Извлечение от {payments.StatementDate:dd.MM.yyyy}: {Formats.Money(payments.StatementTotal)}"
                   + (payments.TransfersSince.Count == 0
                       ? $" + няма преводи към „{payments.AccountName}“ след него."
                       : $" + {payments.TransfersSince.Count} превода към „{payments.AccountName}“ след него ({Formats.Money(payments.TransfersSince.Sum(t => t.Amount))}).")
-                  + " Без промяната в цените на фондовете от датата на извлечението — застрахователят не ги публикува.";
+                  + " Без промяната в цените на фондовете от датата на извлечението - застрахователят не ги публикува.";
         }
 
         Title = $"{o.Insurer} · полица {o.Number}";
         PricesHint = $"Цените на дяловете публикува {o.Insurer} на сайта си (стойности на инвестиционните фондове), а точното състояние е в годишното извлечение.";
-        Subtitle = $"{o.Start:dd.MM.yyyy} – {o.End:dd.MM.yyyy} · {o.InsuranceYear}-та година от {o.TotalInstalments / o.InstalmentsPerYear} · застрахователна сума {Formats.Money(o.SumInsured)}";
+        Subtitle = $"{o.Start:dd.MM.yyyy} - {o.End:dd.MM.yyyy} · {o.InsuranceYear}-та година от {o.TotalInstalments / o.InstalmentsPerYear} · застрахователна сума {Formats.Money(o.SumInsured)}";
         Progress = o.InstalmentsPaid;
         ProgressMax = o.TotalInstalments;
         Paid = Formats.Money(o.Paid);
@@ -167,13 +167,13 @@ public sealed class PolicyCard
                 + $"Ако изчакаш дотогава (при 0 % доходност): ще платиш още {Formats.Money(until.Paid)}, ще бъдат удържани {Formats.Money(until.Charges)} такси "
                 + $"(вкл. {Pct(o.AdminFeeNowPercent)} в края на годината) и откупът би бил ≈ {Formats.Money(change.Value)}. "
                 + $"Без новите вноски това са ≈ {Formats.Money(change.Value - until.Paid)} срещу {Formats.Money(o.SurrenderToday.Value)} при откуп днес. "
-                + $"Не е ясно от условията дали таксата в края на годината се взема и при откуп преди нея — питай {o.Insurer}.";
+                + $"Не е ясно от условията дали таксата в края на годината се взема и при откуп преди нея - питай {o.Insurer}.";
         }
 
         Scenarios = o.Scenarios.Select(s => new PolicyScenarioRow(s, o.AlternativeName)).ToList();
         ScenarioNote =
             $"Доходността е годишна, след разходите на самите фондове, и е допускане. В полицата се приспадат таксите по условията ({Formats.Money(o.YearlyFixedFee)} годишно, "
-            + $"{Pct(o.AdminFeeNowPercent)} до {o.EarlyYears}-та година и {Pct(o.AdminFeeLaterPercent)} след това) и рисковата премия (рискова ставка × застрахователна сума минус сметката — допускане за базата). "
+            + $"{Pct(o.AdminFeeNowPercent)} до {o.EarlyYears}-та година и {Pct(o.AdminFeeLaterPercent)} след това) и рисковата премия (рискова ставка × застрахователна сума минус сметката - допускане за базата). "
             + $"{o.AlternativeName}: откупната стойност днес + същите вноски, TER {Pct(o.AlternativeTerPercent)}, без брокерски комисиони. "
             + $"{o.AlternativeName} няма покритие при смърт ({Formats.Money(o.SumInsured)} по полицата). Сценарий, не препоръка.";
 
@@ -252,9 +252,9 @@ public sealed class PolicyStatementRow(PolicyValuation s, IRelayCommand? remove)
 
     public string Cash { get; } = Formats.Money(s.Cash);
 
-    public string PaidIn { get; } = s.PaidIn is { } p ? Formats.Money(p) : "—";
+    public string PaidIn { get; } = s.PaidIn is { } p ? Formats.Money(p) : "-";
 
-    public string Gain { get; } = s.Gain is { } g ? PolicyCard.GainText(g, s.PaidIn!.Value).Replace("доходност ", string.Empty, StringComparison.Ordinal) : "—";
+    public string Gain { get; } = s.Gain is { } g ? PolicyCard.GainText(g, s.PaidIn!.Value).Replace("доходност ", string.Empty, StringComparison.Ordinal) : "-";
 
     public bool IsLoss { get; } = s.Gain < 0;
 

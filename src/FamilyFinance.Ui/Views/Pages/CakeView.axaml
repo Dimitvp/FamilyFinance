@@ -8,7 +8,7 @@
     <StackPanel Spacing="16">
       <StackPanel Classes="pagehead">
         <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
-        <TextBlock Text="Структурата на Стойне: три блата (инвестиционни имоти, злато, широки индексни ETF), глазура от тематични ETF и черешки (акции, крипто — до 5 % на позиция). Жилището, в което живееш, не е част от тортата." Classes="muted" TextWrapping="Wrap" />
+        <TextBlock Text="Структурата на Стойне: три блата (инвестиционни имоти, злато, широки индексни ETF), глазура от тематични ETF и черешки (акции, крипто - до 5 % на позиция). Жилището, в което живееш, не е част от тортата." Classes="muted" TextWrapping="Wrap" />
       </StackPanel>
 
       <Border Classes="card" IsVisible="{Binding !HasCake}">
@@ -58,7 +58,7 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                     Text="ETF-ите влизат в блат 3 по подразбиране — тематичните (полупроводници, отбрана, киберсигурност…) премести в глазурата от падащото меню. Стойността е по последната известна цена." />
+                     Text="ETF-ите влизат в блат 3 по подразбиране - тематичните (полупроводници, отбрана, киберсигурност…) премести в глазурата от падащото меню. Стойността е по последната известна цена." />
         </StackPanel>
       </Border>
 

@@ -110,7 +110,7 @@
       </Border>
       <Border Classes="card" Padding="16" IsVisible="{Binding !HasData}">
         <TextBlock TextWrapping="Wrap" Classes="muted"
-                   Text="Още няма позиции. Добави покупка: сметка (напр. Interactive Brokers), символ с борсата (SXR8.DE, SMH.MI, DEFS.PA), брой дялове и цена. Цените се теглят като в уиджета — от Yahoo, без ключ." />
+                   Text="Още няма позиции. Добави покупка: сметка (напр. Interactive Brokers), символ с борсата (SXR8.DE, SMH.MI, DEFS.PA), брой дялове и цена. Цените се теглят като в уиджета - от Yahoo, без ключ." />
       </Border>
     </StackPanel>
 
@@ -124,8 +124,8 @@
                   <TextBlock Text="{Binding Name}" Classes="h2" VerticalAlignment="Bottom" />
                   <TextBlock Grid.Column="1" Text="Брой" Classes="colhead colQty" />
                   <TextBlock Grid.Column="2" Text="Цена за брой · днес" Classes="colhead colPrice" ToolTip.Tip="Последната цена на един дял (кюлче) и промяната ѝ днес" />
-                  <TextBlock Grid.Column="3" Text="Стойност · ср. цена" Classes="colhead colValue" ToolTip.Tip="Брой × цена сега; отдолу — средната цена, на която си купувал" />
-                  <TextBlock Grid.Column="4" Text="Печалба · вложено" Classes="colhead colGain" ToolTip.Tip="Стойност − вложено (с таксите); отдолу — колко си платил общо" />
+                  <TextBlock Grid.Column="3" Text="Стойност · ср. цена" Classes="colhead colValue" ToolTip.Tip="Брой × цена сега; отдолу - средната цена, на която си купувал" />
+                  <TextBlock Grid.Column="4" Text="Печалба · вложено" Classes="colhead colGain" ToolTip.Tip="Стойност − вложено (с таксите); отдолу - колко си платил общо" />
                 </Grid>
                 <ItemsControl ItemsSource="{Binding Positions}">
                   <ItemsControl.ItemTemplate>

@@ -45,9 +45,9 @@ public sealed partial class GoalsPageViewModel(AppState state, IScoped<IGoalServ
         var open = overview.Goals.Where(g => !g.IsAchieved).ToList();
         foreach (var (horizon, title) in new[]
                  {
-                     (GoalHorizon.ShortTerm, "Краткосрочни — до 3 години"),
-                     (GoalHorizon.MediumTerm, "Средносрочни — 3 до 10 години"),
-                     (GoalHorizon.LongTerm, "Дългосрочни — над 10 години"),
+                     (GoalHorizon.ShortTerm, "Краткосрочни - до 3 години"),
+                     (GoalHorizon.MediumTerm, "Средносрочни - 3 до 10 години"),
+                     (GoalHorizon.LongTerm, "Дългосрочни - над 10 години"),
                      (GoalHorizon.NoDate, "Без срок"),
                  })
         {
@@ -56,7 +56,7 @@ public sealed partial class GoalsPageViewModel(AppState state, IScoped<IGoalServ
             {
                 var hint = goals.Count > TopGoals && horizon is GoalHorizon.ShortTerm or GoalHorizon.LongTerm
                     ? $"Книгата съветва да се съсредоточиш върху Топ {TopGoals}."
-                    : horizon == GoalHorizon.NoDate ? "Сложи срок — без него целта остава мечта." : null;
+                    : horizon == GoalHorizon.NoDate ? "Сложи срок - без него целта остава мечта." : null;
                 Sections.Add(new GoalSection(title, hint, [.. goals.Select(Card)]));
             }
         }
@@ -74,8 +74,8 @@ public sealed partial class GoalsPageViewModel(AppState state, IScoped<IGoalServ
         Realism = overview.UsualLeftOver is null
             ? "След месец-два записани приходи и разходи тук ще видиш дали целите са реалистични."
             : overview.IsRealistic
-                ? "Целите се побират в това, което обикновено остава — реалистични са."
-                : "Целите искат повече, отколкото обикновено остава. „Умни пари“: по-малки крачки — отложи срок, намали сума или увеличи дохода.";
+                ? "Целите се побират в това, което обикновено остава - реалистични са."
+                : "Целите искат повече, отколкото обикновено остава. „Умни пари“: по-малки крачки - отложи срок, намали сума или увеличи дохода.";
     }
 
     [RelayCommand]
@@ -138,16 +138,16 @@ public sealed class GoalCard
         : _goal.By is { } by ? $"до {by.ToString("dd.MM.yyyy", Formats.Bulgarian)}" : "без срок";
 
     public string PlanText => _goal.IsAchieved ? string.Empty
-        : Plan.IsReached ? "Сумата е събрана — отбележи целта като постигната."
+        : Plan.IsReached ? "Сумата е събрана - отбележи целта като постигната."
         : Plan.NeededPerMonth is { } needed
-            ? $"Остават {Formats.Money(Plan.Remaining)} — по {Formats.Money(needed)} на месец ({Plan.MonthsLeft} мес.){ReturnNote}."
+            ? $"Остават {Formats.Money(Plan.Remaining)} - по {Formats.Money(needed)} на месец ({Plan.MonthsLeft} мес.){ReturnNote}."
             : $"Остават {Formats.Money(Plan.Remaining)}.";
 
     public string Pace => _goal.IsAchieved || Plan.IsReached ? string.Empty
-        : _goal.AccountIds.Count == 0 ? "Не е вързана за сметка — избери сметките, които я пълнят, за да се вижда темпото."
+        : _goal.AccountIds.Count == 0 ? "Не е вързана за сметка - избери сметките, които я пълнят, за да се вижда темпото."
         : Plan.ReachedAround is { } at
-            ? $"При темпа от последните {GoalPlanner.PaceMonths} месеца ({Formats.Money(_goal.MonthlyPace)}/мес.) — около {Formats.MonthTitle(new DateOnly(at.Year, at.Month, 1)).ToLower(Formats.Bulgarian)}{(Plan.OnTrack ? "." : ", след срока.")}"
-            : $"През последните {GoalPlanner.PaceMonths} месеца в сметките не е влизало повече, отколкото е излизало — така целта не се приближава.";
+            ? $"При темпа от последните {GoalPlanner.PaceMonths} месеца ({Formats.Money(_goal.MonthlyPace)}/мес.) - около {Formats.MonthTitle(new DateOnly(at.Year, at.Month, 1)).ToLower(Formats.Bulgarian)}{(Plan.OnTrack ? "." : ", след срока.")}"
+            : $"През последните {GoalPlanner.PaceMonths} месеца в сметките не е влизало повече, отколкото е излизало - така целта не се приближава.";
 
     public bool HasPace => Pace.Length > 0;
 
@@ -158,7 +158,7 @@ public sealed class GoalCard
     public bool HasFundedFrom => FundedFrom.Length > 0;
 
     public string Shared => _goal.SharedAccounts.Count == 0 ? string.Empty
-        : $"„{string.Join("“, „", _goal.SharedAccounts)}“ пълни и друга цел — парите се броят и за двете. По-ясно е всяка цел да има своя сметка (сейф).";
+        : $"„{string.Join("“, „", _goal.SharedAccounts)}“ пълни и друга цел - парите се броят и за двете. По-ясно е всяка цел да има своя сметка (сейф).";
 
     public bool HasShared => Shared.Length > 0;
 

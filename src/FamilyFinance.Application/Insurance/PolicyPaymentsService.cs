@@ -11,7 +11,7 @@ public sealed record PolicyTransfer(DateOnly On, decimal Amount, string? From);
 
 /// <param name="AccountName">The account the premiums are transferred to; null when none could be found.</param>
 /// <param name="StatementTotal">Cash plus fund units at the statement's prices.</param>
-/// <param name="Now">The statement plus every transfer after it — what the insurer holds, short of market moves.</param>
+/// <param name="Now">The statement plus every transfer after it - what the insurer holds, short of market moves.</param>
 /// <param name="PaidInNow">Premiums paid up to the statement plus the transfers after it; null when the statement has no paid-in sum.</param>
 /// <param name="WaitingNow">Money not yet invested: the statement's plus the transfers after it.</param>
 /// <param name="Statements">Every statement, oldest first, for the policy's history.</param>
@@ -32,7 +32,7 @@ public sealed record PolicyMoney(
 
 /// <summary>
 /// How much money the insurer holds for the policy now. The insurer reports only a yearly statement (or one on
-/// request), and premiums are often paid ahead of the schedule — so instead of checking due dates, the app adds the
+/// request), and premiums are often paid ahead of the schedule - so instead of checking due dates, the app adds the
 /// transfers made to the policy's account after the last statement. Fund prices between statements aren't published
 /// for these products, so market moves since the statement are not included.
 /// The policy's account is of type "Застраховка с инвестиция" and shares a word with the insurer

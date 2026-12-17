@@ -10,10 +10,10 @@ public enum PayoffOrder
     /// <summary>Everyone pays only their own installment; nothing extra.</summary>
     AsScheduled,
 
-    /// <summary>Extra money to the highest interest first ("лавина") — the least interest overall.</summary>
+    /// <summary>Extra money to the highest interest first ("лавина") - the least interest overall.</summary>
     HighestRateFirst,
 
-    /// <summary>Extra money to the smallest balance first ("снежна топка") — the first loan is gone soonest.</summary>
+    /// <summary>Extra money to the smallest balance first ("снежна топка") - the first loan is gone soonest.</summary>
     SmallestFirst,
 }
 
@@ -23,7 +23,7 @@ public sealed record PayoffPlan(PayoffOrder Order, int? Months, decimal TotalInt
 
 /// <summary>
 /// Which loan to pay off first (Finance Hub idea, ROADMAP 7). Month by month: interest is added, every loan gets
-/// its installment, and the extra money — plus the installments of loans already paid off — goes to one loan in the
+/// its installment, and the extra money - plus the installments of loans already paid off - goes to one loan in the
 /// chosen order. A simplified model (fixed rate, interest monthly on the balance); the bank's plan is exact.
 /// </summary>
 public static class DebtPayoff

@@ -5,7 +5,7 @@ namespace FamilyFinance.Application.Reports;
 /// <param name="EmergencyMonths">Months of usual spending the emergency fund covers; null without spending history.</param>
 /// <param name="Months">The last complete months (income and spending).</param>
 /// <param name="MonthlyLoanPayments">
-/// The latest installments of all loans, together — paid as transfers to the loan accounts, so not in the months'
+/// The latest installments of all loans, together - paid as transfers to the loan accounts, so not in the months'
 /// spending; they are added to it here (a loan paid as an expense has no installment here, so it is not counted twice).
 /// </param>
 /// <param name="Invested">Investments and life insurance with a savings part, at today's value.</param>
@@ -16,12 +16,12 @@ public sealed record HealthInputs(decimal? EmergencyMonths, IReadOnlyList<MonthT
 /// <param name="Advice">What „Умни пари“ advises, in one line.</param>
 public sealed record HealthPart(string Name, decimal? Points, string Finding, string Advice);
 
-/// <param name="Score">0–100 over the parts that could be judged.</param>
+/// <param name="Score">0-100 over the parts that could be judged.</param>
 public sealed record HealthScore(int? Score, string Verdict, IReadOnlyList<HealthPart> Parts);
 
 /// <summary>
 /// A financial health check by the principles of „Умни пари“ (idea from Finny and Finance Hub, ROADMAP 7):
-/// five parts of 20 points each — emergency fund, how much stays each month, months in the black, the weight of
+/// five parts of 20 points each - emergency fund, how much stays each month, months in the black, the weight of
 /// the loans and how much is invested. The thresholds are this app's reading of the book, not an official standard;
 /// each part says what it measured, so the score can be checked.
 /// </summary>
@@ -55,11 +55,11 @@ public static class FinancialHealth
         int? score = judged.Count == 0 ? null : (int)Math.Round(judged.Sum(p => p.Points!.Value) / (judged.Count * PartPoints) * 100m, MidpointRounding.AwayFromZero);
         var verdict = score switch
         {
-            null => "Още няма достатъчно данни — нужен е поне един пълен месец.",
-            >= 80 => "Отлично — основите по „Умни пари“ са на място.",
-            >= 60 => "Добре — има едно-две неща за подобряване.",
-            >= 40 => "Средно — вижте частите с най-малко точки.",
-            _ => "Внимание — първо авариен фонд и разходи под дохода.",
+            null => "Още няма достатъчно данни - нужен е поне един пълен месец.",
+            >= 80 => "Отлично - основите по „Умни пари“ са на място.",
+            >= 60 => "Добре - има едно-две неща за подобряване.",
+            >= 40 => "Средно - вижте частите с най-малко точки.",
+            _ => "Внимание - първо авариен фонд и разходи под дохода.",
         };
         return new HealthScore(score, verdict, parts);
     }
@@ -90,7 +90,7 @@ public static class FinancialHealth
         ? new("Авариен фонд", null, "Няма история на разходите или аварийна сметка.", "Отбележи сметката с аварийния фонд в Сметки.")
         : new("Авариен фонд", Scale(m, (0m, 0m), (3m, 12m), (6m, 20m)),
             string.Create(Bulgarian, $"Покрива {m:0.0} месеца разходи."),
-            m >= 6m ? "Пълен — 6 месеца са достатъчни; излишъкът може да се инвестира." : "Стойне: 3–6 месеца разходи, на отделна сметка.");
+            m >= 6m ? "Пълен - 6 месеца са достатъчни; излишъкът може да се инвестира." : "Стойне: 3-6 месеца разходи, на отделна сметка.");
 
     private static HealthPart SavingsRate(decimal income, decimal spending, int count)
     {
@@ -102,7 +102,7 @@ public static class FinancialHealth
         var rate = (income - spending) / income * 100m;
         return new("Остават от дохода", Scale(rate, (0m, 0m), (10m, 12m), (20m, 20m)),
             string.Create(Bulgarian, $"Средно {rate:0.0} % от приходите остават след разходите и вноските ({count} мес.)."),
-            rate >= 20m ? "Над 20 % — отлично." : "Стойне: поне 10 % — първо плати на себе си.");
+            rate >= 20m ? "Над 20 % - отлично." : "Стойне: поне 10 % - първо плати на себе си.");
     }
 
     private static HealthPart InTheBlack(List<MonthTotals> months)
@@ -115,25 +115,25 @@ public static class FinancialHealth
         var positive = months.Count(m => m.IncomeEur >= m.ExpenseEur);
         return new("Месеци на плюс", decimal.Round((decimal)positive / months.Count * PartPoints, 1),
             $"{positive} от {months.Count} месеца с разходи и вноски под приходите.",
-            positive == months.Count ? "Всеки месец на плюс." : "Месец на минус се покрива от спестявания — следи кой и защо.");
+            positive == months.Count ? "Всеки месец на плюс." : "Месец на минус се покрива от спестявания - следи кой и защо.");
     }
 
     private static HealthPart Loans(decimal payments, decimal averageIncome)
     {
         if (payments <= 0m)
         {
-            return new("Тежест на кредитите", PartPoints, "Няма вноски по кредити.", "Без дългове — най-сигурната основа.");
+            return new("Тежест на кредитите", PartPoints, "Няма вноски по кредити.", "Без дългове - най-сигурната основа.");
         }
 
         if (averageIncome <= 0m)
         {
-            return new("Тежест на кредитите", null, "Няма приходи за сравнение.", "Вноските да не надвишават 30–40 % от дохода.");
+            return new("Тежест на кредитите", null, "Няма приходи за сравнение.", "Вноските да не надвишават 30-40 % от дохода.");
         }
 
         var share = payments / averageIncome * 100m;
         return new("Тежест на кредитите", Scale(share, (10m, 20m), (35m, 5m), (50m, 0m)),
             string.Create(Bulgarian, $"Вноските са {share:0.0} % от средния доход."),
-            share <= 30m ? "В разумни граници." : "Над 30 % натоварва бюджета — виж „Кой кредит първо“ в Отчети.");
+            share <= 30m ? "В разумни граници." : "Над 30 % натоварва бюджета - виж „Кой кредит първо“ в Отчети.");
     }
 
     private static HealthPart Investing(decimal invested, decimal averageSpending, int count)

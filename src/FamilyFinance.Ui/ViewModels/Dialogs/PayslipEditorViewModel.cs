@@ -240,7 +240,7 @@ public sealed partial class PayslipLineRow : ObservableObject
 
     public static IReadOnlyList<Choice<PayPurpose>> PurposeChoices { get; } =
     [
-        new(PayPurpose.None, "—"),
+        new(PayPurpose.None, "-"),
         new(PayPurpose.IncomeTax, "Данък ДДФЛ"),
         new(PayPurpose.StatePension, "I стълб (ДОО пенсия)"),
         new(PayPurpose.SecondPillarPension, "II стълб (УПФ)"),

@@ -110,10 +110,10 @@ public sealed partial class CategoryEditorViewModel(IScoped<ICategoryService> ca
     public bool NeedsReplacement => Usage?.IsUsed == true;
 
     public string UsageText => Usage is not { } u ? string.Empty
-        : u.Subcategories > 0 ? $"Има {u.Subcategories} подкатегории — изтрий ги или ги премести първо."
+        : u.Subcategories > 0 ? $"Има {u.Subcategories} подкатегории - изтрий ги или ги премести първо."
         : u.IsUsed ? $"Ползва се от {u.Transactions} записа" + (u.ScheduledPayments > 0 ? $", {u.ScheduledPayments} плащания в купчинките" : string.Empty)
             + (u.Merchants > 0 ? $", {u.Merchants} магазина" : string.Empty) + ". Къде да се преместят?"
-        : "Не се ползва от записи — ще бъде изтрита направо.";
+        : "Не се ползва от записи - ще бъде изтрита направо.";
 
     public bool CanDelete => Usage is { Subcategories: 0 };
 
@@ -259,7 +259,7 @@ public sealed partial class CategoryEditorViewModel(IScoped<ICategoryService> ca
     {
         var hasChildren = _editingId is { } id && _all.Any(c => c.ParentId == id);
         Parents.Clear();
-        Parents.Add(new ParentOption(null, "— основна категория —"));
+        Parents.Add(new ParentOption(null, "- основна категория -"));
         if (hasChildren)
         {
             return;

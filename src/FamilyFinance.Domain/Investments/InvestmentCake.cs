@@ -3,8 +3,8 @@ using FamilyFinance.Domain.Common;
 namespace FamilyFinance.Domain.Investments;
 
 /// <summary>
-/// The layers of Стойне's „инвестиционна торта“: three bases — investment property, investment gold and broad index
-/// ETFs — then a glaze of thematic ETFs, and cherries on top (single shares, crypto, commodities).
+/// The layers of Стойне's „инвестиционна торта“: three bases - investment property, investment gold and broad index
+/// ETFs - then a glaze of thematic ETFs, and cherries on top (single shares, crypto, commodities).
 /// </summary>
 public enum CakeLayer
 {
@@ -17,7 +17,7 @@ public enum CakeLayer
 
 /// <summary>
 /// The shares of the cake the household aims for, in percent of the invested wealth (they add up to 100), and the
-/// most one cherry may weigh — Стойне keeps a single position to 5 %.
+/// most one cherry may weigh - Стойне keeps a single position to 5 %.
 /// </summary>
 public sealed record CakeTargets(decimal RealEstate, decimal Gold, decimal BroadIndex, decimal Glaze, decimal Cherry, decimal MaxCherryPosition = CakeTargets.DefaultMaxCherry)
 {

@@ -2,7 +2,7 @@ using FamilyFinance.Application.Queries;
 
 namespace FamilyFinance.Application.Reports;
 
-/// <summary>How many months of the household's usual spending the emergency fund covers (Стойне: 3–6).</summary>
+/// <summary>How many months of the household's usual spending the emergency fund covers (Стойне: 3-6).</summary>
 /// <param name="AverageExpense">Average spending per month over <paramref name="Months"/>.</param>
 /// <param name="Counted">The months the average is taken over.</param>
 public sealed record EmergencyCoverage(decimal? Months, decimal AverageExpense, IReadOnlyList<MonthTotals> Counted)

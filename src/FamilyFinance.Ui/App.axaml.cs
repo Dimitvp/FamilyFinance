@@ -23,8 +23,8 @@ public sealed partial class App : Avalonia.Application
     private ServiceProvider? _services;
 
     /// <summary>
-    /// EF's model, built in the background from the moment the app object exists — while Avalonia sets up the screen
-    /// and the database is unlocked — instead of on the screen's thread when the first page needs it.
+    /// EF's model, built in the background from the moment the app object exists - while Avalonia sets up the screen
+    /// and the database is unlocked - instead of on the screen's thread when the first page needs it.
     /// </summary>
     private readonly Task _modelWarmUp = Infrastructure.Persistence.DatabaseWarmUp.StartAsync();
 
@@ -147,7 +147,7 @@ public sealed partial class App : Avalonia.Application
         _log.Info($"Базата е готова (миграции и настройки) за {starting.ElapsedMilliseconds} ms");
         var shell = _services.GetRequiredService<ShellViewModel>();
         root.Content = new ShellView { DataContext = shell };
-        // An error no screen caught is written to the diary (AppLog.WatchUnhandled) and shown — it no longer closes the app.
+        // An error no screen caught is written to the diary (AppLog.WatchUnhandled) and shown - it no longer closes the app.
         Dispatcher.UIThread.UnhandledException += (_, e) =>
         {
             e.Handled = true;

@@ -21,7 +21,7 @@
       <TextBlock Text="{Binding What}" TextWrapping="Wrap" FontWeight="SemiBold" />
 
       <StackPanel IsVisible="{Binding HasPartners}" Spacing="4">
-        <TextBlock TextWrapping="Wrap" Text="Изчезват и преводите с тези сметки — техните салда ще се променят:" />
+        <TextBlock TextWrapping="Wrap" Text="Изчезват и преводите с тези сметки - техните салда ще се променят:" />
         <ItemsControl ItemsSource="{Binding Partners}" Margin="12,0,0,0">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding StringFormat='• {0}'}" /></DataTemplate>
@@ -31,7 +31,7 @@
 
       <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="14,10">
         <StackPanel Spacing="6">
-          <TextBlock TextWrapping="Wrap" Text="Преди изтриването приложението записва архив на всички данни в папка „backups“. Сметката може да се върне само като се възстанови целият архив — тогава се губи и всичко, въведено след изтриването." />
+          <TextBlock TextWrapping="Wrap" Text="Преди изтриването приложението записва архив на всички данни в папка „backups“. Сметката може да се върне само като се възстанови целият архив - тогава се губи и всичко, въведено след изтриването." />
           <TextBlock TextWrapping="Wrap" Classes="muted" Text="Ако просто не искаш да я виждаш, скрий я: изчезва от списъците, а историята остава." />
           <Button Content="Скрий сметката вместо това" Command="{Binding HideInsteadCommand}" HorizontalAlignment="Left" />
         </StackPanel>

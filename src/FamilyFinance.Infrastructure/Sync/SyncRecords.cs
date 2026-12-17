@@ -37,7 +37,7 @@ public sealed class SyncStateRecord
     public required string Value { get; set; }
 }
 
-/// <summary>A row whose changes arrived before the row itself (or its parent) — retried on every sync.</summary>
+/// <summary>A row whose changes arrived before the row itself (or its parent) - retried on every sync.</summary>
 public sealed class SyncPendingRow
 {
     public required string TableName { get; init; }

@@ -9,7 +9,7 @@ public sealed record BuyBackRates(decimal MinimumInsurableIncome, decimal Pensio
 /// <summary>
 /// Paying for missing service at retirement (чл. 9а, ал. 2 и 4 КСО): up to 5 years, declared in the pension
 /// application once the retirement age is reached; NOI works out the amount, the person pays it all, and the months
-/// count as third-category service for the pension under чл. 68, ал. 1–2.
+/// count as third-category service for the pension under чл. 68, ал. 1-2.
 /// Contributions are on the minimum monthly insurable income for self-insured persons at the rate of the
 /// "Пенсии" fund: 14.8 % for people born after 1959, 19.8 % for those born before 1960.
 /// </summary>

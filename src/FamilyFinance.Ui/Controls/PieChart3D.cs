@@ -150,7 +150,7 @@ public sealed class PieChart3D : Control
         ArgumentNullException.ThrowIfNull(context);
 
         // The whole area catches the mouse, not only the painted slices: otherwise a lifted slice leaves an empty spot
-        // under the cursor, the chart "loses" the mouse, the slice drops back, is hovered again — and it shakes.
+        // under the cursor, the chart "loses" the mouse, the slice drops back, is hovered again - and it shakes.
         context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
         var layout = Layout();
         if (layout is null)

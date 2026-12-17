@@ -34,7 +34,7 @@
                   </ComboBox.ItemTemplate>
                 </ComboBox>
                 <Button Grid.Column="2" Classes="ghost" Content="Слей" Command="{Binding MergeCommand}" Margin="6,0,0,0" />
-                <Button Grid.Column="3" Classes="ghost" Content="Не са" Command="{Binding SkipCommand}" ToolTip.Tip="Различни продукти — скрий предложението" />
+                <Button Grid.Column="3" Classes="ghost" Content="Не са" Command="{Binding SkipCommand}" ToolTip.Tip="Различни продукти - скрий предложението" />
               </Grid>
               <!-- Phone: the group on top, which name stays and the buttons under it -->
               <Grid Classes="phoneonly" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" RowSpacing="6">
@@ -45,7 +45,7 @@
                   </ComboBox.ItemTemplate>
                 </ComboBox>
                 <Button Grid.Row="1" Grid.Column="1" Classes="ghost" Content="Слей" Command="{Binding MergeCommand}" Margin="6,0,0,0" />
-                <Button Grid.Row="1" Grid.Column="2" Classes="ghost" Content="Не са" Command="{Binding SkipCommand}" ToolTip.Tip="Различни продукти — скрий предложението" />
+                <Button Grid.Row="1" Grid.Column="2" Classes="ghost" Content="Не са" Command="{Binding SkipCommand}" ToolTip.Tip="Различни продукти - скрий предложението" />
               </Grid>
               </Panel>
             </Border>

@@ -70,7 +70,7 @@
           </StackPanel>
         </c:AdaptiveColumns>
 
-        <TextBlock Text="Извлечение — дялове и цени" Classes="h2" Margin="0,16,0,0" />
+        <TextBlock Text="Извлечение - дялове и цени" Classes="h2" Margin="0,16,0,0" />
         <Grid ColumnDefinitions="*,10,*">
           <StackPanel>
             <TextBlock Text="Към дата" Classes="label" />
@@ -98,7 +98,7 @@
                 <TextBox Grid.Column="3" Text="{Binding Price}" Margin="0,0,6,0" />
                 <Button Grid.Column="4" Classes="ghost" Command="{Binding RemoveCommand}" Padding="4"><mi:MaterialIcon Kind="Close" Width="16" Height="16" /></Button>
               </Grid>
-              <!-- Phone: one fund as a small card — its name, then ISIN, units and price -->
+              <!-- Phone: one fund as a small card - its name, then ISIN, units and price -->
               <Border Classes="phoneonly" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="8" Margin="0,6,0,0">
                 <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="6">
                   <TextBox Text="{Binding Fund}" PlaceholderText="Фонд" />
@@ -116,7 +116,7 @@
         </ItemsControl>
         <Button Classes="ghost" Command="{Binding AddFundCommand}" Content="+ фонд" FontSize="12" HorizontalAlignment="Left" />
 
-        <TextBlock Text="Такси — от общите условия (Приложение № 1)" Classes="h2" Margin="0,16,0,0" />
+        <TextBlock Text="Такси - от общите условия (Приложение № 1)" Classes="h2" Margin="0,16,0,0" />
         <c:AdaptiveColumns MinColumnWidth="120" Spacing="12">
           <StackPanel>
             <TextBlock Text="Годишна такса" Classes="label" />

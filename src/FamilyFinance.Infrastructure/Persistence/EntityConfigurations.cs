@@ -101,7 +101,7 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 
 /// <summary>
 /// No foreign key to the category (a group pointing at a deleted category simply counts in the payment's), and the
-/// name is not unique, so two devices naming the same group never clash in sync — the oldest row is read.
+/// name is not unique, so two devices naming the same group never clash in sync - the oldest row is read.
 /// </summary>
 internal sealed class ProductGroupConfiguration : IEntityTypeConfiguration<ProductGroup>
 {

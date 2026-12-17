@@ -56,7 +56,7 @@ public sealed class StatutoryRatesService(IStatutoryRatesRepository rates, IUnit
         var all = await rates.ListAsync(cancellationToken).ConfigureAwait(false);
         if (all.Any(r => r.Id != id && r.ValidFrom == input.ValidFrom))
         {
-            throw new DomainException($"Вече има стойности от {input.ValidFrom:dd.MM.yyyy} — промени тях.");
+            throw new DomainException($"Вече има стойности от {input.ValidFrom:dd.MM.yyyy} - промени тях.");
         }
 
         var existing = id is { } known ? all.FirstOrDefault(r => r.Id == known) ?? throw new NotFoundException("StatutoryRates", known) : null;
@@ -86,7 +86,7 @@ public sealed class StatutoryRatesService(IStatutoryRatesRepository rates, IUnit
         var target = all.FirstOrDefault(r => r.Id == id) ?? throw new NotFoundException("StatutoryRates", id);
         if (all.Count == 1)
         {
-            throw new DomainException("Това са единствените стойности — промени ги вместо да ги триеш.");
+            throw new DomainException("Това са единствените стойности - промени ги вместо да ги триеш.");
         }
 
         rates.Remove(target);

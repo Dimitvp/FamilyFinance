@@ -85,7 +85,7 @@ public static class PolicyCalculator
 
     /// <summary>
     /// The same instalments put into an index fund instead, starting from <paramref name="startingCapital"/>
-    /// (e.g. the surrender value), with only the fund's yearly cost (TER) — a comparison scenario, not advice.
+    /// (e.g. the surrender value), with only the fund's yearly cost (TER) - a comparison scenario, not advice.
     /// </summary>
     public static decimal Alternative(InsurancePolicy policy, DateOnly from, decimal startingCapital, decimal annualReturnPercent, decimal terPercent)
     {

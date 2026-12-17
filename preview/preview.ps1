@@ -12,7 +12,7 @@ $copy = Join-Path $env:LOCALAPPDATA 'FamilyFinance-preview'
 $exe = if ($App) { $App } else { Join-Path $here 'app\FamilyFinance.exe' }
 
 if (-not (Test-Path (Join-Path $real 'finance.db'))) {
-    Write-Host "Няма данни в $real — пробата ще започне празна."
+    Write-Host "Няма данни в $real - пробата ще започне празна."
 }
 
 # The real app writes to the database; a copy taken meanwhile could miss its last changes.

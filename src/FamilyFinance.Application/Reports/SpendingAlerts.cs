@@ -10,7 +10,7 @@ public sealed record CategoryHistory(string Category, IReadOnlyList<decimal> Pas
 
 public enum AlertKind
 {
-    /// <summary>The category is well above its usual month — already, not by a forecast.</summary>
+    /// <summary>The category is well above its usual month - already, not by a forecast.</summary>
     CategoryAboveUsual,
 
     /// <summary>One expense far bigger than the category's usual ones.</summary>
@@ -48,7 +48,7 @@ public static class SpendingAlerts
                 if (spent > usual * CategoryFactor && spent - usual >= CategoryMinimumExcess)
                 {
                     alerts.Add(new SpendingAlert(AlertKind.CategoryAboveUsual, c.Category,
-                        string.Create(Bulgarian, $"{c.Category}: {spent:N2} {currencySymbol} този месец — обикновено около {usual:N0} {currencySymbol}."), spent - usual));
+                        string.Create(Bulgarian, $"{c.Category}: {spent:N2} {currencySymbol} този месец - обикновено около {usual:N0} {currencySymbol}."), spent - usual));
                 }
             }
 
@@ -58,7 +58,7 @@ public static class SpendingAlerts
                 foreach (var (title, amount) in c.ThisMonth.Where(e => e.Amount >= ExpenseMinimum && e.Amount > typical * ExpenseFactor))
                 {
                     alerts.Add(new SpendingAlert(AlertKind.LargeExpense, c.Category,
-                        string.Create(Bulgarian, $"„{title}“ за {amount:N2} {currencySymbol} — обичайният разход в {c.Category} е около {typical:N0} {currencySymbol}."), amount));
+                        string.Create(Bulgarian, $"„{title}“ за {amount:N2} {currencySymbol} - обичайният разход в {c.Category} е около {typical:N0} {currencySymbol}."), amount));
                 }
             }
         }

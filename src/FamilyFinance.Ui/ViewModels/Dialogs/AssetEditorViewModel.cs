@@ -188,7 +188,7 @@ public sealed partial class AssetEditorViewModel(IScoped<IBalanceSheetService> b
     private static void Fill(ObservableCollection<Choice> list, IEnumerable<Choice> items)
     {
         list.Clear();
-        list.Add(new Choice(null, "— няма —"));
+        list.Add(new Choice(null, "- няма -"));
         foreach (var item in items.OrderBy(i => i.Name, StringComparer.CurrentCulture))
         {
             list.Add(item);

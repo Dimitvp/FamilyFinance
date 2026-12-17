@@ -73,7 +73,7 @@ public sealed partial class ReceiptDetailViewModel(
     {
         if (!await scopes.RunAsync(sp => Task.FromResult(sp.GetRequiredService<Application.Attachments.IAttachmentCopies>().IsAvailable)))
         {
-            ShowPhoto(images, "Снимката е на друго устройство — включи синхронизацията (Настройки), за да дойде тук.");
+            ShowPhoto(images, "Снимката е на друго устройство - включи синхронизацията (Настройки), за да дойде тук.");
             return;
         }
 
@@ -85,7 +85,7 @@ public sealed partial class ReceiptDetailViewModel(
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or Application.Sync.SyncServerException)
         {
-            ShowPhoto(images, "Не успях да изтегля снимката — провери връзката и отвори бележката пак.");
+            ShowPhoto(images, "Не успях да изтегля снимката - провери връзката и отвори бележката пак.");
         }
     }
 

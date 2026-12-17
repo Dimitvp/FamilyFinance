@@ -86,7 +86,7 @@ public sealed partial class TransactionAttachmentsViewModel(IScopeRunner scopes,
 
         if (!await scopes.RunAsync(sp => Task.FromResult(sp.GetRequiredService<IAttachmentCopies>().IsAvailable)))
         {
-            missing.ForEach(p => p.MissingText = "снимката е на друго устройство — включи синхронизацията (Настройки), за да дойде тук");
+            missing.ForEach(p => p.MissingText = "снимката е на друго устройство - включи синхронизацията (Настройки), за да дойде тук");
             return;
         }
 
@@ -107,13 +107,13 @@ public sealed partial class TransactionAttachmentsViewModel(IScopeRunner scopes,
                 }
                 else
                 {
-                    photo.MissingText = "още не е качена от устройството, където е — ще дойде, когато то се синхронизира";
+                    photo.MissingText = "още не е качена от устройството, където е - ще дойде, когато то се синхронизира";
                 }
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or Application.Sync.SyncServerException)
         {
-            missing.ForEach(p => p.MissingText = "не успях да я изтегля — провери връзката и отвори записа пак");
+            missing.ForEach(p => p.MissingText = "не успях да я изтегля - провери връзката и отвори записа пак");
         }
     }
 

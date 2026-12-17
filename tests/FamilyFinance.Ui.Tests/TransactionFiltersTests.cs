@@ -3,7 +3,7 @@ using FamilyFinance.Ui.ViewModels.Pages;
 
 namespace FamilyFinance.Ui.Tests;
 
-/// <summary>The filter panel in Транзакции: three columns on a computer, one under another on a phone — nothing overlaps.</summary>
+/// <summary>The filter panel in Транзакции: three columns on a computer, one under another on a phone - nothing overlaps.</summary>
 public sealed class TransactionFiltersTests
 {
     [AvaloniaTheory]

@@ -50,7 +50,7 @@ public sealed partial class AccountDeleteViewModel(
         Partners.Clear();
         foreach (var p in _preview.TransfersWith)
         {
-            Partners.Add($"{p.Name} — {p.Transfers} {(p.Transfers == 1 ? "превод" : "превода")}");
+            Partners.Add($"{p.Name} - {p.Transfers} {(p.Transfers == 1 ? "превод" : "превода")}");
         }
 
         OnPropertyChanged(nameof(AccountName));

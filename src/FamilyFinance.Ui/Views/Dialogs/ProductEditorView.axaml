@@ -37,13 +37,13 @@
       </Grid>
       <TextBlock Text="{Binding MergeNote}" FontSize="12" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
                  IsVisible="{Binding MergeNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-      <TextBlock Text="Разфасовка — по нея се сравнява цената за кг, л или брой" Classes="label" />
+      <TextBlock Text="Разфасовка - по нея се сравнява цената за кг, л или брой" Classes="label" />
       <Grid ColumnDefinitions="110,90,*" ColumnSpacing="8">
         <TextBox Text="{Binding Amount}" VerticalAlignment="Top" />
         <ComboBox Grid.Column="1" ItemsSource="{Binding Units}" SelectedItem="{Binding Unit}" HorizontalAlignment="Stretch" VerticalAlignment="Top" />
         <TextBlock Grid.Column="2" Text="напр. 240 г за кренвирши в опаковка, 500 мл за кен, 1 бр. ако не знаеш" Classes="muted" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
       </Grid>
-      <TextBlock Text="Покупки — напиши друго име само на тези, които всъщност са друг продукт (ново име създава нов продукт)" Classes="label" Margin="0,16,0,4" />
+      <TextBlock Text="Покупки - напиши друго име само на тези, които всъщност са друг продукт (ново име създава нов продукт)" Classes="label" Margin="0,16,0,4" />
     </StackPanel>
     <ScrollViewer MaxHeight="360">
       <ItemsControl ItemsSource="{Binding Purchases}">

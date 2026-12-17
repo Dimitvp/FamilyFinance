@@ -8,7 +8,7 @@ namespace FamilyFinance.Infrastructure.Crypto;
 /// Password-stretching settings kept next to the account. Not secret, but fixed per account: changing them
 /// changes every key derived from the password.
 /// </summary>
-/// <param name="MemoryKiB">Argon2id memory in KiB (64 MiB by default — slow for an attacker, fine for a phone).</param>
+/// <param name="MemoryKiB">Argon2id memory in KiB (64 MiB by default - slow for an attacker, fine for a phone).</param>
 public sealed record KdfParameters(byte[] Salt, int Passes, int MemoryKiB, int Parallelism)
 {
     public const int SaltSize = 16;

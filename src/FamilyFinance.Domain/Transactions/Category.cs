@@ -129,6 +129,6 @@ public enum BudgetGroup
     /// <summary>Income tax and social contributions withheld from pay (Стойне keeps them on their own row).</summary>
     TaxesAndContributions,
 
-    /// <summary>Interest received on deposits, savings and cash at a broker — shown by year on the taxes page.</summary>
+    /// <summary>Interest received on deposits, savings and cash at a broker - shown by year on the taxes page.</summary>
     Interest,
 }

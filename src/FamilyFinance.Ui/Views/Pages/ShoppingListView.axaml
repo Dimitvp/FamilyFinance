@@ -157,7 +157,7 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <WrapPanel Margin="4,8,4,0">
-              <Button Classes="ghost" Command="{Binding ClearTakenCommand}" Margin="0,0,8,0" ToolTip.Tip="Махни отметнатите — след пазара">
+              <Button Classes="ghost" Command="{Binding ClearTakenCommand}" Margin="0,0,8,0" ToolTip.Tip="Махни отметнатите - след пазара">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <mi:MaterialIcon Kind="CartCheck" Width="18" Height="18" />
                   <TextBlock Text="Изчисти взетите" />
@@ -189,7 +189,7 @@
 
         <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" Spacing="8" Margin="0,48,0,0">
           <mi:MaterialIcon Kind="FormatListChecks" Width="48" Height="48" Foreground="{DynamicResource MutedBrush}" />
-          <TextBlock Text="Още няма списък. Направи общ за седмицата или личен — само за теб." Classes="muted" TextWrapping="Wrap" TextAlignment="Center" />
+          <TextBlock Text="Още няма списък. Направи общ за седмицата или личен - само за теб." Classes="muted" TextWrapping="Wrap" TextAlignment="Center" />
         </StackPanel>
       </StackPanel>
     </ScrollViewer>

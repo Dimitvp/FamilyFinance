@@ -51,7 +51,7 @@ public sealed class Dividend : Entity
 
     public Money Net => Gross - WithheldAbroad;
 
-    /// <summary>The ISIN's country (IE, US, DE…) — where the fund or company is registered, usually the paying country.</summary>
+    /// <summary>The ISIN's country (IE, US, DE…) - where the fund or company is registered, usually the paying country.</summary>
     public string? IsinCountry => Isin is { Length: >= 2 } isin ? isin[..2] : null;
 
     /// <summary>The same payment: the account, symbol, day and gross amount match.</summary>

@@ -63,7 +63,7 @@ public sealed partial class MemberEditorViewModel(IScoped<IMemberService> member
         }
     });
 
-    /// <summary>First click asks, the second removes — and only someone who owns nothing yet.</summary>
+    /// <summary>First click asks, the second removes - and only someone who owns nothing yet.</summary>
     [RelayCommand]
     private Task DeleteAsync()
     {

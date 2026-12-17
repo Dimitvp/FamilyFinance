@@ -54,7 +54,7 @@
           </StackPanel>
         </c:AdaptiveColumns>
         <StackPanel IsVisible="{Binding IsGold}">
-          <TextBlock Text="Брой (кюлчета, монети) — за оценка по изкупуването при търговец" Classes="label" />
+          <TextBlock Text="Брой (кюлчета, монети) - за оценка по изкупуването при търговец" Classes="label" />
           <TextBox Text="{Binding Pieces}" PlaceholderText="напр. 1; празно = оценка на ръка" Width="160" HorizontalAlignment="Left" />
           <TextBlock Text="Страница на продукта при търговеца (по една на ред; взима се по-високото изкупуване)" Classes="label" TextWrapping="Wrap" />
           <TextBox Text="{Binding PricePages}" AcceptsReturn="True" MinHeight="54" TextWrapping="Wrap"
@@ -86,7 +86,7 @@
             </StackPanel>
           </Grid>
           <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
-                     Text="Всяка нова оценка остава в историята на имота. Разходите: данък сгради, такса смет, застраховка, ремонти — по-ясно е да са в отделна категория само за този имот." />
+                     Text="Всяка нова оценка остава в историята на имота. Разходите: данък сгради, такса смет, застраховка, ремонти - по-ясно е да са в отделна категория само за този имот." />
         </StackPanel>
         <TextBlock Text="Бележка" Classes="label" />
         <TextBox Text="{Binding Note}" PlaceholderText="откъде е оценката (imot.bg, каско, …)" />

@@ -68,7 +68,7 @@
           </StackPanel>
         </Grid>
         <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsReading}">
-          <TextBlock Text="Чета снимката… обикновено отнема 10–30 секунди." FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <TextBlock Text="Чета снимката… обикновено отнема 10-30 секунди." FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
           <Button Grid.Column="1" Classes="ghost" Content="Спри" Command="{Binding StopReadingCommand}" Margin="8,0,0,0" />
         </Grid>
         <TextBlock Text="{Binding ReadNotes}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding ReadNotes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -111,7 +111,7 @@
         </StackPanel>
         <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Bottom" Spacing="2">
           <TextBlock Text="{Binding Lines.Summary}" Classes="muted" TextWrapping="Wrap" />
-          <TextBlock Text="Сборът на продуктите не е колкото общата сума — пропуснат ред или отстъпка?" Classes="expense" FontSize="12"
+          <TextBlock Text="Сборът на продуктите не е колкото общата сума - пропуснат ред или отстъпка?" Classes="expense" FontSize="12"
                      TextWrapping="Wrap" IsVisible="{Binding Lines.TotalDiffers}" />
         </StackPanel>
       </Grid>
@@ -133,13 +133,13 @@
       <StackPanel Spacing="4">
         <TextBlock Text="Продукти" Classes="h2" />
         <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                   Text="Пиши продукта с разфасовката, за да се сравняват цените — „Мляко Верея 1 л“, „Сирене 400 г“. Претеглените (плодове, сирене на кантар) — в кг." />
+                   Text="Пиши продукта с разфасовката, за да се сравняват цените - „Мляко Верея 1 л“, „Сирене 400 г“. Претеглените (плодове, сирене на кантар) - в кг." />
         <Grid Classes="lineshead" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,6,0,0">
           <TextBlock Text="Продукт" Classes="head" />
           <TextBlock Grid.Column="1" Text="Количество" Classes="head qty" />
           <TextBlock Grid.Column="2" Text="Мярка" Classes="head unit" />
           <TextBlock Grid.Column="3" Text="Цена за 1" Classes="head price" />
-          <TextBlock Grid.Column="4" Text="Отстъпка" Classes="head off" ToolTip.Tip="Отстъпката под продукта на бележката (Лидл, Кауфланд: „−0,50“) — с или без минус" />
+          <TextBlock Grid.Column="4" Text="Отстъпка" Classes="head off" ToolTip.Tip="Отстъпката под продукта на бележката (Лидл, Кауфланд: „−0,50“) - с или без минус" />
           <TextBlock Grid.Column="5" Text="Сума" Classes="head sum" ToolTip.Tip="Количество × цена − отстъпката; пиши я само ако на бележката е друга" />
         </Grid>
         <ItemsControl ItemsSource="{Binding Lines.Rows}">
@@ -161,7 +161,7 @@
                   <TextBlock Text="група" Classes="muted" FontSize="11" VerticalAlignment="Center" />
                   <AutoCompleteBox Classes="group" Text="{Binding Group}" ItemsSource="{Binding GroupNames}" FilterMode="Contains" MinimumPrefixLength="0"
                                    PlaceholderText="друго" Width="200" FontSize="12" MinHeight="0" Padding="6,2" />
-                  <TextBlock Text="предложение — провери" Foreground="{DynamicResource AccentBrush}" FontSize="11" VerticalAlignment="Center"
+                  <TextBlock Text="предложение - провери" Foreground="{DynamicResource AccentBrush}" FontSize="11" VerticalAlignment="Center"
                              IsVisible="{Binding IsGroupGuess}" />
                 </StackPanel>
               </Grid>

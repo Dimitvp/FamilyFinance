@@ -35,18 +35,18 @@
         </StackPanel>
       </c:AdaptiveColumns>
 
-      <TextBlock Text="I стълб — от калкулатора на НОИ (eportal.nssi.bg)" Classes="h2" Margin="0,16,0,0" />
+      <TextBlock Text="I стълб - от калкулатора на НОИ (eportal.nssi.bg)" Classes="h2" Margin="0,16,0,0" />
       <c:AdaptiveColumns MinColumnWidth="120" Spacing="12">
         <StackPanel>
           <TextBlock Text="Данни към" Classes="label" />
           <TextBox Text="{Binding StateAsOf}" PlaceholderText="01.06.2026" />
         </StackPanel>
         <StackPanel>
-          <TextBlock Text="Стаж — години" Classes="label" />
+          <TextBlock Text="Стаж - години" Classes="label" />
           <TextBox Text="{Binding ServiceYears}" />
         </StackPanel>
         <StackPanel>
-          <TextBlock Text="Стаж — месеци" Classes="label" />
+          <TextBlock Text="Стаж - месеци" Classes="label" />
           <TextBox Text="{Binding ServiceMonths}" />
         </StackPanel>
         <StackPanel>
@@ -70,7 +70,7 @@
       </c:AdaptiveColumns>
 
       <Grid ColumnDefinitions="*,Auto" Margin="0,16,0,0">
-        <TextBlock Text="II стълб — партидата в УПФ" Classes="h2" />
+        <TextBlock Text="II стълб - партидата в УПФ" Classes="h2" />
         <CheckBox Grid.Column="1" Content="има партида" IsChecked="{Binding HasSecondPillar}" />
       </Grid>
       <StackPanel IsEnabled="{Binding HasSecondPillar}">

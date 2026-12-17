@@ -41,12 +41,12 @@
       <TextBlock Text="{Binding BalanceHint}" Classes="muted" TextWrapping="Wrap" Margin="0,4,0,0" />
 
       <CheckBox Content="Това е аварийният фонд" IsChecked="{Binding IsEmergencyFund}" Margin="0,12,0,0" />
-      <CheckBox Content="Само моя — не се синхронизира към другите членове" IsChecked="{Binding IsPrivate}" Margin="0,8,0,0"
+      <CheckBox Content="Само моя - не се синхронизира към другите членове" IsChecked="{Binding IsPrivate}" Margin="0,8,0,0"
                 ToolTip.Tip="При синхронизация сметката и всички движения, които я засягат (и преводите от или към обща сметка), отиват само на твоите устройства. Затова другите няма да видят тези преводи в общата сметка. Ако досега е била обща, вече изпратеното остава при другите; ако я направиш отново обща, всичко се изпраща на семейството." />
 
       <StackPanel IsVisible="{Binding IsLoan}" Margin="0,4,0,0">
         <TextBlock Text="Лихва, % годишно" Classes="label" />
-        <TextBox Text="{Binding InterestRate}" PlaceholderText="напр. 3,25 — от договора" />
+        <TextBox Text="{Binding InterestRate}" PlaceholderText="напр. 3,25 - от договора" />
       </StackPanel>
 
 
@@ -61,7 +61,7 @@
               <TextBlock Classes="wideonly" Text="Скрий" />
             </StackPanel>
           </Button>
-          <Button Classes="ghost" Command="{Binding DeleteCommand}" ToolTip.Tip="Изтрива сметката и записите по нея завинаги — пита преди това.">
+          <Button Classes="ghost" Command="{Binding DeleteCommand}" ToolTip.Tip="Изтрива сметката и записите по нея завинаги - пита преди това.">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <mi:MaterialIcon Kind="DeleteOutline" Width="18" Height="18" Foreground="{DynamicResource ExpenseBrush}" />
               <TextBlock Classes="wideonly" Text="Изтрий…" Foreground="{DynamicResource ExpenseBrush}" />

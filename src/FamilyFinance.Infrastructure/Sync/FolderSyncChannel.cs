@@ -6,7 +6,7 @@ namespace FamilyFinance.Infrastructure.Sync;
 /// <summary>
 /// Exchange through a shared folder: each device appends its own changes to its own file
 /// (<c>&lt;device&gt;.jsonl</c>, one change per line) and reads everyone else's. No file is written by two devices,
-/// so a sync tool (or a USB stick) cannot produce a conflict. For testing the sync without a server — the files
+/// so a sync tool (or a USB stick) cannot produce a conflict. For testing the sync without a server - the files
 /// are not encrypted yet.
 /// </summary>
 public sealed class FolderSyncChannel(string folder) : ISyncChannel

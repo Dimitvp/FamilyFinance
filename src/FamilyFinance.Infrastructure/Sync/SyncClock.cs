@@ -5,7 +5,7 @@ namespace FamilyFinance.Infrastructure.Sync;
 
 /// <summary>
 /// This database's device id and clock. The id is made once and kept in the database (a copied database file
-/// therefore claims to be the same device — restoring a backup on a second device needs a new id; see the design).
+/// therefore claims to be the same device - restoring a backup on a second device needs a new id; see the design).
 /// The clock starts past the latest change in the log, so it never goes back after a restart.
 /// </summary>
 public sealed class SyncClock(TimeProvider time) : IDisposable

@@ -84,7 +84,7 @@ public sealed partial class TransactionSearchViewModel : ViewModelBase
 
     public bool IsCustomPeriod => Period.Value == SearchPeriod.Custom;
 
-    /// <summary>Filters set in the panel (the search text not counted) — shown as a badge on the filter button.</summary>
+    /// <summary>Filters set in the panel (the search text not counted) - shown as a badge on the filter button.</summary>
     public int FilterCount =>
         (Period.Value != SearchPeriod.AllTime ? 1 : 0)
         + (Expenses || Incomes || Transfers ? 1 : 0)

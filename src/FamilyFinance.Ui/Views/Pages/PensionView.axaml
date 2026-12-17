@@ -9,7 +9,7 @@
     <Grid Classes="pagehead" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,16">
       <StackPanel>
         <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
-        <TextBlock Text="Държавна пенсия (I стълб) и партидата в УПФ (II стълб) — в днешни пари." Classes="muted" />
+        <TextBlock Text="Държавна пенсия (I стълб) и партидата в УПФ (II стълб) - в днешни пари." Classes="muted" />
       </StackPanel>
       <Button Classes="primary tool1" Command="{Binding EditCommand}" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -71,7 +71,7 @@
 
         <Border Classes="card" IsVisible="{Binding HasData}">
           <StackPanel Spacing="8">
-            <TextBlock Text="Доход при пенсиониране — с инвестициите" Classes="h2" />
+            <TextBlock Text="Доход при пенсиониране - с инвестициите" Classes="h2" />
             <!-- Five columns: on a narrow window the table scrolls sideways; a phone shows cards instead -->
             <ScrollViewer Classes="sideways wideonly">
             <StackPanel MinWidth="600">
@@ -124,7 +124,7 @@
 
         <Border Classes="card" IsVisible="{Binding HasData}">
           <StackPanel Spacing="8">
-            <TextBlock Text="I стълб — държавна пенсия при пенсиониране" Classes="h2" />
+            <TextBlock Text="I стълб - държавна пенсия при пенсиониране" Classes="h2" />
             <ItemsControl ItemsSource="{Binding StateScenarios}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="p:StateScenarioRow">
@@ -152,7 +152,7 @@
 
         <Border Classes="card" IsVisible="{Binding HasPillar}">
           <StackPanel Spacing="8">
-            <TextBlock Text="II стълб — партидата при пенсиониране" Classes="h2" />
+            <TextBlock Text="II стълб - партидата при пенсиониране" Classes="h2" />
             <TextBlock Text="{Binding PillarContribution}" TextWrapping="Wrap" />
             <ItemsControl ItemsSource="{Binding PillarScenarios}">
               <ItemsControl.ItemsPanel>

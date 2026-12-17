@@ -26,7 +26,7 @@ internal static class TrialRun
             return;
         }
 
-        window.Title = $"{window.Title} — проба „{Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar))}“ ({AppPaths.RelayAddress.Authority})";
+        window.Title = $"{window.Title} - проба „{Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar))}“ ({AppPaths.RelayAddress.Authority})";
         if (Environment.GetEnvironmentVariable("FAMILYFINANCE_WINDOW_SIZE")?.Split('x') is [var width, var height]
             && double.TryParse(width, CultureInfo.InvariantCulture, out var w) && double.TryParse(height, CultureInfo.InvariantCulture, out var h))
         {

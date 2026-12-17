@@ -1,4 +1,4 @@
-﻿# Two trial copies of the app on this computer, syncing through a sync server in Docker — a family to try things on,
+﻿# Two trial copies of the app on this computer, syncing through a sync server in Docker - a family to try things on,
 # without the real data, the real app or sync.svara.bg.
 #
 #   powershell -ExecutionPolicy Bypass -File docker\lab.ps1          start (the server, then "компютър" and "телефон")
@@ -18,7 +18,7 @@ if ($Reset) {
     if (Test-Path $lab) { Remove-Item $lab -Recurse -Force }
 }
 
-Write-Host 'Пускам сървъра за синхронизация в Docker (първия път се построява — няколко минути)…'
+Write-Host 'Пускам сървъра за синхронизация в Docker (първия път се построява - няколко минути)…'
 docker compose -f $compose up -d --build relay
 if ($LASTEXITCODE -ne 0) { throw 'Docker не тръгна. Пуснат ли е Docker Desktop?' }
 
@@ -47,6 +47,6 @@ Start-Copy 'компютър' ''
 Start-Copy 'телефон' '412x860'
 Write-Host ''
 Write-Host 'Отвориха се два прозореца „проба“. В „компютър“: Настройки → Синхронизация → създай семейство (нужен е код'
-Write-Host 'от приложение за удостоверяване — направи нов запис само за пробата). В „телефон“: влез със същото потребителско'
+Write-Host 'от приложение за удостоверяване - направи нов запис само за пробата). В „телефон“: влез със същото потребителско'
 Write-Host 'име, парола и комплекта за възстановяване. После каквото направиш на едното, се появява на другото.'
-Write-Host 'Спиране на сървъра: docker compose -f docker\compose.yml down   (с -v — и пробното семейство на сървъра)'
+Write-Host 'Спиране на сървъра: docker compose -f docker\compose.yml down   (с -v - и пробното семейство на сървъра)'

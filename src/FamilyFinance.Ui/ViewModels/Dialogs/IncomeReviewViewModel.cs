@@ -70,7 +70,7 @@ public sealed partial class IncomeReviewViewModel(IScoped<IIncomeReviewService> 
     {
         var chosen = Rows.Where(r => r.IsSelected && r.Changes).ToList();
         Summary = chosen.Count == 0
-            ? $"{Rows.Count} постъпления — нищо избрано за промяна."
+            ? $"{Rows.Count} постъпления - нищо избрано за промяна."
             : $"{chosen.Count} от {Rows.Count} ще се променят: "
               + string.Join(", ", chosen.GroupBy(r => r.Treatment.Label).Select(g => $"{g.Key.ToLowerInvariant()} {g.Count()}"));
     }
@@ -107,7 +107,7 @@ public sealed record TreatmentOption(IncomeTreatment Value, string Label, string
         new(IncomeTreatment.Refund, "Възстановяване", "Намалява разход"),
         new(IncomeTreatment.HeldForOthers, "Чужди пари", "Платено от сметка"),
         new(IncomeTreatment.Loan, "Заем", "Сметка на заема"),
-        new(IncomeTreatment.BalanceAdjustment, "Начално салдо", "—"),
+        new(IncomeTreatment.BalanceAdjustment, "Начално салдо", "-"),
     ];
 
     public override string ToString() => Label;
@@ -134,7 +134,7 @@ public sealed partial class IncomeReviewItem : ObservableObject
         _targets = targets;
         _changed = changed;
         Date = row.OccurredAt.ToString("dd.MM.yyyy", Formats.Bulgarian);
-        Note = string.IsNullOrWhiteSpace(row.Note) ? "—" : row.Note;
+        Note = string.IsNullOrWhiteSpace(row.Note) ? "-" : row.Note;
         Amount = Formats.Money(row.Amount.Amount, row.Amount.Currency.Code);
         Where = row.CategoryName is null ? row.AccountName : $"{row.AccountName} · {row.CategoryName}";
         _treatment = TreatmentOption.All.First(t => t.Value == row.Suggested);

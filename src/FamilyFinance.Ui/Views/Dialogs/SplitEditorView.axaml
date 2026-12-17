@@ -20,7 +20,7 @@
         <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
                    IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                   Text="Всяка част става отделен запис в своята категория — отчетите я броят там. Снимките и бележката остават на първия ред. С един ред разделянето се отменя." />
+                   Text="Всяка част става отделен запис в своята категория - отчетите я броят там. Снимките и бележката остават на първия ред. С един ред разделянето се отменя." />
         <Grid ColumnDefinitions="Auto,*,Auto,Auto">
           <Button Classes="ghost" Command="{Binding AddCommand}">
             <StackPanel Orientation="Horizontal" Spacing="6">

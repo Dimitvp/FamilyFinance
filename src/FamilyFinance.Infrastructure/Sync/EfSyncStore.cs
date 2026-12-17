@@ -156,7 +156,7 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
     /// <summary>
     /// A version that did not have a column yet keeps the changes of that column in the log but cannot write them
     /// (an item put in a shopping group on the phone, received by a computer not yet updated). Once the column is known
-    /// — the first sync after an update — the row gets the logged value back. Only empty (NULL) fields are filled, so a
+    /// - the first sync after an update - the row gets the logged value back. Only empty (NULL) fields are filled, so a
     /// value written here since is never overwritten.
     /// </summary>
     /// <returns>Fields filled.</returns>

@@ -25,8 +25,8 @@ public interface ITableWriter
 }
 
 /// <summary>
-/// Transactions to a file anyone can open (LibreOffice, Google Sheets, Excel): the ones on screen — a month or a
-/// search — with every row, not only the first 500 shown.
+/// Transactions to a file anyone can open (LibreOffice, Google Sheets, Excel): the ones on screen - a month or a
+/// search - with every row, not only the first 500 shown.
 /// </summary>
 public sealed class TransactionExportService(ITransactionQueries queries, IEnumerable<ITableWriter> writers)
 {

@@ -87,7 +87,7 @@ public sealed class BaseCurrencyService(
 
         if (!await CanChangeAsync(cancellationToken).ConfigureAwait(false))
         {
-            throw new DomainException($"Основната валута е {current.Code} и вече има въведени транзакции в нея — сменя се само преди първата транзакция.");
+            throw new DomainException($"Основната валута е {current.Code} и вече има въведени транзакции в нея - сменя се само преди първата транзакция.");
         }
 
         var stored = await settings.GetAsync(cancellationToken).ConfigureAwait(false);

@@ -6,7 +6,7 @@ namespace FamilyFinance.Application.Investments;
 /// Daily prices of a bar or coin for the chart. Dealers publish only today's buyback, so the app keeps the ones it
 /// read (<see cref="Instrument.DailyPrices"/>); before the first of them the price is estimated from the metal's
 /// exchange price in euro, scaled so that on the first known day it equals the buyback. That assumes the dealer's
-/// price moves with the exchange — close, but an estimate.
+/// price moves with the exchange - close, but an estimate.
 /// </summary>
 public static class BullionHistory
 {

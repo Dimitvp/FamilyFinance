@@ -12,7 +12,7 @@ namespace FamilyFinance.Ui.ViewModels.Pages;
 
 /// <summary>
 /// Категории → „Групи продукти“: the groups the products from the receipts are in, which budget category each counts
-/// in (variant „В“ — the reports count a payment by what it bought), and moving products between groups by hand.
+/// in (variant „В“ - the reports count a payment by what it bought), and moving products between groups by hand.
 /// </summary>
 public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : ObservableObject
 {
@@ -238,7 +238,7 @@ public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : Observ
         Selected = Groups.FirstOrDefault(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)) ?? Selected;
     }
 
-    /// <summary>Renames the selected group — to the name of another one, it merges into it.</summary>
+    /// <summary>Renames the selected group - to the name of another one, it merges into it.</summary>
     [RelayCommand]
     private async Task RenameAsync()
     {
@@ -268,7 +268,7 @@ public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : Observ
         }
     }
 
-    /// <summary>Saves the products moved to other groups — nothing moves before this.</summary>
+    /// <summary>Saves the products moved to other groups - nothing moves before this.</summary>
     [RelayCommand]
     private async Task SaveAsync()
     {
@@ -298,7 +298,7 @@ public sealed partial class ProductGroupsViewModel(IScopeRunner scopes) : Observ
 /// <summary>A budget category a group can count in; <see cref="Own"/> keeps the payment's own.</summary>
 public sealed record BudgetChoice(Guid? Id, string Name)
 {
-    public static BudgetChoice Own { get; } = new(null, "— категорията на плащането —");
+    public static BudgetChoice Own { get; } = new(null, "- категорията на плащането -");
 
     public override string ToString() => Name;
 }
@@ -338,7 +338,7 @@ public sealed partial class ProductGroupRow : ObservableObject
 
     public IReadOnlyList<BudgetChoice> Choices { get; }
 
-    /// <summary>„Брои се като“ — saved as soon as it is chosen.</summary>
+    /// <summary>„Брои се като“ - saved as soon as it is chosen.</summary>
     public BudgetChoice Budget
     {
         get => _budget;

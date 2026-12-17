@@ -106,9 +106,9 @@ public sealed partial class QuickEntryViewModel(IScopeRunner scopes) : Observabl
         IsHint = _entry is null && string.IsNullOrWhiteSpace(Text);
         Preview = _entry switch
         {
-            null when string.IsNullOrWhiteSpace(Text) => "Напр. „12,50 храна лидл“ или „+2000 заплата“ — Enter добавя.",
+            null when string.IsNullOrWhiteSpace(Text) => "Напр. „12,50 храна лидл“ или „+2000 заплата“ - Enter добавя.",
             null => "Липсва сума.",
-            { Category: null } => "Няма такава категория — напиши дума от името ѝ.",
+            { Category: null } => "Няма такава категория - напиши дума от името ѝ.",
             { } e => $"{(e.Kind == TransactionKind.Income ? "Приход" : "Разход")} {Formats.Money(e.Amount, Account?.Currency)} · {Name(e.Category!)}{(e.Note is { } n ? $" · „{n}“" : string.Empty)} · днес",
         };
     }

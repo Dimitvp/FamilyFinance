@@ -222,7 +222,7 @@ internal static class ArchiveFormat
 
         if (manifest.Version > Version)
         {
-            throw new InvalidDataException("Архивът е от по-нова версия на приложението — обнови приложението и опитай пак.");
+            throw new InvalidDataException("Архивът е от по-нова версия на приложението - обнови приложението и опитай пак.");
         }
 
         // The database is encrypted with the key of the computer it came from, so only its size can be checked here;

@@ -14,7 +14,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FamilyFinance.Relay.Tests;
 
 /// <summary>
-/// Two devices that, while apart, each made "the same" thing — a rate for USD, the budget for a month, a position in
+/// Two devices that, while apart, each made "the same" thing - a rate for USD, the budget for a month, a position in
 /// the same ETF, the same imported payment. After syncing they must agree: one of each, on both, with nothing lost.
 /// </summary>
 public abstract partial class RelaySyncTests

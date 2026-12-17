@@ -56,7 +56,7 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
     private string _averageExpense = Formats.Money(0);
 
     [ObservableProperty]
-    private string _savingsRate = "—";
+    private string _savingsRate = "-";
 
     [ObservableProperty]
     private CategorySlice? _selected;
@@ -106,7 +106,7 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
 
     partial void OnModeChanged(StatisticsMode value) => _ = LoadAsync();
 
-    /// <summary>The slice under the mouse — on the pie or on its row in the list; both light up together.</summary>
+    /// <summary>The slice under the mouse - on the pie or on its row in the list; both light up together.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasHovered))]
     private CategorySlice? _hovered;
@@ -203,7 +203,7 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
         var withData = trend.Where(t => t.IncomeEur > 0 || t.ExpenseEur > 0).ToList();
         AverageExpense = Formats.Money(withData.Count == 0 ? 0 : withData.Average(t => t.ExpenseEur));
         var income = withData.Sum(t => t.IncomeEur);
-        SavingsRate = income == 0 ? "—" : $"{(income - withData.Sum(t => t.ExpenseEur)) / income * 100:0} %";
+        SavingsRate = income == 0 ? "-" : $"{(income - withData.Sum(t => t.ExpenseEur)) / income * 100:0} %";
     }
 }
 
@@ -275,7 +275,7 @@ public sealed partial class CategorySlice : ObservableObject, IDonutSlice, ISlic
     internal void SetHovered(bool value) => IsHovered = value;
 }
 
-/// <summary>One record of the month in an opened category — or, „По продукти“, one product of an opened group.</summary>
+/// <summary>One record of the month in an opened category - or, „По продукти“, one product of an opened group.</summary>
 public sealed class CategoryEntryRow
 {
     public CategoryEntryRow(TransactionListItem item)

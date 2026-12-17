@@ -1,5 +1,5 @@
 # The relay on the existing Hetzner server, like the other sites there: its own Postgres, ports only on 127.0.0.1,
-# reached through the host's nginx (TLS by certbot). The server holds sealed batches only — no keys, no data.
+# reached through the host's nginx (TLS by certbot). The server holds sealed batches only - no keys, no data.
 services:
   relay:
     image: familyfinance-relay:latest

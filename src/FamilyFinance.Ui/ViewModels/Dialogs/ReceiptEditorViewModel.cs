@@ -115,7 +115,7 @@ public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState
         try
         {
             // Off the screen's thread: saving loads the whole product list to match every line, copies the photos and
-            // writes — over half a second on a phone, during which the screen used to freeze.
+            // writes - over half a second on a phone, during which the screen used to freeze.
             await scopes.RunInBackgroundAsync(sp => sp.GetRequiredService<ReceiptEntryService>().SaveAsync(_editingId, input, CancellationToken.None));
             Host?.Close();
             state.NotifyDataChanged();
@@ -249,7 +249,7 @@ public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState
 
         await LoadPaymentsAsync();
         Payments.ChooseTheOnlyPaymentOf(draft.Total ?? Lines.LinesTotal, draft.Date);
-        ReadNotes = string.Join(" ", draft.Notes.Prepend("Прочетено — провери продуктите и сумите преди „Запази“."));
+        ReadNotes = string.Join(" ", draft.Notes.Prepend("Прочетено - провери продуктите и сумите преди „Запази“."));
     }
 
     private async Task LoadOptionsAsync()
