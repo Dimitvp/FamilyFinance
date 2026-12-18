@@ -392,11 +392,20 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
                 Status = $"Синхронизирано в {DateTime.Now:HH:mm}: изпратени {report.Published}, получени {report.Pulled.Received} промени.";
             }
 
+            _retryPlanned = false;
             await SharePhotosAsync();
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or SyncServerException)
         {
             Status = $"Синхронизацията не успя ({DateTime.Now:HH:mm}): {Explain(ex)}";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Most often the local database was busy with another save ("database is locked"). The error is already in
+            // the diary; this run is simply tried again shortly. Thrown on, it ended the automatic sync for the rest
+            // of the run (an unobserved task error), so nothing was synced until the next start.
+            Status = $"Синхронизацията не успя ({DateTime.Now:HH:mm}), ще опитам пак след малко.";
+            RetryAfterFailure();
         }
         finally
         {
@@ -440,6 +449,24 @@ public sealed partial class SyncViewModel : ViewModelBase, IDisposable
     /// <summary>How the photos of this device are reaching the others; empty when there is nothing to tell.</summary>
     [ObservableProperty]
     private string _photoStatus = string.Empty;
+
+    /// <summary>How long a failed sync waits before it is tried again.</summary>
+    public static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(15);
+
+    /// <summary>A retry is already planned for the last failure: a lasting fault waits for the usual timer instead.</summary>
+    private bool _retryPlanned;
+
+    private void RetryAfterFailure()
+    {
+        if (_retryPlanned)
+        {
+            _retryPlanned = false; // failed again: the five-minute timer (or the next change) tries next
+            return;
+        }
+
+        _retryPlanned = true;
+        SyncSoon(RetryDelay);
+    }
 
     /// <summary>One sync after a short pause; requests within the pause share it.</summary>
     private void SyncSoon(TimeSpan delay)

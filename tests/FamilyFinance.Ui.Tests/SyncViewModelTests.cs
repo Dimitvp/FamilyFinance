@@ -110,6 +110,18 @@ public sealed class SyncViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task SyncNow_WhenTheLocalDatabaseIsBusy_SaysItWillRetry_AndDoesNotThrow()
+    {
+        _connection.Account = new SyncAccount("ivan@example.com", LoginReady: true);
+        _server.Failure = new InvalidOperationException("database is locked"); // stands for EF's DbUpdateException
+
+        await _sync.SyncNowCommand.ExecuteAsync(null);
+
+        Assert.Contains("ще опитам пак", _sync.Status, StringComparison.Ordinal);
+        Assert.False(_sync.IsBusy);
+    }
+
+    [Fact]
     public async Task SyncNow_WithPhotosLeftForLater_SaysHowManyWait()
     {
         _connection.Account = new SyncAccount("ivan@example.com", LoginReady: true);
