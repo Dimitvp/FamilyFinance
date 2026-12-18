@@ -238,7 +238,7 @@ internal sealed class EfTransactionQueries(FinanceDbContext db, TimeZoneInfo tim
             InBase(t),
             t.ReceiptId is not null,
             CategoryLook.Of(category, parent),
-            t.ReceiptId is not null || t.Attachments.Count > 0)
+            t.Attachments.Count > 0)
         {
             SplitGroupId = t.SplitGroupId,
         };

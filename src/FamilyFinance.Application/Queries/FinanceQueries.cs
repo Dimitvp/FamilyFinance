@@ -28,6 +28,8 @@ public sealed record OwnerFilter(OwnerFilterKind Kind, Guid? MemberId = null)
 }
 
 /// <summary>One row in the transaction list (read model, no domain behaviour).</summary>
+/// <param name="HasReceipt">It pays a receipt (Бележки).</param>
+/// <param name="HasAttachments">It has photos or documents of its own (a receipt's photos are not counted here).</param>
 public sealed record TransactionListItem(
     Guid Id,
     DateTimeOffset OccurredAt,

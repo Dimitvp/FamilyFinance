@@ -70,15 +70,18 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
     public async Task<IReadOnlyList<ReceiptPaymentChoice>> PaymentChoicesAsync(DateOnly day, Guid? receiptId, int days, CancellationToken cancellationToken)
     {
         // DateTimeOffset is stored as binary in SQLite, so the date window is applied in memory; the data is small.
-        var expenses = await db.Transactions.AsNoTracking()
-            .Where(t => t.Kind == Domain.Transactions.TransactionKind.Expense && (t.ReceiptId == null || t.ReceiptId == receiptId))
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
-        var accounts = await db.Accounts.AsNoTracking().ToDictionaryAsync(a => a.Id, a => a.Name, cancellationToken).ConfigureAwait(false);
-        var categories = await db.Categories.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken).ConfigureAwait(false);
-        return expenses
+        var expenses = (await db.Transactions.AsNoTracking()
+            .Where(t => t.Kind == Domain.Transactions.TransactionKind.Expense)
+            .ToListAsync(cancellationToken).ConfigureAwait(false))
             .Select(t => (Transaction: t, Local: TimeZoneInfo.ConvertTime(t.OccurredAt, timeZone)))
             .Select(x => (x.Transaction, x.Local, Distance: Math.Abs(DateOnly.FromDateTime(x.Local.DateTime).DayNumber - day.DayNumber)))
             .Where(x => x.Distance <= days || (receiptId is not null && x.Transaction.ReceiptId == receiptId))
+            .ToList();
+        var accounts = await db.Accounts.AsNoTracking().ToDictionaryAsync(a => a.Id, a => a.Name, cancellationToken).ConfigureAwait(false);
+        var categories = await db.Categories.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken).ConfigureAwait(false);
+        var others = await LabelsAsync(expenses.Select(x => x.Transaction.ReceiptId).OfType<Guid>().Where(id => id != receiptId), cancellationToken)
+            .ConfigureAwait(false);
+        return expenses
             .OrderBy(x => x.Distance)
             .ThenByDescending(x => x.Local)
             .Select(x => new ReceiptPaymentChoice(
@@ -88,8 +91,38 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
                 x.Transaction.Amount.Amount,
                 x.Transaction.CategoryId is { } c ? categories.GetValueOrDefault(c, string.Empty) : string.Empty,
                 x.Transaction.Note,
-                receiptId is not null && x.Transaction.ReceiptId == receiptId))
+                receiptId is not null && x.Transaction.ReceiptId == receiptId,
+                x.Transaction.ReceiptId is { } other ? others.GetValueOrDefault(other) : null))
             .ToList();
+    }
+
+    public async Task<ReceiptLabel?> ReceiptPaidByAsync(Guid transactionId, CancellationToken cancellationToken)
+    {
+        var receiptId = await db.Transactions.AsNoTracking().Where(t => t.Id == transactionId).Select(t => t.ReceiptId)
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return receiptId is { } id ? (await LabelsAsync([id], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(id) : null;
+    }
+
+    /// <summary>The receipts with these ids that still exist (a key to a missing one counts as none), named as the receipts list names them.</summary>
+    private async Task<Dictionary<Guid, ReceiptLabel>> LabelsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    {
+        var wanted = ids.ToHashSet();
+        if (wanted.Count == 0)
+        {
+            return [];
+        }
+
+        var receipts = await db.Receipts.AsNoTracking().Where(r => wanted.Contains(r.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var merchantIds = receipts.Select(r => r.MerchantId).OfType<Guid>().ToHashSet();
+        var merchants = await db.Merchants.AsNoTracking().Where(m => merchantIds.Contains(m.Id))
+            .ToDictionaryAsync(m => m.Id, m => m.DisplayName, cancellationToken).ConfigureAwait(false);
+        return receipts.ToDictionary(
+            r => r.Id,
+            r => new ReceiptLabel(
+                r.MerchantId is { } m && merchants.TryGetValue(m, out var name) ? name : r.StoreName,
+                TimeZoneInfo.ConvertTime(r.IssuedAt, timeZone),
+                r.Total.Amount,
+                r.Total.Currency.Code));
     }
 
     public async Task<ReceiptSuggestions> SuggestionsAsync(CancellationToken cancellationToken)

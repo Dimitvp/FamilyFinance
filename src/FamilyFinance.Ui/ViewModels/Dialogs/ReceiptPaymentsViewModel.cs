@@ -64,7 +64,10 @@ public sealed class ReceiptPaymentsViewModel : ObservableObject
         OnPropertyChanged(nameof(HasRows));
     }
 
-    /// <summary>Ticks the payment when nothing is ticked and exactly one expense that day has the receipt's total.</summary>
+    /// <summary>
+    /// Ticks the payment when nothing is ticked and exactly one free expense that day has the receipt's total. One that
+    /// pays another receipt is never taken from it without the user ticking it.
+    /// </summary>
     public void ChooseTheOnlyPaymentOf(decimal total, DateOnly? day)
     {
         if (Rows.Any(p => p.IsChosen) || day is null)
@@ -72,7 +75,7 @@ public sealed class ReceiptPaymentsViewModel : ObservableObject
             return;
         }
 
-        var matches = Rows.Where(p => p.Day == day && p.Value == total).ToList();
+        var matches = Rows.Where(p => p.Day == day && p.Value == total && !p.PaysAnother).ToList();
         if (matches.Count == 1)
         {
             matches[0].IsChosen = true;

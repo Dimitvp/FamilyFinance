@@ -6,6 +6,7 @@ using FamilyFinance.Application.Abstractions;
 using FamilyFinance.Application.Attachments;
 using FamilyFinance.Application.Investments;
 using FamilyFinance.Application.Queries;
+using FamilyFinance.Application.Receipts;
 using FamilyFinance.Application.Transactions;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.Visuals;
@@ -108,6 +109,16 @@ public sealed partial class TransactionEditorViewModel : DialogViewModel
 
     public bool IsEditing => _editingId is not null;
 
+    /// <summary>
+    /// Which receipt this expense pays (Бележки), or that it pays none, so a wrong or missing link can be seen from
+    /// the transaction too. Empty for a new record or one that is not an expense.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPaidReceipt))]
+    private string _paidReceipt = string.Empty;
+
+    public bool ShowsPaidReceipt => PaidReceipt.Length > 0;
+
     /// <summary>An expense or income being edited can be split across categories.</summary>
     public bool CanSplit => IsEditing && (IsExpense || IsIncome);
 
@@ -182,6 +193,11 @@ public sealed partial class TransactionEditorViewModel : DialogViewModel
         }
 
         await Attachments.LoadAsync(id);
+        if (input.Kind == TransactionKind.Expense)
+        {
+            var receipt = await _scopes.RunAsync(sp => sp.GetRequiredService<IReceiptQueries>().ReceiptPaidByAsync(id, CancellationToken.None));
+            PaidReceipt = receipt is null ? "Не е закачен за касова бележка." : ReceiptLabelText.Of(receipt);
+        }
 
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(IsEditing));

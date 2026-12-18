@@ -38,5 +38,7 @@ internal sealed class FakeReceiptQueries : IReceiptQueries
     public Task<IReadOnlyList<ReceiptPaymentChoice>> PaymentChoicesAsync(DateOnly day, Guid? receiptId, int days, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
+    public Task<ReceiptLabel?> ReceiptPaidByAsync(Guid transactionId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
     public Task<ReceiptSuggestions> SuggestionsAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 }
