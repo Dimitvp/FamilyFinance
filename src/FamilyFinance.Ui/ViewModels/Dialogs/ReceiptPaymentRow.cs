@@ -26,6 +26,6 @@ public sealed partial class ReceiptPaymentRow(ReceiptPaymentChoice choice, bool 
     public bool PaysAnother { get; } = choice.PaysAnother is not null;
 
     public string PaysAnotherText { get; } = choice.PaysAnother is { } other
-        ? $"Плаща бележка „{other.Store}“ от {other.IssuedAt.ToString("dd.MM, HH:mm", Formats.Bulgarian)}. Ако я отбележиш, ще мине към тази."
+        ? $"Вече плаща бележка {ReceiptLabelText.Of(other)}. Ако го отбележиш, ще мине към тази."
         : string.Empty;
 }

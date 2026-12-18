@@ -11,10 +11,10 @@ public sealed record ReceiptLineView(Guid Id, int Position, string RawName, Guid
 /// <summary>An expense a receipt can be attached to; <paramref name="IsLinked"/> when it already pays this one.</summary>
 /// <param name="PaysAnother">The other receipt this expense already pays, or null when it is free. Choosing it moves it to this receipt.</param>
 public sealed record ReceiptPaymentChoice(
-    Guid Id, DateTimeOffset OccurredAt, string Account, decimal Amount, string Category, string? Note, bool IsLinked, OtherReceipt? PaysAnother = null);
+    Guid Id, DateTimeOffset OccurredAt, string Account, decimal Amount, string Category, string? Note, bool IsLinked, ReceiptLabel? PaysAnother = null);
 
-/// <summary>The receipt an expense already pays: its store and local issue time.</summary>
-public sealed record OtherReceipt(string Store, DateTimeOffset IssuedAt);
+/// <summary>A receipt as named next to the expense that pays it: store, local issue time and total.</summary>
+public sealed record ReceiptLabel(string Store, DateTimeOffset IssuedAt, decimal Total, string Currency);
 
 public sealed record ReceiptSuggestions(IReadOnlyList<string> Stores, IReadOnlyList<string> Products);
 
@@ -103,6 +103,9 @@ public interface IReceiptQueries
     /// entered twice), so it can still be found and moved.
     /// </summary>
     Task<IReadOnlyList<ReceiptPaymentChoice>> PaymentChoicesAsync(DateOnly day, Guid? receiptId, int days, CancellationToken cancellationToken);
+
+    /// <summary>The receipt this transaction pays, or null when it pays none (or the receipt is gone).</summary>
+    Task<ReceiptLabel?> ReceiptPaidByAsync(Guid transactionId, CancellationToken cancellationToken);
 
     /// <summary>Names to suggest while typing: stores (merchants and store names) and products.</summary>
     Task<ReceiptSuggestions> SuggestionsAsync(CancellationToken cancellationToken);

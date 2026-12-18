@@ -79,7 +79,7 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
             .ToList();
         var accounts = await db.Accounts.AsNoTracking().ToDictionaryAsync(a => a.Id, a => a.Name, cancellationToken).ConfigureAwait(false);
         var categories = await db.Categories.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken).ConfigureAwait(false);
-        var others = await OtherReceiptsAsync(expenses.Select(x => x.Transaction.ReceiptId).OfType<Guid>().Where(id => id != receiptId), cancellationToken)
+        var others = await LabelsAsync(expenses.Select(x => x.Transaction.ReceiptId).OfType<Guid>().Where(id => id != receiptId), cancellationToken)
             .ConfigureAwait(false);
         return expenses
             .OrderBy(x => x.Distance)
@@ -96,8 +96,15 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
             .ToList();
     }
 
-    /// <summary>The receipts with these ids that still exist (a key to a missing one counts as free), named as the receipts list names them.</summary>
-    private async Task<Dictionary<Guid, OtherReceipt>> OtherReceiptsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    public async Task<ReceiptLabel?> ReceiptPaidByAsync(Guid transactionId, CancellationToken cancellationToken)
+    {
+        var receiptId = await db.Transactions.AsNoTracking().Where(t => t.Id == transactionId).Select(t => t.ReceiptId)
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return receiptId is { } id ? (await LabelsAsync([id], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(id) : null;
+    }
+
+    /// <summary>The receipts with these ids that still exist (a key to a missing one counts as none), named as the receipts list names them.</summary>
+    private async Task<Dictionary<Guid, ReceiptLabel>> LabelsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken)
     {
         var wanted = ids.ToHashSet();
         if (wanted.Count == 0)
@@ -111,9 +118,11 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
             .ToDictionaryAsync(m => m.Id, m => m.DisplayName, cancellationToken).ConfigureAwait(false);
         return receipts.ToDictionary(
             r => r.Id,
-            r => new OtherReceipt(
+            r => new ReceiptLabel(
                 r.MerchantId is { } m && merchants.TryGetValue(m, out var name) ? name : r.StoreName,
-                TimeZoneInfo.ConvertTime(r.IssuedAt, timeZone)));
+                TimeZoneInfo.ConvertTime(r.IssuedAt, timeZone),
+                r.Total.Amount,
+                r.Total.Currency.Code));
     }
 
     public async Task<ReceiptSuggestions> SuggestionsAsync(CancellationToken cancellationToken)

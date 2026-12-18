@@ -307,6 +307,10 @@
                          FilterMode="None" MinimumPrefixLength="1" MaxDropDownHeight="260"
                          PlaceholderText="напр. Фантастико, бира от Домко…" HorizontalAlignment="Stretch"
                          ToolTip.Tip="Предлага бележки, които вече си писал; избраната попълва и обичайната ѝ категория" />
+        <StackPanel IsVisible="{Binding ShowsPaidReceipt}">
+          <TextBlock Text="Касова бележка" Classes="label" />
+          <TextBlock x:Name="PaidReceiptText" Text="{Binding PaidReceipt}" Classes="muted" TextWrapping="Wrap" />
+        </StackPanel>
         <TextBlock Text="Описание" Classes="label" />
         <TextBox x:Name="DescriptionBox" Text="{Binding Description}" AcceptsReturn="True" Height="60" TextWrapping="Wrap" />
       </StackPanel>

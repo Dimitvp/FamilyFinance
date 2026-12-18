@@ -185,7 +185,7 @@ public sealed class ReceiptEntryTests : IAsyncLifetime
         Assert.True(choices[0].IsLinked);
         Assert.Null(choices[0].PaysAnother);
         Assert.False(choices[1].IsLinked);
-        Assert.Equal(new OtherReceipt("Магазин Ябълка", Noon), choices[1].PaysAnother);
+        Assert.Equal(new ReceiptLabel("Магазин Ябълка", Noon, 6.00m, "EUR"), choices[1].PaysAnother);
         Assert.Null(choices[2].PaysAnother);
         Assert.DoesNotContain(choices, c => c.Id == far.Id);
     }
@@ -203,6 +203,17 @@ public sealed class ReceiptEntryTests : IAsyncLifetime
         Assert.Equal(paid.Id, Assert.Single(choices).Id);
         Assert.NotNull(choices[0].PaysAnother);
         Assert.Equal([first], (await Queries().UnlinkedAsync(OwnerFilter.Everyone, CancellationToken.None)).Select(r => r.Id));
+    }
+
+    [Fact]
+    public async Task ReceiptPaidBy_NamesTheReceiptAnExpensePays_OrNullWhenItPaysNone()
+    {
+        var paid = await ExpenseAsync(Noon, 6.00m, Ownership.Shared);
+        var free = await ExpenseAsync(Noon, 4.00m, Ownership.Shared);
+        await Service().SaveAsync(null, Input([paid.Id]), CancellationToken.None);
+
+        Assert.Equal(new ReceiptLabel("Магазин Ябълка", Noon, 6.00m, "EUR"), await Queries().ReceiptPaidByAsync(paid.Id, CancellationToken.None));
+        Assert.Null(await Queries().ReceiptPaidByAsync(free.Id, CancellationToken.None));
     }
 
     [Fact]
