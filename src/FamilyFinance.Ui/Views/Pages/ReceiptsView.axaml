@@ -9,15 +9,24 @@
       <StackPanel>
         <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
         <TextBlock Text="{Binding Summary}" Classes="muted" />
-        <ToggleButton Classes="chip" IsChecked="{Binding ShowUnlinkedOnly}" IsVisible="{Binding CanFilterUnlinked}" Margin="0,6,0,0"
-                      HorizontalAlignment="Left" ToolTip.Tip="Бележки от всички месеци, които не са свързани с плащане">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <mi:MaterialIcon Kind="LinkVariantOff" Width="16" Height="16" />
-            <TextBlock Text="{Binding UnlinkedFilterText}" />
-          </StackPanel>
-        </ToggleButton>
+        <WrapPanel Orientation="Horizontal" Margin="0,6,0,0">
+          <ToggleButton Classes="chip" IsChecked="{Binding ShowUnlinkedOnly}" IsVisible="{Binding CanFilterUnlinked}" Margin="0,0,6,0"
+                        ToolTip.Tip="Бележки от всички месеци, които не са свързани с плащане">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <mi:MaterialIcon Kind="LinkVariantOff" Width="16" Height="16" />
+              <TextBlock Text="{Binding UnlinkedFilterText}" />
+            </StackPanel>
+          </ToggleButton>
+          <ToggleButton Classes="chip" IsChecked="{Binding ShowSuspiciousOnly}" IsVisible="{Binding CanFilterSuspicious}"
+                        ToolTip.Tip="Бележки от всички месеци, чиито плащания не съвпадат по сума или час и може да са на друга бележка">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <mi:MaterialIcon Kind="AlertOutline" Width="16" Height="16" Foreground="{DynamicResource ExpenseBrush}" />
+              <TextBlock Text="{Binding SuspiciousFilterText}" />
+            </StackPanel>
+          </ToggleButton>
+        </WrapPanel>
       </StackPanel>
-      <Border Classes="tool1" IsVisible="{Binding !ShowUnlinkedOnly}" Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="4" VerticalAlignment="Center">
+      <Border Classes="tool1" IsVisible="{Binding !SpansMonths}" Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="4" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal" Spacing="4">
           <Button Classes="ghost" Command="{Binding PreviousMonthCommand}"><mi:MaterialIcon Kind="ChevronLeft" Width="20" Height="20" /></Button>
           <TextBlock Text="{Binding State.MonthTitle}" FontWeight="SemiBold" MinWidth="140" TextAlignment="Center" VerticalAlignment="Center" />
@@ -54,6 +63,8 @@
                       <mi:MaterialIcon Kind="LinkVariant" Width="14" Height="14" Foreground="{DynamicResource IncomeBrush}" IsVisible="{Binding IsLinked}"
                                        ToolTip.Tip="Свързана с транзакция" />
                     </StackPanel>
+                    <TextBlock Text="{Binding Problems}" IsVisible="{Binding HasProblems}" Foreground="{DynamicResource ExpenseBrush}"
+                               TextWrapping="Wrap" FontSize="12" />
                   </StackPanel>
                   <TextBlock Grid.Column="2" Text="{Binding Total}" Classes="amount expense" FontSize="15" VerticalAlignment="Center" Margin="8,0,0,0" />
                 </Grid>
