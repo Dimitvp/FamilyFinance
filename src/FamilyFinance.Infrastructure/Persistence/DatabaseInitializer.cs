@@ -15,6 +15,14 @@ public static class DatabaseInitializer
     {
         ArgumentNullException.ThrowIfNull(db);
         await BaselineLegacyDatabaseAsync(db, cancellationToken).ConfigureAwait(false);
+
+        // Almost every start finds nothing to do: only a read then. Migrate itself takes a lock with writes to the file
+        // (slow on a phone) even when there is nothing to apply.
+        if (!(await db.Database.GetPendingMigrationsAsync(cancellationToken).ConfigureAwait(false)).Any())
+        {
+            return;
+        }
+
         await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
     }
 

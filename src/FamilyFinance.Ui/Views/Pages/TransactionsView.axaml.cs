@@ -26,6 +26,19 @@ public sealed partial class TransactionsView : UserControl
         base.OnDetachedFromVisualTree(e);
     }
 
+    /// <summary>How close to the end of the list (in pixels) the next records are drawn, before the person gets there.</summary>
+    private const double DrawMoreBefore = 600;
+
+    /// <summary>Scrolling near the end of what is drawn draws the next page of records.</summary>
+    private void OnScrollChanged(object? sender, ScrollChangedEventArgs e)
+    {
+        if (DataContext is TransactionsPageViewModel { HasMore: true } vm
+            && Scroller.Offset.Y + Scroller.Viewport.Height >= Scroller.Extent.Height - DrawMoreBefore)
+        {
+            vm.ShowMoreCommand.Execute(null);
+        }
+    }
+
     /// <summary>Ctrl+F jumps to the search box; Esc in it clears the search.</summary>
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {

@@ -103,7 +103,24 @@ public sealed partial class TransactionsPageViewModel : PageViewModel
 
     public override string Title => "Транзакции";
 
+    /// <summary>The days drawn so far: the first <see cref="PageSize"/> records or so, then more on request.</summary>
     public ObservableCollection<DayGroup> Days { get; } = [];
+
+    /// <summary>
+    /// Records are drawn about this many at a time (whole days): a full month drawn at once kept the phone's screen
+    /// still for a second, at start and on every visit.
+    /// </summary>
+    public const int PageSize = 40;
+
+    /// <summary>Every day of the month (or search) with the kind chosen; <see cref="Days"/> is its beginning.</summary>
+    private IReadOnlyList<DayGroup> _allDays = [];
+
+    /// <summary>How many records are not drawn yet.</summary>
+    public int More => _allDays.Skip(Days.Count).Sum(d => d.Rows.Count);
+
+    public bool HasMore => Days.Count < _allDays.Count;
+
+    public string MoreText => $"Покажи още ({More})";
 
     public TransactionSearchViewModel Search { get; }
 
@@ -160,8 +177,7 @@ public sealed partial class TransactionsPageViewModel : PageViewModel
             summary.BorrowedEur > 0m ? $"+ взети на заем {Formats.Money(summary.BorrowedEur)}" : null,
         }.OfType<string>());
 
-        _items = summary.Items;
-        Rebuild();
+        Show(summary.Items);
     }
 
     [RelayCommand]
@@ -175,10 +191,9 @@ public sealed partial class TransactionsPageViewModel : PageViewModel
 
     partial void OnListFilterChanged(ListFilter value) => Rebuild();
 
-    /// <summary>Groups the loaded records by day, keeping only the kind chosen with the cards.</summary>
+    /// <summary>Groups the loaded records by day, keeping only the kind chosen with the cards, and draws the first page.</summary>
     private void Rebuild()
     {
-        Days.Clear();
         // A payment split across categories is one row: one payment, one amount, its parts written under it.
         var rows = _items
             .GroupBy(i => i.SplitGroupId ?? i.Id)
@@ -190,12 +205,27 @@ public sealed partial class TransactionsPageViewModel : PageViewModel
             ListFilter.Expenses => r.IsExpense || r.IsRefund,
             _ => true,
         });
-        foreach (var day in rows.GroupBy(r => r.Day))
+        _allDays = [.. rows.GroupBy(r => r.Day).Select(day => new DayGroup(day.Key, [.. day]))];
+        Days.Clear();
+        ShowMore();
+        IsEmpty = _allDays.Count == 0;
+    }
+
+    /// <summary>Draws the next whole days, until about <see cref="PageSize"/> more records are on screen.</summary>
+    [RelayCommand]
+    private void ShowMore()
+    {
+        var added = 0;
+        while (Days.Count < _allDays.Count && added < PageSize)
         {
-            Days.Add(new DayGroup(day.Key, day.ToList()));
+            var day = _allDays[Days.Count];
+            Days.Add(day);
+            added += day.Rows.Count;
         }
 
-        IsEmpty = Days.Count == 0;
+        OnPropertyChanged(nameof(More));
+        OnPropertyChanged(nameof(HasMore));
+        OnPropertyChanged(nameof(MoreText));
     }
 
     /// <summary>What is on screen - the search, or the month - with every row, to Excel or CSV.</summary>
@@ -231,7 +261,18 @@ public sealed partial class TransactionsPageViewModel : PageViewModel
             ? $"Намерени {result.Count} - показани са последните {result.Items.Count}. Сумите горе са за всички."
             : $"Намерени {result.Count} {(result.Count == 1 ? "транзакция" : "транзакции")}";
 
-        _items = result.Items;
+        Show(result.Items);
+    }
+
+    /// <summary>Coming back to the page usually finds the same records: what is drawn stays (no redraw, no jump).</summary>
+    private void Show(IReadOnlyList<TransactionListItem> items)
+    {
+        if (items.SequenceEqual(_items) && _allDays.Count > 0)
+        {
+            return;
+        }
+
+        _items = items;
         Rebuild();
     }
 

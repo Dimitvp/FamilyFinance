@@ -56,7 +56,7 @@
   </UserControl.Styles>
   <!-- Everything scrolls together, so on a phone the list gets the screen once you scroll down. -->
   <Grid>
-    <ScrollViewer Padding="0,0,8,80">
+    <ScrollViewer x:Name="Scroller" Padding="0,0,8,80" ScrollChanged="OnScrollChanged">
     <StackPanel>
 
     <!-- Header: title, search, filters, month switcher -->
@@ -297,6 +297,9 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+
+      <!-- The month is drawn a page at a time; scrolling to the end draws more by itself -->
+      <Button Classes="ghost" Content="{Binding MoreText}" Command="{Binding ShowMoreCommand}" IsVisible="{Binding HasMore}" HorizontalAlignment="Center" />
 
       <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" Margin="0,40,0,0" Spacing="8">
         <mi:MaterialIcon Kind="Receipt" Width="56" Height="56" Foreground="{DynamicResource MutedBrush}" />
