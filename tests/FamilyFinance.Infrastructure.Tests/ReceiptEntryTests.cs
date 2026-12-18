@@ -217,6 +217,27 @@ public sealed class ReceiptEntryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TransactionList_ShowsTheReceipt_AndThePaperclipForOwnPhotosAndTheReceiptsPhoto()
+    {
+        var withPhoto = await ExpenseAsync(Noon, 6.00m, Ownership.Shared);
+        var withoutPhoto = await ExpenseAsync(Noon.AddMinutes(1), 6.00m, Ownership.Shared);
+        var ownPhoto = await ExpenseAsync(Noon.AddMinutes(2), 4.00m, Ownership.Shared);
+        var nothing = await ExpenseAsync(Noon.AddMinutes(3), 4.00m, Ownership.Shared);
+        ownPhoto.Attach("key-own.jpg");
+        await _db.SaveChangesAsync();
+        await Service().SaveAsync(null, Input([withPhoto.Id]) with { NewPhotos = ["/снимки/бележка.jpg"] }, CancellationToken.None);
+        await Service().SaveAsync(null, Input([withoutPhoto.Id]), CancellationToken.None);
+
+        var items = (await new EfTransactionQueries(_db, Utc, new BaseCurrency()).GetMonthAsync(2026, 11, OwnerFilter.Everyone, CancellationToken.None))
+            .Items.ToDictionary(i => i.Id);
+
+        Assert.True(items[withPhoto.Id] is { HasReceipt: true, HasAttachments: true });
+        Assert.True(items[withoutPhoto.Id] is { HasReceipt: true, HasAttachments: false });
+        Assert.True(items[ownPhoto.Id] is { HasReceipt: false, HasAttachments: true });
+        Assert.True(items[nothing.Id] is { HasReceipt: false, HasAttachments: false });
+    }
+
+    [Fact]
     public async Task Unlinked_ListsReceiptsNoTransactionPays_FromEveryMonth_NewestFirst()
     {
         var service = Service();
