@@ -51,7 +51,7 @@ jobs:
         shell: bash
     env:
       # What the build is, on its title bar: "PR #50", or the branch when run by hand.
-      LABEL: ${{ github.event.pull_request.number && format('PR #{0}', github.event.pull_request.number) || github.ref_name }}
+      LABEL: "${{ github.event.pull_request.number && format('PR #{0}', github.event.pull_request.number) || github.ref_name }}"
       # Velopack only offers a higher version: the run number of this workflow always grows.
       VERSION: 0.1.${{ github.run_number }}
     steps:
