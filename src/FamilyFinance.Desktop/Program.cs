@@ -18,6 +18,9 @@ internal static class Program
         // Must run first: handles install/update/uninstall hooks of the installer and exits when it is one of them.
         Velopack.VelopackApp.Build().Run();
 
+        // The test edition has a data folder of its own: before the single-instance name, which is one per folder.
+        TestEdition.Configure();
+
         // A trial copy (its own data folder) runs beside the real app and beside other trial copies.
         using var instance = SingleInstance.Acquire(TrialRun.InstanceName);
         if (!instance.IsFirst)
@@ -26,9 +29,12 @@ internal static class Program
             return;
         }
 
+        TestEdition.RefreshData();
+
         App.Platform = new AppPlatform(
             OperatingSystem.IsWindows() ? new DpapiKeyProtector() : null,
-            services => services.AddSingleton<IUpdateService, VelopackUpdateService>(),
+            services => services.AddSingleton<IUpdateService>(sp => new VelopackUpdateService(
+                sp.GetRequiredService<IAppSettingsStore>(), includeTestBuilds: TestEdition.IsThisBuild)),
             window =>
             {
                 window.Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://FamilyFinance/Assets/app.ico")));

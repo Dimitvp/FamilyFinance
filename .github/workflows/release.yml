@@ -45,7 +45,7 @@ jobs:
       - name: Release notes (commits since the previous release)
         shell: bash
         run: |
-          last=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
           if [ -n "$last" ]; then range="$last..HEAD"; else range="-1"; fi
           git log $range --no-merges --pretty='- %s' > notes.md
           cat notes.md
