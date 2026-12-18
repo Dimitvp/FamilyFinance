@@ -187,6 +187,7 @@
                       <StackPanel>
                         <TextBlock Text="{Binding When}" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding PaysAnotherText}" Classes="muted" FontSize="11" FontStyle="Italic" TextWrapping="Wrap" IsVisible="{Binding PaysAnother}" />
                       </StackPanel>
                       <TextBlock Grid.Column="1" Text="{Binding Amount}" Classes="expense" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0" />
                     </Grid>

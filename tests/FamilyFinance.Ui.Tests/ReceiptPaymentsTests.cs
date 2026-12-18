@@ -97,6 +97,29 @@ public sealed class ReceiptPaymentsTests
         Assert.Equal([linked.Id], payments.ChosenIds);
     }
 
-    private static ReceiptPaymentChoice Choice(decimal amount, bool isLinked = false, int daysLater = 0) =>
-        new(Guid.NewGuid(), Saturday.AddDays(daysLater), "Карта", amount, "Храна", null, isLinked);
+    [Fact]
+    public void TheOnlyExpenseWithTheTotal_IsNotTakenFromAnotherReceipt()
+    {
+        var payments = new ReceiptPaymentsViewModel();
+        payments.Show([Choice(23.40m, paysAnother: new OtherReceipt("Аптека Лайка", Saturday))]);
+
+        payments.ChooseTheOnlyPaymentOf(23.40m, DateOnly.FromDateTime(Saturday.DateTime));
+
+        Assert.Empty(payments.ChosenIds);
+    }
+
+    [Fact]
+    public void AnExpensePayingAnotherReceipt_SaysWhich()
+    {
+        var payments = new ReceiptPaymentsViewModel();
+        payments.Show([Choice(23.40m, paysAnother: new OtherReceipt("Аптека Лайка", Saturday)), Choice(5m)]);
+
+        Assert.True(payments.Rows[0].PaysAnother);
+        Assert.Contains("„Аптека Лайка“ от 12.12, 18:30", payments.Rows[0].PaysAnotherText, StringComparison.Ordinal);
+        Assert.False(payments.Rows[1].PaysAnother);
+        Assert.Empty(payments.Rows[1].PaysAnotherText);
+    }
+
+    private static ReceiptPaymentChoice Choice(decimal amount, bool isLinked = false, int daysLater = 0, OtherReceipt? paysAnother = null) =>
+        new(Guid.NewGuid(), Saturday.AddDays(daysLater), "Карта", amount, "Храна", null, isLinked, paysAnother);
 }

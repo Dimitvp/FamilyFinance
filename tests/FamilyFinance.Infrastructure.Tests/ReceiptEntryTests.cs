@@ -170,7 +170,7 @@ public sealed class ReceiptEntryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task PaymentChoices_AreNearbyExpenses_NotPayingAnotherReceipt()
+    public async Task PaymentChoices_AreNearbyExpenses_AndOnePayingAnotherReceipt_SaysWhich()
     {
         var near = await ExpenseAsync(Noon.AddDays(1), 6.00m, Ownership.Shared);
         var far = await ExpenseAsync(Noon.AddDays(9), 6.00m, Ownership.Shared);
@@ -181,10 +181,28 @@ public sealed class ReceiptEntryTests : IAsyncLifetime
 
         var choices = await Queries().PaymentChoicesAsync(new DateOnly(2026, 11, 10), id, 3, CancellationToken.None);
 
-        Assert.Equal([mine.Id, near.Id], choices.Select(c => c.Id));
+        Assert.Equal([mine.Id, taken.Id, near.Id], choices.Select(c => c.Id));
         Assert.True(choices[0].IsLinked);
+        Assert.Null(choices[0].PaysAnother);
         Assert.False(choices[1].IsLinked);
-        Assert.DoesNotContain(choices, c => c.Id == far.Id || c.Id == taken.Id);
+        Assert.Equal(new OtherReceipt("Магазин Ябълка", Noon), choices[1].PaysAnother);
+        Assert.Null(choices[2].PaysAnother);
+        Assert.DoesNotContain(choices, c => c.Id == far.Id);
+    }
+
+    [Fact]
+    public async Task APaymentOfTheSameReceiptEnteredTwice_IsOffered_AndChoosingItMovesIt()
+    {
+        var paid = await ExpenseAsync(Noon.AddMinutes(50), 6.00m, Ownership.Shared);
+        var first = await Service().SaveAsync(null, Input([paid.Id]), CancellationToken.None);
+        var twice = await Service().SaveAsync(null, Input([]), CancellationToken.None);
+
+        var choices = await Queries().PaymentChoicesAsync(new DateOnly(2026, 11, 10), twice, 3, CancellationToken.None);
+        await Service().SaveAsync(twice, Input([paid.Id]), CancellationToken.None);
+
+        Assert.Equal(paid.Id, Assert.Single(choices).Id);
+        Assert.NotNull(choices[0].PaysAnother);
+        Assert.Equal([first], (await Queries().UnlinkedAsync(OwnerFilter.Everyone, CancellationToken.None)).Select(r => r.Id));
     }
 
     [Fact]

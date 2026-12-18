@@ -9,7 +9,12 @@ public sealed record ReceiptSummary(Guid Id, DateTimeOffset IssuedAt, string Mer
 public sealed record ReceiptLineView(Guid Id, int Position, string RawName, Guid? ProductId, string? ProductName, decimal Quantity, QuantityUnit Unit, decimal UnitPrice, decimal Total);
 
 /// <summary>An expense a receipt can be attached to; <paramref name="IsLinked"/> when it already pays this one.</summary>
-public sealed record ReceiptPaymentChoice(Guid Id, DateTimeOffset OccurredAt, string Account, decimal Amount, string Category, string? Note, bool IsLinked);
+/// <param name="PaysAnother">The other receipt this expense already pays, or null when it is free. Choosing it moves it to this receipt.</param>
+public sealed record ReceiptPaymentChoice(
+    Guid Id, DateTimeOffset OccurredAt, string Account, decimal Amount, string Category, string? Note, bool IsLinked, OtherReceipt? PaysAnother = null);
+
+/// <summary>The receipt an expense already pays: its store and local issue time.</summary>
+public sealed record OtherReceipt(string Store, DateTimeOffset IssuedAt);
 
 public sealed record ReceiptSuggestions(IReadOnlyList<string> Stores, IReadOnlyList<string> Products);
 
@@ -93,8 +98,9 @@ public interface IReceiptQueries
     Task<IReadOnlyList<ProductGroupSpending>> GroupSpendingAsync(int year, int month, int months, OwnerFilter filter, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Expenses within <paramref name="days"/> days of <paramref name="day"/> that pay no other receipt, plus those
-    /// already paying <paramref name="receiptId"/>; nearest first.
+    /// Expenses within <paramref name="days"/> days of <paramref name="day"/>, plus those already paying
+    /// <paramref name="receiptId"/>; nearest first. One that pays another receipt says which (often the same receipt
+    /// entered twice), so it can still be found and moved.
     /// </summary>
     Task<IReadOnlyList<ReceiptPaymentChoice>> PaymentChoicesAsync(DateOnly day, Guid? receiptId, int days, CancellationToken cancellationToken);
 

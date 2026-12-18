@@ -4,7 +4,7 @@ using FamilyFinance.Ui.Visuals;
 
 namespace FamilyFinance.Ui.ViewModels.Dialogs;
 
-/// <summary>An expense near the receipt's date, ticked when it paid this receipt.</summary>
+/// <summary>An expense near the receipt's date, ticked when it paid this receipt. One that pays another receipt says which.</summary>
 public sealed partial class ReceiptPaymentRow(ReceiptPaymentChoice choice, bool isChosen) : ObservableObject
 {
     [ObservableProperty]
@@ -21,4 +21,11 @@ public sealed partial class ReceiptPaymentRow(ReceiptPaymentChoice choice, bool 
     public string Amount { get; } = Formats.Money(choice.Amount);
 
     public string Detail { get; } = string.Join(" · ", new[] { choice.Account, choice.Category, choice.Note }.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+    /// <summary>True when ticking it takes it away from another receipt.</summary>
+    public bool PaysAnother { get; } = choice.PaysAnother is not null;
+
+    public string PaysAnotherText { get; } = choice.PaysAnother is { } other
+        ? $"Плаща бележка „{other.Store}“ от {other.IssuedAt.ToString("dd.MM, HH:mm", Formats.Bulgarian)}. Ако я отбележиш, ще мине към тази."
+        : string.Empty;
 }
