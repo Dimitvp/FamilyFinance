@@ -21,6 +21,12 @@ internal static class TrialRun
     public static void Mark(Window window)
     {
         ArgumentNullException.ThrowIfNull(window);
+        if (TestEdition.Label is { } label)
+        {
+            window.Title = $"{window.Title} - ТЕСТ ({label}), {TestEdition.DataNote}, без синхронизация";
+            return;
+        }
+
         if (AppPaths.TrialFolder is not { } folder)
         {
             return;

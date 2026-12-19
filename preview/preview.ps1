@@ -39,4 +39,6 @@ $env:FAMILYFINANCE_DATA_FOLDER = $copy
 $env:FAMILYFINANCE_ENVIRONMENT = 'проба'
 # Nowhere: the trial never reaches the family's sync server, so nothing it does leaves this computer.
 $env:FAMILYFINANCE_RELAY = 'http://127.0.0.1:9'
+# Photos the copy lacks (not yet brought from the phone when it was taken) are shown from the real folder, only read.
+$env:FAMILYFINANCE_READONLY_ATTACHMENTS = Join-Path $real 'attachments'
 Start-Process -FilePath $exe
