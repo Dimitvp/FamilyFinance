@@ -35,7 +35,8 @@ public static class DependencyInjection
     private static readonly string[] KnownInstrumentTickers = ["VWCE", "IWDA", "EUNL", "CSPX", "SXR8", "VUAA", "SPYL", "XSX6", "LYP6", "EXSA", "SMH", "ISPY", "DEFS", "EIMI", "4GLD"];
 
     /// <param name="attachmentsFolder">Where attached photos and documents are kept.</param>
-    public static IServiceCollection AddFamilyFinanceInfrastructure(this IServiceCollection services, DatabaseProvider provider, string connectionString, string attachmentsFolder)
+    /// <param name="readOnlyAttachmentsFolder">A trial copy's fallback for photos it lacks: the real app's folder, only read.</param>
+    public static IServiceCollection AddFamilyFinanceInfrastructure(this IServiceCollection services, DatabaseProvider provider, string connectionString, string attachmentsFolder, string? readOnlyAttachmentsFolder = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
         ArgumentException.ThrowIfNullOrWhiteSpace(attachmentsFolder);
@@ -90,7 +91,13 @@ public static class DependencyInjection
         services.AddSingleton<IAllocationPolicy, EvenMonthlyAllocationPolicy>();
         services.AddScoped<TransactionService>();
         services.AddScoped<TransactionSplitService>();
-        services.AddSingleton<IAttachmentStore>(new Storage.FileAttachmentStore(attachmentsFolder));
+        IAttachmentStore attachments = new Storage.FileAttachmentStore(attachmentsFolder);
+        if (readOnlyAttachmentsFolder is not null)
+        {
+            attachments = new Storage.ReadOnlyFallbackAttachmentStore(attachments, new Storage.FileAttachmentStore(readOnlyAttachmentsFolder));
+        }
+
+        services.AddSingleton(attachments);
         if (provider == DatabaseProvider.Sqlite)
         {
             var archive = new Storage.ArchiveLocations(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString).DataSource, attachmentsFolder);

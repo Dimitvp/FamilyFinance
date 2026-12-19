@@ -38,6 +38,7 @@ internal static class TestEdition
         SetUnlessGiven("FAMILYFINANCE_DATA_FOLDER", Path.Combine(LocalAppData, "FamilyFinance-test"));
         SetUnlessGiven("FAMILYFINANCE_ENVIRONMENT", EnvironmentName);
         SetUnlessGiven("FAMILYFINANCE_RELAY", Nowhere);
+        SetUnlessGiven("FAMILYFINANCE_READONLY_ATTACHMENTS", Path.Combine(RealDataFolder, "attachments"));
     }
 
     /// <summary>
@@ -58,11 +59,13 @@ internal static class TestEdition
             return;
         }
 
-        TrialDataCopy.Refresh(Path.Combine(LocalAppData, "FamilyFinance"), copy);
+        TrialDataCopy.Refresh(RealDataFolder, copy);
         DataNote = "данни от " + DateTime.Now.ToString("dd.MM HH:mm", CultureInfo.InvariantCulture);
     }
 
     private static string LocalAppData => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+    private static string RealDataFolder => Path.Combine(LocalAppData, "FamilyFinance");
 
     private static void SetUnlessGiven(string variable, string value)
     {
