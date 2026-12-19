@@ -4,8 +4,11 @@ using Velopack.Sources;
 
 namespace FamilyFinance.Desktop.Services;
 
-/// <summary>Checks GitHub Releases for a newer installed version and applies it with a restart (Velopack).</summary>
-public sealed class VelopackUpdateService(IAppSettingsStore settings) : IUpdateService
+/// <summary>
+/// Checks GitHub Releases for a newer installed version and applies it with a restart (Velopack). The test edition
+/// also looks at pre-releases, where its builds are; each edition only sees its own channel's builds.
+/// </summary>
+public sealed class VelopackUpdateService(IAppSettingsStore settings, bool includeTestBuilds = false) : IUpdateService
 {
     public const string RepositoryUrl = "https://github.com/Dimitvp/FamilyFinance";
 
@@ -25,7 +28,7 @@ public sealed class VelopackUpdateService(IAppSettingsStore settings) : IUpdateS
         {
             try
             {
-                return _manager ??= new UpdateManager(new GithubSource(RepositoryUrl, settings.GitHubToken, false));
+                return _manager ??= new UpdateManager(new GithubSource(RepositoryUrl, settings.GitHubToken, prerelease: includeTestBuilds));
             }
             catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or IOException or ArgumentException)
             {

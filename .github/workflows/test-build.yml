@@ -1,0 +1,104 @@
+# The test edition, „Семейни финанси (тест)“: every pull request reaches it in about 10 minutes, before production.
+# Only the fast tests run here (no screen tests); the full CI still has to be green before the merge into main, and
+# only that merge makes a production release (release.yml).
+#
+# Installed once, beside the real app, from the newest "test-..." pre-release (Setup.exe), it then offers each newer
+# test build by itself ("Обнови и рестартирай"). It works on a copy of the real data taken on every start and never
+# syncs (src/FamilyFinance.Desktop/Services/TestEdition.cs). The newest pushed pull request wins; to look at another
+# one again: Actions → Test build → Run workflow → its branch.
+name: Test build
+
+on:
+  pull_request:
+    paths: ['src/**', '.github/workflows/test-build.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write # the build is published as a pre-release
+
+concurrency:
+  group: test-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PACK_ID: SemeyniFinansi-Test
+  CHANNEL: test
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      # Everything but the screen tests (FamilyFinance.Ui.Tests, the slow part of CI) and the PostgreSQL ones.
+      - name: Unit tests
+        run: |
+          for project in Domain Application Infrastructure Relay; do
+            dotnet test "tests/FamilyFinance.$project.Tests" -c Release --filter "Needs!=PostgreSql"
+          done
+
+  windows:
+    needs: unit-tests
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      # What the build is, on its title bar: "PR #50", or the branch when run by hand.
+      LABEL: "${{ github.event.pull_request.number && format('PR #{0}', github.event.pull_request.number) || github.ref_name }}"
+      # Velopack only offers a higher version: the run number of this workflow always grows.
+      VERSION: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish
+        run: >
+          dotnet publish src/FamilyFinance.Desktop -c Release -r win-x64 --self-contained
+          -p:Version=$VERSION -p:TestEdition="$LABEL" -o publish
+
+      # Shown when the test app offers the update. The title comes through an environment variable, never into the script.
+      - name: Release notes
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          printf '%s\n\n' "$LABEL${PR_TITLE:+: $PR_TITLE}" > notes.md
+          printf 'Клон: %s\n' "$BRANCH" >> notes.md
+          cat notes.md
+
+      - name: Install vpk
+        run: dotnet tool install -g vpk
+
+      - name: Pack
+        run: >
+          vpk pack --packId $PACK_ID --channel $CHANNEL --packVersion $VERSION --packDir publish
+          --mainExe FamilyFinance.exe --packTitle "Семейни финанси (тест)" --packAuthors Dimitvp
+          --icon src/FamilyFinance.Desktop/Assets/app-test.ico --releaseNotes notes.md --delta none
+
+      - name: Publish as a pre-release
+        run: >
+          vpk upload github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }}
+          --channel $CHANNEL --publish --pre --releaseName "Тест $VERSION ($LABEL)" --tag test-$VERSION
+          --targetCommitish ${{ github.event.pull_request.head.sha || github.sha }}
+
+      # Only the newest test build stays: the real app reads the first page of releases, so old ones must not pile
+      # up in front of it, and there is no doubt which Setup.exe to install.
+      - name: Remove the older test builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/releases?per_page=100" \
+            --jq ".[] | select(.prerelease and (.tag_name | startswith(\"test-\")) and .tag_name != \"test-$VERSION\") | .tag_name" |
+            while read -r old; do gh release delete "$old" --cleanup-tag --yes --repo "${{ github.repository }}"; done
