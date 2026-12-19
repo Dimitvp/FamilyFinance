@@ -85,7 +85,7 @@ jobs:
         run: >
           vpk pack --packId $PACK_ID --channel $CHANNEL --packVersion $VERSION --packDir publish
           --mainExe FamilyFinance.exe --packTitle "Семейни финанси (тест)" --packAuthors Dimitvp
-          --icon src/FamilyFinance.Desktop/Assets/app.ico --releaseNotes notes.md --delta none
+          --icon src/FamilyFinance.Desktop/Assets/app-test.ico --releaseNotes notes.md --delta none
 
       - name: Publish as a pre-release
         run: >

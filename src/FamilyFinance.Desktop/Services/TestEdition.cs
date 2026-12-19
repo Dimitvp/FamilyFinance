@@ -21,6 +21,9 @@ internal static class TestEdition
 
     public static bool IsThisBuild => Label is not null;
 
+    /// <summary>The window's icon: red in the test edition, like the .exe and its shortcut (FamilyFinance.Desktop.csproj).</summary>
+    public static Uri Icon => new($"avares://FamilyFinance/Assets/{(IsThisBuild ? "app-test.ico" : "app.ico")}");
+
     /// <summary>How fresh the copy of the data is, for the window title.</summary>
     public static string? DataNote { get; private set; }
 

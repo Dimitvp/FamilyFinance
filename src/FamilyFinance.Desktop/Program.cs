@@ -37,7 +37,7 @@ internal static class Program
                 sp.GetRequiredService<IAppSettingsStore>(), includeTestBuilds: TestEdition.IsThisBuild)),
             window =>
             {
-                window.Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://FamilyFinance/Assets/app.ico")));
+                window.Icon = new WindowIcon(AssetLoader.Open(TestEdition.Icon));
                 instance.ListenForActivation(() => Dispatcher.UIThread.Post(() => BringToFront(window)));
                 TrialRun.Mark(window);
             });
