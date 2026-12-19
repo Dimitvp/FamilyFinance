@@ -20,6 +20,7 @@ public sealed record ReceiptSuggestions(IReadOnlyList<string> Stores, IReadOnlyL
 
 public sealed record ReceiptPaymentView(DateTimeOffset OccurredAt, string Account, decimal Amount, string? Note);
 
+/// <param name="PaymentsChecked">The user marked the payments as right although they don't match the receipt.</param>
 public sealed record ReceiptDetail(
     Guid Id,
     DateTimeOffset IssuedAt,
@@ -31,7 +32,8 @@ public sealed record ReceiptDetail(
     decimal LinesTotal,
     IReadOnlyList<string> Images,
     IReadOnlyList<ReceiptLineView> Lines,
-    IReadOnlyList<ReceiptPaymentView> Payments);
+    IReadOnlyList<ReceiptPaymentView> Payments,
+    bool PaymentsChecked = false);
 
 /// <param name="Unit">The unit prices are compared in (per kg, per l or per piece).</param>
 public sealed record ProductSummary(

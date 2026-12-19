@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using FamilyFinance.Application.Abstractions;
 using FamilyFinance.Application.Receipts;
 using FamilyFinance.Ui.Services;
+using FamilyFinance.Ui.ViewModels.Pages;
 using FamilyFinance.Ui.Visuals;
 using FamilyFinance.Domain.Common;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +24,15 @@ public sealed partial class ReceiptDetailViewModel(
     [ObservableProperty] private string _payments = string.Empty;
     [ObservableProperty] private string _photo = string.Empty;
     [ObservableProperty] private bool _hasPhoto;
+    [ObservableProperty] private string _linkProblems = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanMarkPaymentsChecked), nameof(IsMarkedChecked))]
+    private bool _hasLinkProblems;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanMarkPaymentsChecked), nameof(IsMarkedChecked))]
+    private bool _paymentsChecked;
     private string? _photoPath;
 
     public override string Title => _title;
@@ -30,6 +40,12 @@ public sealed partial class ReceiptDetailViewModel(
     public override double Width => 980;
 
     public ObservableCollection<ReceiptLineRow> Lines { get; } = [];
+
+    /// <summary>The payments don't match and the user has not yet said they are right.</summary>
+    public bool CanMarkPaymentsChecked => HasLinkProblems && !PaymentsChecked;
+
+    /// <summary>The payments don't match, but the user said they are right: it can be taken back.</summary>
+    public bool IsMarkedChecked => HasLinkProblems && PaymentsChecked;
 
     /// <param name="id">The receipt.</param>
     /// <param name="markedLine">A line to point out, when the receipt is opened from one purchase (Цени).</param>
@@ -46,6 +62,10 @@ public sealed partial class ReceiptDetailViewModel(
             : IsBalanced ? " · артикулите съвпадат ✓" : $" · артикулите дават {Formats.Money(d.LinesTotal, d.Currency)}");
         Payments = d.Payments.Count == 0 ? "Не е свързана с транзакция."
             : "Платено: " + string.Join("; ", d.Payments.Select(p => $"{p.OccurredAt:dd.MM HH:mm} {p.Account} {Formats.Money(p.Amount)}" + (string.IsNullOrWhiteSpace(p.Note) ? string.Empty : $" „{p.Note}“")));
+        var problems = await scopes.RunAsync(sp => sp.GetRequiredService<IReceiptLinkAudit>().ProblemsAsync(id, CancellationToken.None));
+        LinkProblems = ReceiptProblemText.Describe(problems);
+        HasLinkProblems = problems.Count > 0;
+        PaymentsChecked = d.PaymentsChecked;
         ShowPhoto(d.Images);
         if (!HasPhoto && d.Images.Count > 0)
         {
@@ -122,6 +142,34 @@ public sealed partial class ReceiptDetailViewModel(
         }
 
         Host?.Close();
+    }
+
+    /// <summary>„Наред е“: the payments are right as they are (a shared bill, a time typed in later), so the receipt is no longer flagged.</summary>
+    [RelayCommand]
+    private Task MarkPaymentsCheckedAsync() => SetPaymentsCheckedAsync(true);
+
+    /// <summary>Takes „Наред е“ back: the receipt is flagged again under „Съмнителни“.</summary>
+    [RelayCommand]
+    private Task UnmarkPaymentsCheckedAsync() => SetPaymentsCheckedAsync(false);
+
+    private async Task SetPaymentsCheckedAsync(bool isChecked)
+    {
+        try
+        {
+            await scopes.RunAsync(async sp =>
+            {
+                await sp.GetRequiredService<ReceiptService>().MarkPaymentsCheckedAsync(_id, isChecked, CancellationToken.None);
+                return true;
+            });
+        }
+        catch (NotFoundException ex)
+        {
+            Error = ex.Message;
+            return;
+        }
+
+        PaymentsChecked = isChecked;
+        state.NotifyDataChanged();
     }
 
     /// <summary>Opens the receipt in the editor: store, date, every line and the payment can be corrected there.</summary>
