@@ -29,6 +29,13 @@ public static class AppPaths
     public static string? TestEnvironment => Environment.GetEnvironmentVariable("FAMILYFINANCE_ENVIRONMENT")?.Trim() is { Length: > 0 } name
         && !string.Equals(name, "production", StringComparison.OrdinalIgnoreCase) ? name : null;
 
+    /// <summary>
+    /// FAMILYFINANCE_READONLY_ATTACHMENTS: for a trial copy without sync, the real app's photos folder, where photos the
+    /// copy lacks are read from (never written). Null for the real app.
+    /// </summary>
+    public static string? ReadOnlyAttachmentsFolder => TrialFolder is not null
+        && Environment.GetEnvironmentVariable("FAMILYFINANCE_READONLY_ATTACHMENTS") is { Length: > 0 } given ? given : null;
+
     /// <summary>The sync server; FAMILYFINANCE_RELAY points a trial copy at a local one (docker/compose.yml).</summary>
     public static Uri RelayAddress => Environment.GetEnvironmentVariable("FAMILYFINANCE_RELAY") is { Length: > 0 } given
         ? new Uri(given)

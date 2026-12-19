@@ -211,7 +211,7 @@ public sealed partial class App : Avalonia.Application
     public static ServiceProvider BuildServices(IFilePicker filePicker, string connectionString, string? attachmentsFolder = null, StartupNotice? notice = null, DatabaseKeyInfo? databaseKey = null, Func<TopLevel?>? topLevel = null, AppLog? log = null, Action<IServiceCollection>? replace = null)
     {
         var services = new ServiceCollection();
-        services.AddFamilyFinanceInfrastructure(DatabaseProvider.Sqlite, connectionString, attachmentsFolder ?? AppPaths.AttachmentsFolder);
+        services.AddFamilyFinanceInfrastructure(DatabaseProvider.Sqlite, connectionString, attachmentsFolder ?? AppPaths.AttachmentsFolder, attachmentsFolder is null ? AppPaths.ReadOnlyAttachmentsFolder : null);
         // Sync needs the identity locked to this user, like the database key.
         services.AddFamilyFinanceSync(AppPaths.RelayAddress, Platform.KeyProtector is { } protector
             ? new Infrastructure.Sync.SyncIdentityFile(AppPaths.SyncIdentityFile, protector)
