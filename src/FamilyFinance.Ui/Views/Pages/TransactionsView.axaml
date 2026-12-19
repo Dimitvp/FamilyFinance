@@ -275,7 +275,7 @@
                               <TextBlock Text="{Binding Note}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                               <!-- One trimmed line, so long account names do not run under the amount on a phone -->
                               <DockPanel>
-                                <mi:MaterialIcon DockPanel.Dock="Right" Kind="Paperclip" Width="14" Height="14" Margin="6,0,0,0" Foreground="{DynamicResource MutedBrush}" IsVisible="{Binding HasAttachments}" ToolTip.Tip="Има прикачена снимка или документ" />
+                                <mi:MaterialIcon DockPanel.Dock="Right" Kind="Paperclip" Width="14" Height="14" Margin="6,0,0,0" Foreground="{DynamicResource MutedBrush}" IsVisible="{Binding HasAttachments}" ToolTip.Tip="Има снимка или документ (свой или от касовата бележка)" />
                                 <mi:MaterialIcon DockPanel.Dock="Right" Kind="ReceiptTextOutline" Width="14" Height="14" Margin="6,0,0,0" Foreground="{DynamicResource MutedBrush}" IsVisible="{Binding HasReceipt}" ToolTip.Tip="Закачен за касова бележка (виж я в редакцията)" />
                                 <mi:MaterialIcon DockPanel.Dock="Left" Kind="CallSplit" Width="14" Height="14" Margin="0,0,4,0" Foreground="{DynamicResource MutedBrush}" IsVisible="{Binding IsSplit}" ToolTip.Tip="Едно плащане, разделено по категории" />
                                 <TextBlock Classes="muted" TextTrimming="CharacterEllipsis">

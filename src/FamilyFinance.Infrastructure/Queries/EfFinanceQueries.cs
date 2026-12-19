@@ -208,11 +208,20 @@ internal sealed class EfTransactionQueries(FinanceDbContext db, TimeZoneInfo tim
     private Task<List<Transaction>> LoadAsync(int year, int month, int months, OwnerFilter filter, CancellationToken cancellationToken) =>
         TransactionPeriods.LoadAsync(db, timeZone, year, month, months, filter, cancellationToken);
 
-    private sealed record Lookups(Dictionary<Guid, string> Accounts, Dictionary<Guid, Category> Categories);
+    /// <param name="ReceiptsWithPhotos">Receipts that carry a photo: a payment of one shows that photo, so it gets the paperclip too.</param>
+    private sealed record Lookups(Dictionary<Guid, string> Accounts, Dictionary<Guid, Category> Categories, HashSet<Guid> ReceiptsWithPhotos);
 
     private async Task<Lookups> LoadLookupsAsync(CancellationToken cancellationToken) => new(
         await db.Accounts.AsNoTracking().ToDictionaryAsync(a => a.Id, a => a.Name, cancellationToken).ConfigureAwait(false),
-        await db.Categories.AsNoTracking().ToDictionaryAsync(c => c.Id, cancellationToken).ConfigureAwait(false));
+        await db.Categories.AsNoTracking().ToDictionaryAsync(c => c.Id, cancellationToken).ConfigureAwait(false),
+        await ReceiptsWithPhotosAsync(cancellationToken).ConfigureAwait(false));
+
+    private async Task<HashSet<Guid>> ReceiptsWithPhotosAsync(CancellationToken cancellationToken) =>
+        (await db.Receipts.AsNoTracking().Select(r => new { r.Id, Images = EF.Property<List<string>>(r, "_images") })
+            .ToListAsync(cancellationToken).ConfigureAwait(false))
+        .Where(r => r.Images is { Count: > 0 })
+        .Select(r => r.Id)
+        .ToHashSet();
 
     private TransactionListItem ToListItem(Transaction t, Lookups lookups)
     {
@@ -238,7 +247,7 @@ internal sealed class EfTransactionQueries(FinanceDbContext db, TimeZoneInfo tim
             InBase(t),
             t.ReceiptId is not null,
             CategoryLook.Of(category, parent),
-            t.Attachments.Count > 0)
+            t.Attachments.Count > 0 || (t.ReceiptId is { } receipt && lookups.ReceiptsWithPhotos.Contains(receipt)))
         {
             SplitGroupId = t.SplitGroupId,
         };
