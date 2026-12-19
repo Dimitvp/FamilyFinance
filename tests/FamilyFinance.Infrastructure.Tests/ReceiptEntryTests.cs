@@ -256,6 +256,30 @@ public sealed class ReceiptEntryTests : IAsyncLifetime
         Assert.All(unlinked, r => Assert.False(r.IsLinked));
     }
 
+    [Fact]
+    public async Task Suspicious_ListsReceiptsWhosePaymentsDontAddUpOrAreHoursAway_AndLeavesTheLinksAlone()
+    {
+        var service = Service();
+        var right = await service.SaveAsync(null, Input([(await ExpenseAsync(Noon.AddSeconds(30), 6.00m, Ownership.Shared)).Id]), CancellationToken.None);
+        var cream = await ExpenseAsync(Noon.AddDays(-2), 21.35m, Ownership.Shared);
+        var tooMany = await service.SaveAsync(
+            null, Input([(await ExpenseAsync(Noon, 6.00m, Ownership.Shared)).Id, cream.Id], store: "Друг магазин"), CancellationToken.None);
+        var split = await ExpenseAsync(Noon, 6.00m, Ownership.Shared);
+        _db.Add(split.SplitOff(Guid.NewGuid(), Money.Eur(2m), _food.Id));
+        await _db.SaveChangesAsync();
+        var splitPaid = await service.SaveAsync(null, Input([split.Id], store: "Трети магазин"), CancellationToken.None);
+
+        var suspicious = await new EfReceiptLinkAudit(_db, Utc).FindSuspiciousAsync(OwnerFilter.Everyone, CancellationToken.None);
+
+        var found = Assert.Single(suspicious);
+        Assert.Equal(tooMany, found.Receipt.Id);
+        Assert.Equal(
+            [new PaymentsDoNotAddUp(2, 27.35m, 6.00m, "EUR"), new PaymentOnAnotherDay(Noon.AddDays(-2), Noon)],
+            found.Problems);
+        Assert.Equal(tooMany, (await _db.Transactions.AsNoTracking().SingleAsync(t => t.Id == cream.Id)).ReceiptId);
+        Assert.DoesNotContain(suspicious, s => s.Receipt.Id == right || s.Receipt.Id == splitPaid);
+    }
+
     /// <summary>Stores nothing; the key is made from the file name so the test can see which photo was kept.</summary>
     private sealed class KeyOnlyAttachments : FamilyFinance.Application.Abstractions.IAttachmentStore
     {
