@@ -119,7 +119,7 @@ public sealed class ReceiptEntryService(
             receipt.AttachImage(await attachments.AddAsync(photo, cancellationToken).ConfigureAwait(false));
         }
 
-        await LinkPaymentsAsync(receipt.Id, payments, cancellationToken).ConfigureAwait(false);
+        await LinkPaymentsAsync(receipt, payments, cancellationToken).ConfigureAwait(false);
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return receipt.Id;
     }
@@ -163,11 +163,20 @@ public sealed class ReceiptEntryService(
         return found;
     }
 
-    /// <summary>The chosen expenses now point to this receipt; ones that no longer pay it are let go.</summary>
-    private async Task LinkPaymentsAsync(Guid receiptId, List<Domain.Transactions.Transaction> payments, CancellationToken cancellationToken)
+    /// <summary>
+    /// The chosen expenses now point to this receipt; ones that no longer pay it are let go. Other payments than before
+    /// have not been checked, so a receipt marked as right is checked again.
+    /// </summary>
+    private async Task LinkPaymentsAsync(Receipt receipt, List<Domain.Transactions.Transaction> payments, CancellationToken cancellationToken)
     {
         var chosen = payments.Select(p => p.Id).ToHashSet();
-        foreach (var former in await transactions.PayingReceiptAsync(receiptId, cancellationToken).ConfigureAwait(false))
+        var formers = await transactions.PayingReceiptAsync(receipt.Id, cancellationToken).ConfigureAwait(false);
+        if (!chosen.SetEquals(formers.Select(f => f.Id)))
+        {
+            receipt.UnmarkPaymentsChecked();
+        }
+
+        foreach (var former in formers)
         {
             if (!chosen.Contains(former.Id))
             {
@@ -177,7 +186,7 @@ public sealed class ReceiptEntryService(
 
         foreach (var payment in payments)
         {
-            payment.AttachReceipt(receiptId);
+            payment.AttachReceipt(receipt.Id);
         }
     }
 

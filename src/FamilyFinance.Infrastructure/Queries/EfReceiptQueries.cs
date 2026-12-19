@@ -64,7 +64,8 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
                 .Select(l => new ReceiptLineView(l.Id, l.Position, l.RawName, l.ProductId, l.ProductId is { } p ? products.GetValueOrDefault(p) : null,
                     l.Quantity, l.Unit, l.UnitPrice.Amount, l.LineTotal.Amount))
                 .ToList(),
-            payments);
+            payments,
+            receipt.PaymentsChecked);
     }
 
     public async Task<IReadOnlyList<ReceiptPaymentChoice>> PaymentChoicesAsync(DateOnly day, Guid? receiptId, int days, CancellationToken cancellationToken)

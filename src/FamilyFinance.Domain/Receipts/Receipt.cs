@@ -54,6 +54,12 @@ public sealed class Receipt : Entity
 
     public IReadOnlyList<ReceiptLine> Lines => _lines;
 
+    /// <summary>
+    /// The user looked at the payments and they are right even though they don't match the receipt (a bill shared with
+    /// friends, a time typed in later), so Бележки → „Съмнителни“ leaves it out. Choosing other payments clears it.
+    /// </summary>
+    public bool PaymentsChecked { get; private set; }
+
     public Money LinesTotal =>
         _lines.Aggregate(Money.Zero(Total.Currency), (sum, line) => sum + line.LineTotal);
 
@@ -90,6 +96,10 @@ public sealed class Receipt : Entity
     public void ClearLines() => _lines.Clear();
 
     public void ChangeOwner(Ownership owner) => Owner = owner;
+
+    public void MarkPaymentsChecked() => PaymentsChecked = true;
+
+    public void UnmarkPaymentsChecked() => PaymentsChecked = false;
 
     public void AttachImage(string imageReference)
     {

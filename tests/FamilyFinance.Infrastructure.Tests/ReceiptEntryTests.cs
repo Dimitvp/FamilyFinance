@@ -280,6 +280,33 @@ public sealed class ReceiptEntryTests : IAsyncLifetime
         Assert.DoesNotContain(suspicious, s => s.Receipt.Id == right || s.Receipt.Id == splitPaid);
     }
 
+    [Fact]
+    public async Task AReceiptMarkedAsRight_LeavesSuspicious_UntilOtherPaymentsAreChosen()
+    {
+        var service = Service();
+        var tickets = await ExpenseAsync(Noon, 12.00m, Ownership.Shared); // paid for friends too, half of it is theirs
+        var id = await service.SaveAsync(null, Input([tickets.Id]), CancellationToken.None);
+        var audit = new EfReceiptLinkAudit(_db, Utc);
+        var receipts = new ReceiptService(new ReceiptRepository(_db), new ProductRepository(_db), _db);
+
+        await receipts.MarkPaymentsCheckedAsync(id, true, CancellationToken.None);
+
+        Assert.Empty(await audit.FindSuspiciousAsync(OwnerFilter.Everyone, CancellationToken.None));
+        Assert.NotEmpty(await audit.ProblemsAsync(id, CancellationToken.None));
+        Assert.True((await Queries().GetAsync(id, CancellationToken.None))!.PaymentsChecked);
+
+        await service.SaveAsync(id, Input([tickets.Id]), CancellationToken.None);
+        Assert.Empty(await audit.FindSuspiciousAsync(OwnerFilter.Everyone, CancellationToken.None));
+
+        var other = await ExpenseAsync(Noon, 7.00m, Ownership.Shared);
+        await service.SaveAsync(id, Input([other.Id]), CancellationToken.None);
+        Assert.Equal(id, Assert.Single(await audit.FindSuspiciousAsync(OwnerFilter.Everyone, CancellationToken.None)).Receipt.Id);
+
+        await receipts.MarkPaymentsCheckedAsync(id, true, CancellationToken.None);
+        await receipts.MarkPaymentsCheckedAsync(id, false, CancellationToken.None);
+        Assert.Single(await audit.FindSuspiciousAsync(OwnerFilter.Everyone, CancellationToken.None));
+    }
+
     /// <summary>Stores nothing; the key is made from the file name so the test can see which photo was kept.</summary>
     private sealed class KeyOnlyAttachments : FamilyFinance.Application.Abstractions.IAttachmentStore
     {

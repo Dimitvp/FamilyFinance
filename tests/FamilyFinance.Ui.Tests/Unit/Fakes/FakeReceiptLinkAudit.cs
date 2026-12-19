@@ -10,4 +10,7 @@ internal sealed class FakeReceiptLinkAudit : IReceiptLinkAudit
 
     public Task<IReadOnlyList<SuspiciousReceipt>> FindSuspiciousAsync(OwnerFilter filter, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SuspiciousReceipt>>([.. Suspicious.OrderByDescending(s => s.Receipt.IssuedAt)]);
+
+    public Task<IReadOnlyList<ReceiptLinkProblem>> ProblemsAsync(Guid receiptId, CancellationToken cancellationToken) =>
+        Task.FromResult(Suspicious.FirstOrDefault(s => s.Receipt.Id == receiptId)?.Problems ?? []);
 }

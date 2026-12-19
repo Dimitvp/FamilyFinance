@@ -23,6 +23,21 @@
         <StackPanel Spacing="4">
           <TextBlock Text="{Binding Totals}" FontWeight="SemiBold" Classes.income="{Binding IsBalanced}" />
           <TextBlock Text="{Binding Payments}" Classes="muted" TextWrapping="Wrap" />
+          <StackPanel Spacing="6" IsVisible="{Binding HasLinkProblems}">
+            <TextBlock Text="{Binding LinkProblems}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
+                       IsVisible="{Binding !PaymentsChecked}" />
+            <Button Classes="ghost" Command="{Binding MarkPaymentsCheckedCommand}" IsVisible="{Binding CanMarkPaymentsChecked}"
+                    ToolTip.Tip="Плащанията са верни, въпреки че не съвпадат (разделена сметка, час, въведен по-късно). Бележката няма да е в „Съмнителни“.">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <mi:MaterialIcon Kind="CheckCircleOutline" Width="16" Height="16" />
+                <TextBlock Text="Наред е, не я маркирай" />
+              </StackPanel>
+            </Button>
+            <WrapPanel IsVisible="{Binding IsMarkedChecked}">
+              <TextBlock Text="Отбелязана като наред, не е в „Съмнителни“." Classes="muted" VerticalAlignment="Center" Margin="0,0,10,0" />
+              <Button Classes="ghost" Command="{Binding UnmarkPaymentsCheckedCommand}" Content="Маркирай пак" />
+            </WrapPanel>
+          </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="10">
             <Button Classes="ghost" Command="{Binding OpenPhotoCommand}" IsVisible="{Binding HasPhoto}">
               <StackPanel Orientation="Horizontal" Spacing="6">

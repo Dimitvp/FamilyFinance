@@ -29,8 +29,14 @@ public sealed record SuspiciousReceipt(ReceiptSummary Receipt, IReadOnlyList<Rec
 /// </summary>
 public interface IReceiptLinkAudit
 {
-    /// <summary>Every linked receipt the filter keeps whose payments look wrong, from all months; newest first.</summary>
+    /// <summary>
+    /// Every linked receipt the filter keeps whose payments look wrong, from all months; newest first. One the user
+    /// marked as right (<see cref="Domain.Receipts.Receipt.PaymentsChecked"/>) is left out.
+    /// </summary>
     Task<IReadOnlyList<SuspiciousReceipt>> FindSuspiciousAsync(OwnerFilter filter, CancellationToken cancellationToken);
+
+    /// <summary>What looks wrong with one receipt's payments, also when the user marked them as right; empty when nothing does.</summary>
+    Task<IReadOnlyList<ReceiptLinkProblem>> ProblemsAsync(Guid receiptId, CancellationToken cancellationToken);
 }
 
 /// <summary>

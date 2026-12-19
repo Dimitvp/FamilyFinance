@@ -989,6 +989,9 @@ namespace FamilyFinance.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("MerchantId")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("PaymentsChecked")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("StoreAddress")
                         .HasMaxLength(250)
                         .HasColumnType("TEXT");
