@@ -103,6 +103,33 @@ public sealed class BrochureOffersViewModelTests
     }
 
     [Fact]
+    public async Task ReadLink_ShowsTheBrochure_AndClearsTheLink()
+    {
+        _service.Readings = [new BrochureReading(Weekly, [new BrochureOffer(6, "Печено пиле", 5.49m, null, null)], DateTimeOffset.UnixEpoch)];
+        var card = Card();
+        card.Link = "https://online.flippingbook.com/view/1/";
+
+        await card.ReadLinkCommand.ExecuteAsync(null);
+
+        Assert.Equal("https://online.flippingbook.com/view/1/", _service.LinkRead);
+        Assert.Single(Fantastico(card).Offers);
+        Assert.Equal(string.Empty, card.Link);
+    }
+
+    [Fact]
+    public async Task ReadLink_ThatIsNoBrochure_SaysWhy_AndKeepsTheLink()
+    {
+        var card = Card();
+        card.Link = "https://example.test";
+
+        await card.ReadLinkCommand.ExecuteAsync(null);
+
+        Assert.Equal("Не можах да прочета брошурата: Линкът не е към брошура на Фантастико.", card.Status);
+        Assert.Equal("https://example.test", card.Link);
+        Assert.False(card.IsBusy);
+    }
+
+    [Fact]
     public void ClosedLists_StayClosed()
     {
         _store.Closed.Add(BrochureChain.Kaufland);
@@ -121,6 +148,16 @@ public sealed class BrochureOffersViewModelTests
         public IReadOnlyList<string> Problems { get; set; } = [];
 
         public IReadOnlySet<BrochureChain>? Asked { get; private set; }
+
+        public string? LinkRead { get; private set; }
+
+        public Task<BrochureRefresh> ReadLinkAsync(string link, CancellationToken cancellationToken)
+        {
+            LinkRead = link;
+            return link.Contains("flippingbook", StringComparison.Ordinal)
+                ? Task.FromResult(new BrochureRefresh(Readings, []))
+                : Task.FromException<BrochureRefresh>(new InvalidDataException("Линкът не е към брошура на Фантастико."));
+        }
 
         public Task<IReadOnlyList<BrochureReading>> CurrentAsync(CancellationToken cancellationToken) => Task.FromResult(Readings);
 

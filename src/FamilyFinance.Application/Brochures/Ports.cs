@@ -8,6 +8,12 @@ public interface IBrochureCatalog
     /// <summary>The brochures on the chain's site now, including next week's when it is already out.</summary>
     Task<IReadOnlyList<Brochure>> ListAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The brochure behind a link the person pasted, when the link is to one of this chain's brochures; otherwise null.
+    /// For a chain whose site does not let the app read its list (Fantastico).
+    /// </summary>
+    Task<Brochure?> FromLinkAsync(Uri link, CancellationToken cancellationToken);
+
     /// <summary>Saves the brochure's PDF to <paramref name="file"/>.</summary>
     Task DownloadAsync(Brochure brochure, string file, CancellationToken cancellationToken);
 }

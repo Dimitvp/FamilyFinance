@@ -242,7 +242,7 @@ public static class DependencyInjection
         services.AddSingleton(sp => new Brochures.SchwarzLeaflets(sp.GetRequiredService<Brochures.BrochureHttp>().Client));
         services.AddSingleton<Application.Brochures.IBrochureCatalog>(sp => new Brochures.LidlCatalog(sp.GetRequiredService<Brochures.BrochureHttp>().Client, sp.GetRequiredService<Brochures.SchwarzLeaflets>()));
         services.AddSingleton<Application.Brochures.IBrochureCatalog>(sp => new Brochures.KauflandCatalog(sp.GetRequiredService<Brochures.BrochureHttp>().Client, sp.GetRequiredService<Brochures.SchwarzLeaflets>()));
-        services.AddSingleton<Application.Brochures.IBrochureCatalog>(sp => new Brochures.FantasticoCatalog(sp.GetRequiredService<Brochures.BrochureHttp>().Client));
+        services.AddSingleton<Application.Brochures.IBrochureCatalog>(sp => new Brochures.FantasticoCatalog(sp.GetRequiredService<Brochures.BrochureHttp>().Client, sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<Application.Brochures.IPdfPageReader, Brochures.PdfPigPageReader>();
         services.AddSingleton<Application.Brochures.IBrochureReadings, Brochures.JsonBrochureReadings>();
         services.AddScoped<Application.Brochures.IBrochureService, Application.Brochures.BrochureService>();

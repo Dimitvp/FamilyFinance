@@ -102,7 +102,7 @@ public sealed class BrochureCatalogTests : IDisposable
         var http = new FakeWeb()
             .Page("view/678397984", FantasticoViewer)
             .Page("publication.pdf", "%PDF-1.5");
-        var catalog = new FantasticoCatalog(http.Client);
+        var catalog = new FantasticoCatalog(http.Client, TimeProvider.System);
         var file = Path.Combine(_folder, "f.pdf");
 
         await catalog.DownloadAsync(FantasticoCatalog.Parse(FantasticoPage)[0], file, default);
@@ -116,7 +116,7 @@ public sealed class BrochureCatalogTests : IDisposable
     {
         var http = new FakeWeb();
 
-        var error = await Assert.ThrowsAsync<HttpRequestException>(() => new FantasticoCatalog(http.Client).ListAsync(default));
+        var error = await Assert.ThrowsAsync<HttpRequestException>(() => new FantasticoCatalog(http.Client, TimeProvider.System).ListAsync(default));
 
         Assert.Equal("www.fantastico.bg отговори 404 (Not Found)", error.Message);
     }
@@ -128,6 +128,39 @@ public sealed class BrochureCatalogTests : IDisposable
 
         Assert.Contains("SemeyniFinansi", http.DefaultRequestHeaders.UserAgent.ToString(), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task Fantastico_RefusingTheApp_SaysToPasteTheLink()
+    {
+        var http = new RefusingWeb();
+
+        var error = await Assert.ThrowsAsync<HttpRequestException>(() => new FantasticoCatalog(http.Client, TimeProvider.System).ListAsync(default));
+
+        Assert.Equal("fantastico.bg не пуска приложението, постави линка на брошурата ръчно", error.Message);
+    }
+
+    [Theory]
+    [InlineData("https://online.flippingbook.com/view/678397984/", "678397984")]
+    [InlineData("https://www.fantastico.bg/special-offers/fantastiko-broshura17.12.2026%20?id=678397984", "678397984")]
+    [InlineData("https://www.lidl.bg/l/bg/broshura/21-12-27-12/ar/0", null)]
+    public void Fantastico_FindsTheBrochureInAPastedLink(string link, string? id) =>
+        Assert.Equal(id, FantasticoCatalog.LinkId(new Uri(link)));
+
+    [Fact]
+    public async Task Fantastico_PastedLink_TakesTitleAndDaysFromTheViewer()
+    {
+        var http = new FakeWeb().Page("view/678397984", "<html><head><title>KW51 Брошура 17.12-06.01.2027 web</title></head></html>");
+
+        var brochure = await new FantasticoCatalog(http.Client, TimeProvider.System).FromLinkAsync(new Uri("https://www.fantastico.bg/special-offers/x?id=678397984"), default);
+
+        Assert.NotNull(brochure);
+        Assert.Equal(("678397984", BrochureKind.Weekly, (DateOnly?)new DateOnly(2026, 12, 17), new DateOnly(2027, 1, 6)), (brochure.Id, brochure.Kind, brochure.ValidFrom, brochure.ValidTo));
+        Assert.Equal(new Uri("https://online.flippingbook.com/view/678397984/"), brochure.Document);
+    }
+
+    [Fact]
+    public void Fantastico_TitleWithoutDays_IsTakenForAWeek() =>
+        Assert.Equal(((DateOnly?)null, new DateOnly(2026, 12, 28)), FantasticoCatalog.TitleDays("Легенда цени", new DateOnly(2026, 12, 21)));
 
     [Fact]
     public void Fantastico_ViewerWithoutSignatures_IsReportedAsUnreadableData() =>
@@ -193,6 +226,17 @@ public sealed class BrochureCatalogTests : IDisposable
 
     private static Brochure Brochure(string id, int from, int to) =>
         new(BrochureChain.Lidl, id, "Седмични предложения", BrochureKind.Weekly, new DateOnly(2026, 12, from), new DateOnly(2026, 12, to), new Uri("https://pdf.test/" + id), new Uri("https://lidl.test/" + id));
+
+    /// <summary>Refuses everything, as Cloudflare refuses the app on fantastico.bg.</summary>
+    private sealed class RefusingWeb : HttpMessageHandler
+    {
+        public RefusingWeb() => Client = new HttpClient(this);
+
+        public HttpClient Client { get; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden));
+    }
 
     /// <summary>Answers each address that contains a given part with its text; anything else is not found.</summary>
     private sealed class FakeWeb : HttpMessageHandler

@@ -10,8 +10,10 @@ namespace FamilyFinance.Infrastructure.Brochures;
 /// Fantastico's brochures: the special offers page lists each one with its title, its days and its FlippingBook viewer.
 /// The viewer's page carries short-lived CloudFront signatures (about 20 minutes); the one for the private files signs the
 /// brochure's PDF ("common/downloads/publication.pdf"), so the PDF is fetched right after the viewer page.
+/// The site is behind Cloudflare and may refuse the app; then the person pastes the brochure's link
+/// (<see cref="FromLinkAsync"/>) and its title and days are taken from the viewer ("KW51 Брошура 17.12-06.01.2027 web").
 /// </summary>
-internal sealed partial class FantasticoCatalog(HttpClient http) : IBrochureCatalog
+internal sealed partial class FantasticoCatalog(HttpClient http, TimeProvider time) : IBrochureCatalog
 {
     public const string ListPage = "https://www.fantastico.bg/special-offers";
 
@@ -19,10 +21,68 @@ internal sealed partial class FantasticoCatalog(HttpClient http) : IBrochureCata
 
     public BrochureChain Chain => BrochureChain.Fantastico;
 
+    private const string ViewerAddress = "https://online.flippingbook.com/view/";
+
     public async Task<IReadOnlyList<Brochure>> ListAsync(CancellationToken cancellationToken)
     {
-        var page = await HttpFiles.TextAsync(http, new Uri(ListPage), cancellationToken).ConfigureAwait(false);
-        return Parse(page);
+        try
+        {
+            var page = await HttpFiles.TextAsync(http, new Uri(ListPage), cancellationToken).ConfigureAwait(false);
+            return Parse(page);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Forbidden)
+        {
+            throw new HttpRequestException("fantastico.bg не пуска приложението, постави линка на брошурата ръчно", ex, ex.StatusCode);
+        }
+    }
+
+    /// <summary>
+    /// A link to the viewer ("online.flippingbook.com/view/678397984/") or to the brochure on the site
+    /// ("fantastico.bg/special-offers/…?id=678397984").
+    /// </summary>
+    public async Task<Brochure?> FromLinkAsync(Uri link, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(link);
+        if (LinkId(link) is not { } id)
+        {
+            return null;
+        }
+
+        var viewer = new Uri($"{ViewerAddress}{id}/");
+        var page = await HttpFiles.TextAsync(http, viewer, cancellationToken).ConfigureAwait(false);
+        var title = PageTitle().Match(page) is { Success: true } t ? Plain(t.Groups[1].Value) : $"Брошура {id}";
+        var (from, to) = TitleDays(title, DateOnly.FromDateTime(time.GetLocalNow().DateTime));
+        return new Brochure(BrochureChain.Fantastico, id, title, BrochureKinds.Fantastico(title) ?? BrochureKind.Weekly, from, to, viewer, viewer);
+    }
+
+    internal static string? LinkId(Uri link)
+    {
+        var host = link.Host;
+        if (host.EndsWith("flippingbook.com", StringComparison.OrdinalIgnoreCase) && ViewerId().Match(link.AbsolutePath) is { Success: true } viewer)
+        {
+            return viewer.Groups[1].Value;
+        }
+
+        return host.EndsWith("fantastico.bg", StringComparison.OrdinalIgnoreCase) && QueryId().Match(link.Query) is { Success: true } query
+            ? query.Groups[1].Value
+            : null;
+    }
+
+    /// <summary>
+    /// "KW51 Брошура 17.12-06.01.2027 web": from 17.12.2026 (the year before, as December comes after January) to 06.01.2027.
+    /// A title without days is taken as valid for a week from today.
+    /// </summary>
+    internal static (DateOnly? From, DateOnly To) TitleDays(string title, DateOnly today)
+    {
+        if (TitleRange().Match(title) is not { Success: true } m)
+        {
+            return (null, today.AddDays(7));
+        }
+
+        int Number(int group) => int.Parse(m.Groups[group].Value, CultureInfo.InvariantCulture);
+        var to = new DateOnly(Number(5), Number(4), Number(3));
+        var fromMonth = Number(2);
+        return (new DateOnly(fromMonth > to.Month ? to.Year - 1 : to.Year, fromMonth, Number(1)), to);
     }
 
     /// <summary>
@@ -110,6 +170,18 @@ internal sealed partial class FantasticoCatalog(HttpClient http) : IBrochureCata
     /// <summary>The days are only read here: the address of the brochure has a day in it too ("fantastiko-broshura17.12.2026").</summary>
     [GeneratedRegex(@"class=""brochure-description""[^>]*>(.*?)</div>", RegexOptions.Singleline)]
     private static partial Regex Description();
+
+    [GeneratedRegex(@"/view/(\d+)")]
+    private static partial Regex ViewerId();
+
+    [GeneratedRegex(@"[?&]id=(\d+)")]
+    private static partial Regex QueryId();
+
+    [GeneratedRegex(@"<title>(.*?)</title>", RegexOptions.Singleline)]
+    private static partial Regex PageTitle();
+
+    [GeneratedRegex(@"(\d{2})\.(\d{2})\s*-\s*(\d{2})\.(\d{2})\.(\d{4})")]
+    private static partial Regex TitleRange();
 
     [GeneratedRegex("<[^>]+>")]
     private static partial Regex Tags();

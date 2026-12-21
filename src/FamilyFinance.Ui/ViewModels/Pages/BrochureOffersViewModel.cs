@@ -21,6 +21,7 @@ public sealed partial class BrochureOffersViewModel : ObservableObject
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string _status = "Още не са четени брошури. Натисни „Прочети брошурите“.";
     [ObservableProperty] private string _search = string.Empty;
+    [ObservableProperty] private string _link = string.Empty;
 
     public BrochureOffersViewModel(IScoped<IBrochureService> brochures, IBrochureChainsStore store)
     {
@@ -64,6 +65,33 @@ public sealed partial class BrochureOffersViewModel : ObservableObject
         {
             var refresh = await _brochures.RunInBackgroundAsync(s => s.RefreshAsync(chains, CancellationToken.None));
             Show(refresh.Readings, refresh.Problems);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    /// <summary>Reads the brochure behind the pasted link: Fantastico's site does not let the app read its list.</summary>
+    [RelayCommand]
+    private async Task ReadLinkAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Link))
+        {
+            return;
+        }
+
+        IsBusy = true;
+        Status = "Чета брошурата от линка.";
+        try
+        {
+            var link = Link;
+            Show((await _brochures.RunInBackgroundAsync(s => s.ReadLinkAsync(link, CancellationToken.None))).Readings, []);
+            Link = string.Empty;
+        }
+        catch (Exception ex) when (ex is InvalidDataException or HttpRequestException or IOException or TaskCanceledException)
+        {
+            Status = $"Не можах да прочета брошурата: {ex.Message}";
         }
         finally
         {

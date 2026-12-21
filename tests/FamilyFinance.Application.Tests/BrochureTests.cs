@@ -190,6 +190,21 @@ public sealed class BrochureTests
     }
 
     [Fact]
+    public async Task ReadLink_ReadsTheBrochureOfTheChainThatKnowsTheLink()
+    {
+        var lidl = new FakeCatalog(BrochureChain.Lidl);
+        var fantastico = new FakeCatalog(BrochureChain.Fantastico) { Linked = Brochure(BrochureChain.Fantastico, "678397984", BrochureKind.Weekly, 17, 31) };
+        var service = new BrochureService([lidl, fantastico], new FakePages(), new FakeReadings(), new FixedTime(new DateTime(2026, 12, 21)));
+
+        var refresh = await service.ReadLinkAsync(" https://fantastico.test/view/678397984/ ", default);
+
+        Assert.Equal(["678397984"], fantastico.Downloaded);
+        Assert.Equal("678397984", Assert.Single(refresh.Readings).Brochure.Id);
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.ReadLinkAsync("https://other.test/x", default));
+        await Assert.ThrowsAsync<InvalidDataException>(() => service.ReadLinkAsync("не е линк", default));
+    }
+
+    [Fact]
     public async Task Current_LeavesOutBrochuresThatEnded()
     {
         var readings = new FakeReadings();
@@ -212,6 +227,11 @@ public sealed class BrochureTests
         public List<string> Files { get; } = [];
 
         public BrochureChain Chain => chain;
+
+        public Brochure? Linked { get; init; }
+
+        public Task<Brochure?> FromLinkAsync(Uri link, CancellationToken cancellationToken) =>
+            Task.FromResult(link.Host == "fantastico.test" ? Linked : null);
 
         public Task<IReadOnlyList<Brochure>> ListAsync(CancellationToken cancellationToken) =>
             Failure is null ? Task.FromResult<IReadOnlyList<Brochure>>(brochures) : Task.FromException<IReadOnlyList<Brochure>>(Failure);

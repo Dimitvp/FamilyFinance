@@ -26,6 +26,9 @@ internal sealed partial class LidlCatalog(HttpClient http, SchwarzLeaflets leafl
         return brochures;
     }
 
+    /// <summary>The app reads the chain's list itself, so no links are pasted for it.</summary>
+    public Task<Brochure?> FromLinkAsync(Uri link, CancellationToken cancellationToken) => Task.FromResult<Brochure?>(null);
+
     public Task DownloadAsync(Brochure brochure, string file, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(brochure);

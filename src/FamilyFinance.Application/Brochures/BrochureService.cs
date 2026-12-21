@@ -10,6 +10,12 @@ public interface IBrochureService
     /// Reads the brochures of <paramref name="chains"/> that came out since the last time and forgets the ones that ended.
     /// </summary>
     Task<BrochureRefresh> RefreshAsync(IReadOnlySet<BrochureChain> chains, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reads the brochure behind a link the person pasted (Fantastico's site does not let the app read its list).
+    /// </summary>
+    /// <exception cref="InvalidDataException">The link is not to a brochure the app can read.</exception>
+    Task<BrochureRefresh> ReadLinkAsync(string link, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -57,6 +63,25 @@ public sealed class BrochureService(
         }
 
         return new BrochureRefresh(await CurrentAsync(cancellationToken).ConfigureAwait(false), problems);
+    }
+
+    public async Task<BrochureRefresh> ReadLinkAsync(string link, CancellationToken cancellationToken)
+    {
+        if (!Uri.TryCreate(link?.Trim(), UriKind.Absolute, out var address))
+        {
+            throw new InvalidDataException("Това не е линк.");
+        }
+
+        foreach (var catalog in catalogs)
+        {
+            if (await catalog.FromLinkAsync(address, cancellationToken).ConfigureAwait(false) is { } brochure)
+            {
+                await readings.SaveAsync(await ReadAsync(catalog, brochure, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+                return new BrochureRefresh(await CurrentAsync(cancellationToken).ConfigureAwait(false), []);
+            }
+        }
+
+        throw new InvalidDataException("Линкът не е към брошура на Фантастико.");
     }
 
     private async Task<BrochureReading> ReadAsync(IBrochureCatalog catalog, Brochure brochure, CancellationToken cancellationToken)
