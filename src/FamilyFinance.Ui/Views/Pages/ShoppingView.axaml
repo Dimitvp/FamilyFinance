@@ -18,15 +18,6 @@
     <Style Selector="Grid.compact c|AdaptiveColumns#Panels.selected Border#ProductSearch"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="Grid.compact c|AdaptiveColumns#Panels.selected ListBox#ProductPicker"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="Button#BackToList"><Setter Property="IsVisible" Value="False" /></Style>
-    <!-- Each chain's badge in its own colors, so the lists are told apart at a glance -->
-    <Style Selector="Border.chainbadge"><Setter Property="Width" Value="24" /><Setter Property="Height" Value="24" /><Setter Property="CornerRadius" Value="6" /></Style>
-    <Style Selector="Border.chainbadge TextBlock"><Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="FontWeight" Value="Bold" /></Style>
-    <Style Selector="Border.chainbadge.lidl"><Setter Property="Background" Value="#0050AA" /></Style>
-    <Style Selector="Border.chainbadge.lidl TextBlock"><Setter Property="Foreground" Value="#FFF000" /></Style>
-    <Style Selector="Border.chainbadge.kaufland"><Setter Property="Background" Value="#E10915" /></Style>
-    <Style Selector="Border.chainbadge.kaufland TextBlock"><Setter Property="Foreground" Value="White" /></Style>
-    <Style Selector="Border.chainbadge.fantastico"><Setter Property="Background" Value="#AC1116" /></Style>
-    <Style Selector="Border.chainbadge.fantastico TextBlock"><Setter Property="Foreground" Value="White" /></Style>
     <Style Selector="Grid.compact c|AdaptiveColumns#Panels.selected Button#BackToList"><Setter Property="IsVisible" Value="True" /></Style>
   </UserControl.Styles>
   <Grid RowDefinitions="Auto,Auto,*">
@@ -123,10 +114,11 @@
                       <Grid ColumnDefinitions="Auto,Auto,*,Auto">
                         <mi:MaterialIcon Kind="ChevronDown" Width="18" Height="18" IsVisible="{Binding IsOpen}" VerticalAlignment="Center" />
                         <mi:MaterialIcon Kind="ChevronRight" Width="18" Height="18" IsVisible="{Binding !IsOpen}" VerticalAlignment="Center" />
-                        <Border Grid.Column="1" Classes="chainbadge" Classes.lidl="{Binding IsLidl}" Classes.kaufland="{Binding IsKaufland}"
-                                Classes.fantastico="{Binding IsFantastico}" Margin="6,0">
-                          <TextBlock Text="{Binding Badge}" />
-                        </Border>
+                        <Panel Grid.Column="1" Width="24" Height="24" Margin="6,0">
+                          <Image Source="avares://FamilyFinance.Ui/Assets/Chains/lidl.png" IsVisible="{Binding IsLidl}" />
+                          <Image Source="avares://FamilyFinance.Ui/Assets/Chains/kaufland.png" IsVisible="{Binding IsKaufland}" />
+                          <Image Source="avares://FamilyFinance.Ui/Assets/Chains/fantastico.png" IsVisible="{Binding IsFantastico}" />
+                        </Panel>
                         <TextBlock Grid.Column="2" Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="3" Text="{Binding Count}" Classes="muted" VerticalAlignment="Center" />
                       </Grid>

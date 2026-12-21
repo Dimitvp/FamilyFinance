@@ -76,6 +76,36 @@ public sealed class BrochureTests
     }
 
     [Fact]
+    public void OfferLayout_LabelsHoldTheProductTextTogether_ButAreLeftOutOfIt()
+    {
+        var page = Page(
+            Piece("BELBAKE", 20, 497, 10),
+            Piece("Пшенично брашно", 20, 509, 10),
+            Piece("Цена за kg", 20, 521, 8),
+            Piece("Тип 650", 20, 531, 8),
+            Piece("0.29€", 77, 514, 40, 73),
+            Piece("В асортимента", 163, 524, 8));
+
+        Assert.Equal("BELBAKE Пшенично брашно Тип 650", Assert.Single(OfferLayout.Read(page)).Name);
+    }
+
+    [Fact]
+    public void OfferLayout_TwoPricesOfOneProduct_ShareItsName()
+    {
+        var page = Page(
+            Piece("-50%", 367, 457, 8, 17),
+            Piece("1.59 €", 388, 457, 8, 20),
+            Piece("0.79€", 366, 463, 20, 36),
+            Piece("С Lidl Plus", 366, 486, 6, 28),
+            Piece("0.69€", 364, 514, 40, 72),
+            Piece("Портокали", 300, 530, 10, 47));
+
+        var offers = OfferLayout.Read(page);
+
+        Assert.Equal(["Портокали", "Портокали"], offers.Select(o => o.Name));
+    }
+
+    [Fact]
     public void OfferLayout_LeavesOutLidlPointsPrices()
     {
         var page = Page(Piece("С Lidl точки", 100, 100, 13), Piece("0.01€", 100, 120, 20, 40));

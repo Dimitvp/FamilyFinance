@@ -17,6 +17,9 @@ public sealed class PdfPigPageReader : IPdfPageReader
     /// <summary>Pieces this far apart on one line are two texts (two columns), not one line.</summary>
     private const double LineGap = 1.0;
 
+    /// <summary>Pieces on one line differ in size by less than this ("Акция" next to "Прясна" yes, a price next to a name no).</summary>
+    private const double LineSizes = 1.6;
+
     public IReadOnlyList<PageText> Read(string file)
     {
         try
@@ -89,6 +92,7 @@ public sealed class PdfPigPageReader : IPdfPageReader
         {
             var line = lines.FirstOrDefault(l => l[^1] is var end
                 && Math.Abs(Middle(end.Box) - Middle(piece.Box)) < Math.Min(end.Box.Height, piece.Box.Height) * 0.5
+                && SimilarSize(end, piece)
                 && piece.Box.Left - end.Box.Right is var gap && gap > -end.Size * 0.3 && gap < Math.Max(end.Size, piece.Size) * LineGap);
             if (line is null)
             {
@@ -108,6 +112,9 @@ public sealed class PdfPigPageReader : IPdfPageReader
     /// digits ("1") leave room around them that is no space.
     /// </summary>
     private static double Gap(Letter before, Letter letter) => letter.StartBaseLine.X - before.EndBaseLine.X;
+
+    /// <summary>A big price and the small product name printed after it on the same row ("3.65€ Портокали") are two texts.</summary>
+    private static bool SimilarSize(TextPiece a, TextPiece b) => Math.Max(a.Size, b.Size) < Math.Min(a.Size, b.Size) * LineSizes;
 
     private static double Middle(TextBox box) => (box.Top + box.Bottom) / 2;
 

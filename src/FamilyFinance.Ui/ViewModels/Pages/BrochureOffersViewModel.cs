@@ -124,9 +124,7 @@ public sealed partial class BrochureChainGroup : ObservableObject
         _ => "Фантастико",
     };
 
-    /// <summary>The letter on the chain's badge; the view paints it in the chain's own colors.</summary>
-    public string Badge => Name[..1];
-
+    /// <summary>Which logo the view shows next to the chain's name.</summary>
     public bool IsLidl => Chain == BrochureChain.Lidl;
 
     public bool IsKaufland => Chain == BrochureChain.Kaufland;

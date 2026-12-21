@@ -18,10 +18,16 @@ public static partial class OfferLayout
     /// <summary>The farthest a name stands from its price, in heights of the price.</summary>
     private const double FarthestName = 6;
 
+    /// <summary>The farthest a name taken by another price can stand from a price that has none.</summary>
+    private const double SharedName = 3;
+
     /// <summary>Headings ("Празнични попадения") are printed much bigger than the product texts.</summary>
     private const double HeadingSize = 1.8;
 
     private const int LongestName = 120;
+
+    /// <summary>The most room between two lines of one product text, in heights of the line above.</summary>
+    private const double LineSpacing = 0.9;
 
     /// <summary>
     /// Lidl's points page prices products at "0.01€ с Lidl точки": paid with Lidl Plus points, not money. Nothing on a
@@ -69,13 +75,21 @@ public static partial class OfferLayout
         var pairs = offers
             .SelectMany((o, oi) => names.Select((n, ni) => (Distance: o.Price.Box.GapTo(n.Box) / o.Price.Size, Offer: oi, Name: ni)))
             .Where(p => p.Distance <= FarthestName)
-            .OrderBy(p => p.Distance);
+            .OrderBy(p => p.Distance)
+            .ToList();
         foreach (var (_, offer, name) in pairs)
         {
             if (!named.ContainsKey(offer) && taken.Add(name))
             {
                 named[offer] = names[name].Text;
             }
+        }
+
+        // Two prices of one product (Lidl's price and its Lidl Plus price) share its name: a price left without one takes
+        // the name closest to it when it is quite close, even if another price has it.
+        foreach (var (_, offer, name) in pairs.Where(p => p.Distance <= SharedName))
+        {
+            named.TryAdd(offer, names[name].Text);
         }
 
         return offers
@@ -129,7 +143,7 @@ public static partial class OfferLayout
     private static List<NameBlock> NameBlocks(IReadOnlyList<TextLine> lines)
     {
         var candidates = lines
-            .Where(l => TwoLetters().IsMatch(l.Text) && !Label().IsMatch(l.Text) && !TagWord().IsMatch(l.Text) && ParsePrice(l.Text) is null)
+            .Where(l => TwoLetters().IsMatch(l.Text) && !TagWord().IsMatch(l.Text) && ParsePrice(l.Text) is null)
             .ToList();
         if (candidates.Count == 0)
         {
@@ -142,7 +156,7 @@ public static partial class OfferLayout
         {
             var box = line.Box;
             var group = groups.FirstOrDefault(g =>
-                Math.Abs(box.Top - g[^1].Box.Bottom) < g[^1].Box.Height * 0.6
+                Math.Abs(box.Top - g[^1].Box.Bottom) < g[^1].Box.Height * LineSpacing
                 && box.HorizontalOverlap(g[0].Box) > -g[^1].Box.Height * 0.2);
             if (group is null)
             {
@@ -154,7 +168,9 @@ public static partial class OfferLayout
             }
         }
 
+        // Labels ("Цена за kg", "В асортимента") hold a product text together but are not part of it.
         return groups
+            .Select(g => g.Where(l => !Label().IsMatch(l.Text)).ToList())
             .Where(g => g.Any(l => ThreeLetters().IsMatch(l.Text) && !Unit().IsMatch(l.Text)))
             .Select(g => new NameBlock(MixedScript.ToCyrillic(string.Join(' ', g.Select(l => l.Text))), g.Select(l => l.Box).Aggregate((a, b) => a.Union(b))))
             .Where(n => n.Text.Length < LongestName)
@@ -194,7 +210,7 @@ public static partial class OfferLayout
     private static partial Regex ThreeLetters();
 
     /// <summary>Printed on the price tags and page edges, never a product.</summary>
-    [GeneratedRegex(@"ТОП ЦЕНА|КЛАС|ОТ ПОНЕДЕЛНИК|Акция|Lidl Plus|Lidl точки|Гаранция за|качество от SGS|по-евтино|безплатно|Виж повече|www\.|\.bg|валидни|отговорност|Kaufland Card|Произход|Цена за|€\s*\|", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"ТОП ЦЕНА|КЛАС|ОТ ПОНЕДЕЛНИК|Акция|В асортимента|Lidl Plus|Lidl точки|Гаранция за|качество от SGS|по-евтино|безплатно|Виж повече|www\.|\.bg|валидни|отговорност|Kaufland Card|Произход|Цена за|€\s*\|", RegexOptions.IgnoreCase)]
     private static partial Regex Label();
 
     /// <summary>The two halves of "ТОП ЦЕНА" and similar tag words on lines of their own.</summary>
