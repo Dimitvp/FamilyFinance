@@ -3,7 +3,10 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FamilyFinance.Application.Brochures;
+using FamilyFinance.Application.Queries;
+using FamilyFinance.Application.Receipts;
 using FamilyFinance.Ui.Services;
+using FamilyFinance.Ui.Visuals;
 
 namespace FamilyFinance.Ui.ViewModels.Pages;
 
@@ -15,6 +18,8 @@ namespace FamilyFinance.Ui.ViewModels.Pages;
 public sealed partial class BrochureOffersViewModel : ObservableObject
 {
     private readonly IScoped<IBrochureService> _brochures;
+    private readonly IScoped<IReceiptQueries> _receipts;
+    private OwnerFilter _filter = OwnerFilter.Everyone;
     private IReadOnlyList<BrochureReading> _readings = [];
     private BrochureMatcher _matcher = BrochureMatcher.None;
 
@@ -24,9 +29,10 @@ public sealed partial class BrochureOffersViewModel : ObservableObject
     [ObservableProperty] private string _search = string.Empty;
     [ObservableProperty] private string _link = string.Empty;
 
-    public BrochureOffersViewModel(IScoped<IBrochureService> brochures, IBrochureChainsStore store)
+    public BrochureOffersViewModel(IScoped<IBrochureService> brochures, IScoped<IReceiptQueries> receipts, IBrochureChainsStore store)
     {
         _brochures = brochures;
+        _receipts = receipts;
         var excluded = store.ExcludedBrochureChains;
         var closed = store.ClosedBrochureChains;
         Chains = [.. Enum.GetValues<BrochureChain>().Select(c => new BrochureChainGroup(c, !excluded.Contains(c), !closed.Contains(c), store))];
@@ -46,15 +52,20 @@ public sealed partial class BrochureOffersViewModel : ObservableObject
         Show(await _brochures.RunAsync(s => s.CurrentAsync(CancellationToken.None)), []);
     }
 
-    /// <summary>The products from the receipts, to mark the offers for them.</summary>
-    public void UseProducts(IEnumerable<BoughtProduct> products)
+    /// <summary>The products from the receipts (of whose budget is viewed), to mark the offers for them.</summary>
+    public void UseProducts(IEnumerable<BoughtProduct> products, OwnerFilter filter)
     {
+        _filter = filter;
         _matcher = new BrochureMatcher(products);
         foreach (var chain in Chains)
         {
-            chain.Show(_readings.Where(r => r.Brochure.Chain == chain.Chain), Search, _matcher, force: true);
+            chain.Show(_readings.Where(r => r.Brochure.Chain == chain.Chain), Search, _matcher, PurchasesAsync, force: true);
         }
     }
+
+    /// <summary>Where and for how much the product was bought, from the receipts.</summary>
+    private Task<ProductHistory?> PurchasesAsync(Guid product) =>
+        _receipts.RunAsync(q => q.ProductHistoryAsync(product, _filter, CancellationToken.None));
 
     [RelayCommand]
     private void Toggle() => IsShown = !IsShown;
@@ -123,7 +134,7 @@ public sealed partial class BrochureOffersViewModel : ObservableObject
         _readings = readings;
         foreach (var chain in Chains)
         {
-            chain.Show(readings.Where(r => r.Brochure.Chain == chain.Chain), Search, _matcher, force: false);
+            chain.Show(readings.Where(r => r.Brochure.Chain == chain.Chain), Search, _matcher, PurchasesAsync, force: false);
         }
 
         Status = problems.Count == 0 && readings.Count == 0
@@ -194,11 +205,12 @@ public sealed partial class BrochureChainGroup : ObservableObject
     /// The chain's offers, ours first; the list is drawn again only when they changed or the products to mark did
     /// (<paramref name="force"/>).
     /// </summary>
-    internal void Show(IEnumerable<BrochureReading> readings, string search, BrochureMatcher matcher, bool force)
+    internal void Show(
+        IEnumerable<BrochureReading> readings, string search, BrochureMatcher matcher, Func<Guid, Task<ProductHistory?>> purchases, bool force)
     {
         var rows = readings
             .OrderBy(r => r.Brochure.Kind).ThenBy(r => r.Brochure.ValidFrom)
-            .SelectMany(r => r.Offers.Select(o => new BrochureOfferRow(r.Brochure, o, matcher.Match(o.Name))))
+            .SelectMany(r => r.Offers.Select(o => new BrochureOfferRow(r.Brochure, o, matcher.Match(o.Name), purchases)))
             .OrderBy(r => !r.IsMine)
             .ToList();
         if (force || !rows.Select(r => r.Key).SequenceEqual(_all.Select(r => r.Key)))
@@ -224,10 +236,26 @@ public sealed partial class BrochureChainGroup : ObservableObject
     }
 }
 
-/// <summary>One offer as the card shows it: the product, the brochure price and where in which brochure it is.</summary>
-public sealed class BrochureOfferRow(Brochure brochure, BrochureOffer offer, BoughtProduct? mine = null)
+/// <summary>
+/// One offer as the card shows it: the product, the brochure price and where in which brochure it is. An offer for a product
+/// we buy opens to show where and for how much we bought it, to compare with the brochure price.
+/// </summary>
+public sealed partial class BrochureOfferRow(
+    Brochure brochure, BrochureOffer offer, BoughtProduct? mine = null, Func<Guid, Task<ProductHistory?>>? purchases = null) : ObservableObject
 {
+    /// <summary>The last purchases shown when the offer is opened; the stores' summary shows the rest.</summary>
+    public const int LastPurchases = 8;
+
     private static readonly CultureInfo Bulgarian = CultureInfo.GetCultureInfo("bg-BG");
+
+    [ObservableProperty] private bool _isOpen;
+    [ObservableProperty] private string _purchasesNote = string.Empty;
+
+    /// <summary>Per store: how often, the lowest and the last price.</summary>
+    public ObservableCollection<string> Stores { get; } = [];
+
+    /// <summary>The last purchases, newest first: day, store, what was paid.</summary>
+    public ObservableCollection<string> Purchases { get; } = [];
 
     /// <summary>Tells two lists apart without comparing every text.</summary>
     public (BrochureChain, string, int, decimal) Key => (brochure.Chain, brochure.Id, offer.Page, offer.Price);
@@ -238,6 +266,42 @@ public sealed class BrochureOfferRow(Brochure brochure, BrochureOffer offer, Bou
     public bool IsMine => mine is not null;
 
     public string Mine => mine is null ? string.Empty : $"Купуваш: {mine.Name} ({mine.Purchases} пъти)";
+
+    /// <summary>Opens or closes the purchases; they are read from the receipts the first time.</summary>
+    [RelayCommand]
+    private async Task ToggleOpenAsync()
+    {
+        if (mine is null || purchases is null)
+        {
+            return;
+        }
+
+        IsOpen = !IsOpen;
+        if (!IsOpen || Stores.Count > 0 || Purchases.Count > 0)
+        {
+            return;
+        }
+
+        var history = await purchases(mine.Id);
+        if (history is null || history.Points.Count == 0)
+        {
+            PurchasesNote = "Няма покупки в бележките.";
+            return;
+        }
+
+        var unit = Formats.UnitLabel(history.Unit);
+        foreach (var store in history.ByMerchant.OrderByDescending(m => m.Count))
+        {
+            Stores.Add($"{store.Merchant}: {store.Count} пъти, най-ниско {Formats.UnitPrice(store.MinPrice, history.Unit)}, последно {Formats.UnitPrice(store.LastPrice, history.Unit)} ({store.LastDate.ToString("dd.MM.yyyy", Bulgarian)})");
+        }
+
+        foreach (var point in history.Points.OrderByDescending(p => p.Date).Take(LastPurchases))
+        {
+            Purchases.Add($"{point.Date.ToString("dd.MM.yyyy", Bulgarian)}  {point.Merchant}  {Formats.Money(point.Total)} за {point.Quantity.ToString("0.###", Bulgarian)} {unit}");
+        }
+
+        PurchasesNote = $"Брошурата: {Price}. Цените по-горе са за 1 {unit}.";
+    }
 
     public string Price => offer.Price.ToString("0.00 €", Bulgarian);
 

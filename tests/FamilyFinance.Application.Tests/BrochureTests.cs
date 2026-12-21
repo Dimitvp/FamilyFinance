@@ -128,7 +128,7 @@ public sealed class BrochureTests
     [Fact]
     public void Matcher_FindsTheProductWeBuyOften_InAnyOfItsSpellings()
     {
-        var matcher = new BrochureMatcher([new("Бира Schöfferhofer 0.5 л", 43), new("Портокали", 12), new("Шоколад Lindt", 1)]);
+        var matcher = new BrochureMatcher([new(Guid.NewGuid(), "Бира Schöfferhofer 0.5 л", 43), new(Guid.NewGuid(), "Портокали", 12), new(Guid.NewGuid(), "Шоколад Lindt", 1)]);
 
         Assert.Equal("Бира Schöfferhofer 0.5 л", matcher.Match("бира SCHOFFERHOFER Германия пшенична бутилка 500 мл")?.Name);
         Assert.Equal("Портокали", matcher.Match("Портокали кг")?.Name);

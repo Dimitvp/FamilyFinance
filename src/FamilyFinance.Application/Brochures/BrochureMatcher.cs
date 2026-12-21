@@ -3,7 +3,7 @@ using FamilyFinance.Application.ShopPrices;
 namespace FamilyFinance.Application.Brochures;
 
 /// <summary>One of our products, as the receipts name it, and how often we bought it.</summary>
-public sealed record BoughtProduct(string Name, int Purchases);
+public sealed record BoughtProduct(Guid Id, string Name, int Purchases);
 
 /// <summary>
 /// Finds which of the products we buy an offer is for: "SCHOFFERHOFER бира пшенична бутилка 500 мл" is our
