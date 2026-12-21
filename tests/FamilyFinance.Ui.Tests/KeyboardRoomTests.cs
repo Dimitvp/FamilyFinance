@@ -21,10 +21,12 @@ public sealed class KeyboardRoomTests
         pane.Open(Keyboard);
         room.Fit();
         Assert.Equal(360, root.Margin.Bottom);
+        Assert.Contains(KeyboardRoom.OpenClass, root.Classes);
 
         pane.Close();
         room.Fit();
         Assert.Equal(0, root.Margin.Bottom);
+        Assert.DoesNotContain(KeyboardRoom.OpenClass, root.Classes);
         window.Close();
     }
 

@@ -25,6 +25,8 @@
     <Style Selector="Grid.compact Border.phoneline"><Setter Property="IsVisible" Value="True" /></Style>
     <Style Selector="Grid.compact Grid.wideline"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="Grid.compact Grid#LinesHead"><Setter Property="IsVisible" Value="False" /></Style>
+    <!-- Capped on a wide window; on a phone the whole dialog scrolls as one instead -->
+    <Style Selector="ScrollViewer#LinesScroll"><Setter Property="MaxHeight" Value="330" /></Style>
     <Style Selector="Grid.compact ScrollViewer#LinesScroll"><Setter Property="MaxHeight" Value="Infinity" /></Style>
   </UserControl.Styles>
   <DockPanel>
@@ -103,7 +105,7 @@
         <Button Classes="ghost" Command="{Binding AddLineCommand}" CommandParameter="EmployerContribution" Content="+ осигуровка работодател" FontSize="12" Margin="0,0,8,4" />
         <Button Classes="ghost" Command="{Binding AddLineCommand}" CommandParameter="Benefit" Content="+ в натура" FontSize="12" Margin="0,0,8,4" />
       </WrapPanel>
-      <ScrollViewer x:Name="LinesScroll" MaxHeight="330">
+      <ScrollViewer x:Name="LinesScroll">
         <ItemsControl ItemsSource="{Binding Lines}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="d:PayslipLineRow">

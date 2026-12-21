@@ -75,6 +75,12 @@
     <Style Selector="Button.bottomNav.selected /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" /></Style>
     <Style Selector="Button.scrim:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#990A0C10" /></Style>
     <Style Selector="Grid.compact Border.dialogcard"><Setter Property="Padding" Value="14" /><Setter Property="Margin" Value="8" /></Style>
+    <!-- A dialog's body: on a wide window the dialog keeps its title and buttons in place and scrolls only its form;
+         on a phone the whole dialog scrolls as one, so the keyboard does not squeeze the form between them -->
+    <Style Selector="ScrollViewer.dialogbody"><Setter Property="VerticalScrollBarVisibility" Value="Disabled" /></Style>
+    <Style Selector="Grid.compact ScrollViewer.dialogbody"><Setter Property="VerticalScrollBarVisibility" Value="Auto" /></Style>
+    <!-- While the phone's keyboard is open the bottom bar steps aside: the room goes to what is being typed -->
+    <Style Selector=".keyboard Panel#BottomBar"><Setter Property="IsVisible" Value="False" /></Style>
     <!-- Dialog titles wrap instead of losing their end; field labels end in "…" rather than being cut mid-letter -->
     <Style Selector="Grid.compact Border.dialogcard TextBlock.h1"><Setter Property="FontSize" Value="20" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
     <Style Selector="Grid.compact Border.dialogcard TextBlock.label"><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
@@ -166,33 +172,35 @@
         </Border>
 
         <!-- Phone: bottom bar with the pages used most; "Още" opens the menu -->
-        <Border DockPanel.Dock="Bottom" IsVisible="{Binding IsCompact}" Background="{DynamicResource SidebarBrush}"
-                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="4,4,4,6">
-          <Grid ColumnDefinitions="*,Auto">
-            <ItemsControl ItemsSource="{Binding BottomNav}">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:NavItem">
-                  <Button Classes="bottomNav" Classes.selected="{Binding IsSelected}" HorizontalAlignment="Stretch"
-                          Command="{Binding $parent[UserControl].((vm:ShellViewModel)DataContext).NavigateCommand}" CommandParameter="{Binding}">
-                    <StackPanel Spacing="2" HorizontalAlignment="Center">
-                      <mi:MaterialIcon Kind="{Binding Icon}" Width="22" Height="22" HorizontalAlignment="Center" />
-                      <TextBlock Text="{Binding Title}" FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                  </Button>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <Button Grid.Column="1" Classes="bottomNav" Command="{Binding ToggleDrawerCommand}" MinWidth="64">
-              <StackPanel Spacing="2" HorizontalAlignment="Center">
-                <mi:MaterialIcon Kind="DotsHorizontal" Width="22" Height="22" HorizontalAlignment="Center" />
-                <TextBlock Text="Още" FontSize="11" HorizontalAlignment="Center" />
-              </StackPanel>
-            </Button>
-          </Grid>
-        </Border>
+        <Panel x:Name="BottomBar" DockPanel.Dock="Bottom">
+          <Border IsVisible="{Binding IsCompact}" Background="{DynamicResource SidebarBrush}"
+                  BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="4,4,4,6">
+            <Grid ColumnDefinitions="*,Auto">
+              <ItemsControl ItemsSource="{Binding BottomNav}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:NavItem">
+                    <Button Classes="bottomNav" Classes.selected="{Binding IsSelected}" HorizontalAlignment="Stretch"
+                            Command="{Binding $parent[UserControl].((vm:ShellViewModel)DataContext).NavigateCommand}" CommandParameter="{Binding}">
+                      <StackPanel Spacing="2" HorizontalAlignment="Center">
+                        <mi:MaterialIcon Kind="{Binding Icon}" Width="22" Height="22" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding Title}" FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Grid.Column="1" Classes="bottomNav" Command="{Binding ToggleDrawerCommand}" MinWidth="64">
+                <StackPanel Spacing="2" HorizontalAlignment="Center">
+                  <mi:MaterialIcon Kind="DotsHorizontal" Width="22" Height="22" HorizontalAlignment="Center" />
+                  <TextBlock Text="Още" FontSize="11" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </Grid>
+          </Border>
+        </Panel>
 
         <!-- A test environment says so on top of every page, in red (the background is red too) -->
         <Border DockPanel.Dock="Top" IsVisible="{Binding IsTestEnvironment}" Background="#C62828" Padding="20,6">
@@ -308,7 +316,9 @@
     <!-- Dialog overlay -->
     <Border IsVisible="{Binding Dialogs.IsOpen}" Background="#B30A0C10">
       <Border Classes="card dialogcard" Classes.open="{Binding Dialogs.IsOpen}" MaxWidth="{Binding Dialogs.Current.Width, FallbackValue=620}" MaxHeight="800" HorizontalAlignment="Stretch" Margin="24" VerticalAlignment="Center" Padding="22" BoxShadow="0 20 60 0 #80000000">
-        <ContentControl Content="{Binding Dialogs.Current}" />
+        <ScrollViewer x:Name="DialogBody" Classes="dialogbody" HorizontalScrollBarVisibility="Disabled">
+          <ContentControl Content="{Binding Dialogs.Current}" />
+        </ScrollViewer>
       </Border>
     </Border>
   </Grid>
