@@ -137,6 +137,27 @@ public sealed class BrochureTests
         Assert.Null(matcher.Match(null));
     }
 
+    [Theory]
+    [InlineData("Тиквички", "Вита баница С тиква 460 g/бр.")]
+    [InlineData("Краставици", "Кисели краставички 680 g/буркан")]
+    public void Matcher_DoesNotTakeARelatedWord_ForTheProduct(string product, string offer)
+    {
+        var matcher = new BrochureMatcher([new(Guid.NewGuid(), product, 10)]);
+
+        Assert.Null(matcher.Match(offer));
+    }
+
+    [Theory]
+    [InlineData("Краставици", "Краставица кг")]
+    [InlineData("Ябълки Златна", "Ябълка Златна делишес кг")]
+    [InlineData("Сирене краве", "Краве сирене 400 g")]
+    public void Matcher_StillFindsTheProduct_WithAnotherEnding(string product, string offer)
+    {
+        var matcher = new BrochureMatcher([new(Guid.NewGuid(), product, 10)]);
+
+        Assert.Equal(product, matcher.Match(offer)?.Name);
+    }
+
     [Fact]
     public void MixedScript_PutsBackCyrillicLettersOnlyInCyrillicWords()
     {
