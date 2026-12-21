@@ -40,6 +40,12 @@
             <TextBlock Text="Къде е най-евтино днес" />
           </StackPanel>
         </Button>
+        <Button Classes="ghost" Command="{Binding Brochures.ToggleCommand}" Margin="8,0,0,0" ToolTip.Tip="Промоциите от брошурите на Lidl, Kaufland и Фантастико">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="NewspaperVariantOutline" Width="18" Height="18" />
+            <TextBlock Classes="wideonly" Text="Брошури" />
+          </StackPanel>
+        </Button>
         <Button Classes="ghost" Command="{Binding ToggleFilterCommand}" Margin="8,0,0,0" ToolTip.Tip="{Binding FilterSummary}">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <mi:MaterialIcon Kind="StorefrontOutline" Width="18" Height="18" />
@@ -49,8 +55,9 @@
       </StackPanel>
     </Grid>
 
+    <StackPanel Grid.Row="1">
     <!-- Which chains and stores to compare -->
-    <Border Grid.Row="1" Classes="card" Margin="0,0,0,16" IsVisible="{Binding ShowsFilter}">
+    <Border Classes="card" Margin="0,0,0,16" IsVisible="{Binding ShowsFilter}">
       <StackPanel Spacing="8">
         <TextBlock Text="Кои вериги сравнявам" Classes="h2" />
         <TextBlock Text="Махни веригите, в които не пазаруваш. По подразбиране без Метро (иска клиентска карта), Лагардер (павилиони Inmedio в молове и хипермаркети, Relay по летищата) и Travel FREE (безмитни магазини). В скобите е броят обекти в София."
@@ -73,6 +80,48 @@
         <TextBlock Text="Адресите са както ги пише всяка верига, затова дай и вариантите (кв., ж.к., улица)." Classes="muted" FontSize="11" />
       </StackPanel>
     </Border>
+
+    <!-- The offers read from the chains' grocery brochures -->
+    <Border Classes="card" Margin="0,0,0,16" DataContext="{Binding Brochures}" x:DataType="p:BrochureOffersViewModel" IsVisible="{Binding IsShown}">
+      <DockPanel MaxHeight="440">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="2">
+            <TextBlock Text="Промоции от брошурите" Classes="h2" />
+            <TextBlock Text="{Binding Status}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+          </StackPanel>
+          <Button Grid.Column="1" Classes="primary" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsBusy}" Margin="8,0,0,0" VerticalAlignment="Top">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <mi:MaterialIcon Kind="Refresh" Width="18" Height="18" />
+              <TextBlock Text="Прочети брошурите" />
+            </StackPanel>
+          </Button>
+        </Grid>
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="10,0" Margin="0,8">
+          <Grid ColumnDefinitions="Auto,*">
+            <mi:MaterialIcon Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource MutedBrush}" />
+            <TextBox Grid.Column="1" Text="{Binding Search}" Classes="search" BorderThickness="0" Background="Transparent" PlaceholderText="Търси в брошурите: сирене, кафе, пиле…" />
+          </Grid>
+        </Border>
+        <Button DockPanel.Dock="Bottom" Classes="ghost" Content="Още" Command="{Binding ShowMoreCommand}" IsVisible="{Binding HasMore}" HorizontalAlignment="Center" Margin="0,6,0,0" />
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Offers}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="p:BrochureOfferRow">
+                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,6" Margin="0,0,0,4">
+                  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Grid.Column="1" Text="{Binding Price}" FontWeight="SemiBold" Margin="10,0,0,0" />
+                    <TextBlock Grid.Row="1" Text="{Binding Where}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Before}" Classes="muted" FontSize="11" Margin="10,0,0,0" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+    </StackPanel>
 
     <ScrollViewer x:Name="Body" Grid.Row="2">
     <c:AdaptiveColumns x:Name="Panels" Weights="3,2" MinColumnWidth="300" Spacing="16" FillHeight="True" Classes.selected="{Binding HasSelection}">

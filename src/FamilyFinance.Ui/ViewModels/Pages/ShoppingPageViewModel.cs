@@ -16,9 +16,12 @@ namespace FamilyFinance.Ui.ViewModels.Pages;
 /// </summary>
 public sealed partial class ShoppingPageViewModel(
     AppState state, IScopeRunner scopes, IFilePicker filePicker, IDialogHost dialogs, Func<Dialogs.ProductEditorViewModel> newProductEditor,
-    IShopFilterStore filterStore)
+    IShopFilterStore filterStore, BrochureOffersViewModel brochures)
     : PageViewModel(state)
 {
+    /// <summary>The offers read from the chains' brochures.</summary>
+    public BrochureOffersViewModel Brochures { get; } = brochures;
+
     private Guid? _selectAfterLoad;
 
     /// <summary>The whole day's prices; <see cref="_snapshot"/> is the part the filter allows.</summary>
@@ -126,6 +129,7 @@ public sealed partial class ShoppingPageViewModel(
         }
 
         await LoadProductsAsync();
+        await Brochures.LoadAsync();
         if (!IsBusy)
         {
             await CheckAsync(refresh: false);

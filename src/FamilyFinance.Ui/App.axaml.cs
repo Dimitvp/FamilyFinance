@@ -222,6 +222,7 @@ public sealed partial class App : Avalonia.Application
         var priceSettings = new Dictionary<string, string?> { ["Providers:TwelveData:ApiKey"] = new JsonAppSettingsStore().TwelveDataApiKey };
         services.AddFamilyFinanceMarketPrices(new Microsoft.Extensions.Configuration.ConfigurationBuilder().AddInMemoryCollection(priceSettings).Build());
         services.AddFamilyFinanceShopPrices(AppPaths.ShopPricesFolder);
+        services.AddFamilyFinanceBrochures(AppPaths.BrochuresFolder);
         services.AddSingleton(filePicker);
         services.AddSingleton<IAppLifetime, AvaloniaAppLifetime>();
         services.AddSingleton(notice ?? new StartupNotice(null));
@@ -249,6 +250,7 @@ public sealed partial class App : Avalonia.Application
         services.AddSingleton<PayrollPageViewModel>();
         services.AddSingleton<ReceiptsPageViewModel>();
         services.AddSingleton<PricesPageViewModel>();
+        services.AddSingleton<BrochureOffersViewModel>();
         services.AddSingleton<ShoppingPageViewModel>();
         services.AddSingleton<ShoppingListPageViewModel>();
         services.AddSingleton<QuickEntryViewModel>();

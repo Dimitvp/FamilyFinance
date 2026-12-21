@@ -1,0 +1,188 @@
+using FamilyFinance.Application.Brochures;
+
+namespace FamilyFinance.Application.Tests;
+
+/// <summary>Invented brochure pages laid out like the chains print them: big price, small struck price, cut, name above.</summary>
+public sealed class BrochureTests
+{
+    private static TextPiece Piece(string text, double left, double top, double size, double? width = null) =>
+        new(text, new TextBox(left, top, left + (width ?? text.Length * size * 0.5), top + size), size);
+
+    private static PageText Page(params TextPiece[] pieces) => new(1, pieces.Select(p => new TextLine([p])).ToList());
+
+    [Fact]
+    public void OfferLayout_TakesThePriceWithItsBeforePriceCutAndNearestName()
+    {
+        var page = Page(
+            Piece("Празнични попадения", 10, 0, 40),
+            Piece("Червени ябълки", 100, 100, 10),
+            Piece("кг", 100, 112, 10),
+            Piece("0", 100, 130, 40, 20),
+            Piece(".79", 121, 128, 20, 30),
+            Piece("1.29", 100, 172, 10, 20),
+            Piece("-38%", 125, 172, 10, 20),
+            Piece("Портокали", 400, 100, 10),
+            Piece("1.95", 400, 130, 40, 80));
+
+        var offers = OfferLayout.Read(page);
+
+        Assert.Equal(2, offers.Count);
+        Assert.Equal(new BrochureOffer(1, "Червени ябълки кг", 0.79m, 1.29m, 38), offers.Single(o => o.Price == 0.79m));
+        Assert.Equal(new BrochureOffer(1, "Портокали", 1.95m, null, null), offers.Single(o => o.Price == 1.95m));
+    }
+
+    [Fact]
+    public void OfferLayout_ReadsWidelySpacedDigitsAsOnePrice()
+    {
+        var page = Page(
+            Piece("Панирани крилца", 100, 100, 10),
+            Piece("1 1", 100, 120, 40, 30),
+            Piece(".99", 131, 118, 20, 30),
+            Piece("1 5.33", 100, 162, 10, 30));
+
+        var offer = Assert.Single(OfferLayout.Read(page));
+
+        Assert.Equal(11.99m, offer.Price);
+        Assert.Equal(15.33m, offer.RegularPrice);
+        Assert.Equal("Панирани крилца", offer.Name);
+    }
+
+    [Fact]
+    public void OfferLayout_LeavesTheNameOutWhenNoProductTextIsNear()
+    {
+        var page = Page(Piece("ТОП", 100, 90, 10), Piece("ЦЕНА", 100, 102, 10), Piece("2.49", 100, 120, 40, 80), Piece("500 g/опаковка", 100, 162, 10));
+
+        Assert.Null(Assert.Single(OfferLayout.Read(page)).Name);
+    }
+
+    [Fact]
+    public void MixedScript_PutsBackCyrillicLettersOnlyInCyrillicWords()
+    {
+        Assert.Equal("500 g/опаковка DULANO", MixedScript.ToCyrillic("500 g/onakoвka DULANO"));
+    }
+
+    [Theory]
+    [InlineData("Седмични предложения", BrochureKind.Weekly)]
+    [InlineData("Кошница с грижа", BrochureKind.CareBasket)]
+    [InlineData("Заслужава си", null)]
+    public void Kinds_Lidl(string title, BrochureKind? kind) => Assert.Equal(kind, BrochureKinds.Lidl(title));
+
+    [Theory]
+    [InlineData("BG_bg_KDZ_1000_BG52-LFT", "Брошура с празнични намаления", BrochureKind.Weekly)]
+    [InlineData("BG_bg_Magazine3_1000_BG52-OC3", "Част от съвместната инициатива с правителството", BrochureKind.CareBasket)]
+    [InlineData("BG_bg_leaflet6_1000_BG52-OC2", "Играчки за всички", null)]
+    public void Kinds_Kaufland(string id, string firstPage, BrochureKind? kind) => Assert.Equal(kind, BrochureKinds.Kaufland(id, firstPage));
+
+    [Theory]
+    [InlineData("Фантастико брошура", BrochureKind.Weekly)]
+    [InlineData("Коледен каталог", null)]
+    public void Kinds_Fantastico(string title, BrochureKind? kind) => Assert.Equal(kind, BrochureKinds.Fantastico(title));
+
+    [Theory]
+    [InlineData(BrochureChain.Lidl, 6, "6")]
+    [InlineData(BrochureChain.Fantastico, 1, "1")]
+    [InlineData(BrochureChain.Fantastico, 6, "10-11")]
+    public void PageLabel_GivesThePrintedPages(BrochureChain chain, int sheet, string label) =>
+        Assert.Equal(label, Brochure(chain, "x", BrochureKind.Weekly, 21, 27).PageLabel(sheet));
+
+    [Fact]
+    public async Task Refresh_ReadsEachNewGroceryBrochureOnce_AndSkipsThemedAndEndedOnes()
+    {
+        var lidl = new FakeCatalog(BrochureChain.Lidl,
+            Brochure(BrochureChain.Lidl, "21-12-27-12", BrochureKind.Weekly, 21, 27),
+            Brochure(BrochureChain.Lidl, "max-mila-world", null, 1, 31),
+            Brochure(BrochureChain.Lidl, "14-12-20-12", BrochureKind.Weekly, 14, 20));
+        var readings = new FakeReadings();
+        var service = new BrochureService([lidl], new FakePages(), readings, new FixedTime(new DateTime(2026, 12, 21)));
+
+        var first = await service.RefreshAsync(default);
+        var second = await service.RefreshAsync(default);
+
+        Assert.Equal(["21-12-27-12"], lidl.Downloaded);
+        var reading = Assert.Single(second.Readings);
+        Assert.Equal(new BrochureOffer(1, "Хляб", 1.10m, null, null), Assert.Single(reading.Offers));
+        Assert.Empty(first.Problems);
+        Assert.All(lidl.Files, f => Assert.False(File.Exists(f)));
+    }
+
+    [Fact]
+    public async Task Refresh_GoesOnWithTheOtherChains_WhenOneIsDown()
+    {
+        var down = new FakeCatalog(BrochureChain.Fantastico) { Failure = new HttpRequestException("521") };
+        var kaufland = new FakeCatalog(BrochureChain.Kaufland, Brochure(BrochureChain.Kaufland, "BG_bg_KDZ_1000_BG52-LFT", BrochureKind.Weekly, 21, 27));
+        var service = new BrochureService([down, kaufland], new FakePages(), new FakeReadings(), new FixedTime(new DateTime(2026, 12, 21)));
+
+        var refresh = await service.RefreshAsync(default);
+
+        Assert.Single(refresh.Readings);
+        Assert.Equal("Fantastico: 521", Assert.Single(refresh.Problems));
+    }
+
+    [Fact]
+    public async Task Current_LeavesOutBrochuresThatEnded()
+    {
+        var readings = new FakeReadings();
+        await readings.SaveAsync(new BrochureReading(Brochure(BrochureChain.Lidl, "old", BrochureKind.Weekly, 14, 20), [], DateTimeOffset.UnixEpoch), default);
+        await readings.SaveAsync(new BrochureReading(Brochure(BrochureChain.Lidl, "now", BrochureKind.Weekly, 21, 27), [], DateTimeOffset.UnixEpoch), default);
+        var service = new BrochureService([], new FakePages(), readings, new FixedTime(new DateTime(2026, 12, 21)));
+
+        Assert.Equal("now", Assert.Single(await service.CurrentAsync(default)).Brochure.Id);
+    }
+
+    private static Brochure Brochure(BrochureChain chain, string id, BrochureKind? kind, int from, int to) =>
+        new(chain, id, id, kind, new DateOnly(2026, 12, from), new DateOnly(2026, 12, to), new Uri("https://brochures.test/" + id + ".pdf"), new Uri("https://brochures.test/" + id));
+
+    private sealed class FakeCatalog(BrochureChain chain, params Brochure[] brochures) : IBrochureCatalog
+    {
+        public Exception? Failure { get; init; }
+
+        public List<string> Downloaded { get; } = [];
+
+        public List<string> Files { get; } = [];
+
+        public BrochureChain Chain => chain;
+
+        public Task<IReadOnlyList<Brochure>> ListAsync(CancellationToken cancellationToken) =>
+            Failure is null ? Task.FromResult<IReadOnlyList<Brochure>>(brochures) : Task.FromException<IReadOnlyList<Brochure>>(Failure);
+
+        public async Task DownloadAsync(Brochure brochure, string file, CancellationToken cancellationToken)
+        {
+            Downloaded.Add(brochure.Id);
+            Files.Add(file);
+            await File.WriteAllTextAsync(file, "%PDF", cancellationToken);
+        }
+    }
+
+    /// <summary>Every brochure is one page with bread for 1.10.</summary>
+    private sealed class FakePages : IPdfPageReader
+    {
+        public IReadOnlyList<PageText> Read(string file) =>
+            [Page(Piece("Хляб", 100, 100, 10), Piece("1.10", 100, 120, 40, 80))];
+    }
+
+    private sealed class FakeReadings : IBrochureReadings
+    {
+        private readonly List<BrochureReading> _all = [];
+
+        public Task<IReadOnlyList<BrochureReading>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<BrochureReading>>([.. _all]);
+
+        public Task SaveAsync(BrochureReading reading, CancellationToken cancellationToken)
+        {
+            _all.Add(reading);
+            return Task.CompletedTask;
+        }
+
+        public Task RemoveEndedBeforeAsync(DateOnly day, CancellationToken cancellationToken)
+        {
+            _all.RemoveAll(r => r.Brochure.ValidTo < day);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FixedTime(DateTime local) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(local, TimeSpan.Zero);
+
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+}
