@@ -25,6 +25,12 @@ public sealed class KeyboardRoom
     private readonly Control _root;
     private readonly Func<bool>? _shown;
     private readonly AppLog? _log;
+    /// <summary>
+    /// The class the root carries while the keyboard is open, so views can give up what is not needed for typing
+    /// (the phone's bottom bar) and leave the room to the form.
+    /// </summary>
+    public const string OpenClass = "keyboard";
+
     private IKeyboard? _keyboard;
     private TopLevel? _top;
 
@@ -97,9 +103,17 @@ public sealed class KeyboardRoom
         }
     }
 
-    public void Opened(Rect keyboard) => _root.Margin = new Thickness(0, 0, 0, CoveredHeight(keyboard));
+    public void Opened(Rect keyboard)
+    {
+        _root.Margin = new Thickness(0, 0, 0, CoveredHeight(keyboard));
+        _root.Classes.Set(OpenClass, true);
+    }
 
-    public void Closed() => _root.Margin = default;
+    public void Closed()
+    {
+        _root.Margin = default;
+        _root.Classes.Set(OpenClass, false);
+    }
 
     private void OnChanged(Rect? keyboard)
     {

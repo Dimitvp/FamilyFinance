@@ -7,7 +7,7 @@
              x:Class="FamilyFinance.Ui.Views.Dialogs.TransactionEditorView"
              x:DataType="d:TransactionEditorViewModel">
   <UserControl.Styles>
-    <!-- Photos and documents: a column on the right, or a strip under the form on a phone -->
+    <!-- Photos and documents: a column on the right, or under the form on a phone (scrolled with the rest of the dialog) -->
     <Style Selector="DockPanel#Attachments">
       <Setter Property="DockPanel.Dock" Value="Right" />
       <Setter Property="Width" Value="252" />
@@ -16,7 +16,6 @@
     <Style Selector="Grid.compact DockPanel#Attachments">
       <Setter Property="DockPanel.Dock" Value="Bottom" />
       <Setter Property="Width" Value="NaN" />
-      <Setter Property="MaxHeight" Value="180" />
       <Setter Property="Margin" Value="0,12,0,0" />
     </Style>
     <Style Selector="Grid.compact WrapPanel#SecondaryActions">
