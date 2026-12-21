@@ -26,6 +26,19 @@ public interface IShopFilterStore
     void SaveShopFilter(Application.ShopPrices.ShopFilter filter);
 }
 
+/// <summary>Which chains' brochures are read on this device, and which of their lists are shown closed.</summary>
+public interface IBrochureChainsStore
+{
+    /// <summary>The chains left out; none at first.</summary>
+    IReadOnlySet<Application.Brochures.BrochureChain> ExcludedBrochureChains { get; }
+
+    void SaveBrochureChainIncluded(Application.Brochures.BrochureChain chain, bool included);
+
+    IReadOnlySet<Application.Brochures.BrochureChain> ClosedBrochureChains { get; }
+
+    void SaveBrochureChainClosed(Application.Brochures.BrochureChain chain, bool closed);
+}
+
 /// <summary>Which sidebar groups are collapsed (per machine), so the menu opens the way it was left.</summary>
 public interface ISidebarStore
 {
@@ -72,7 +85,7 @@ public interface IThemeStore
 /// settings.json in the data folder. On Windows the token is encrypted with DPAPI for the current Windows user,
 /// so a copied settings file is useless elsewhere.
 /// </summary>
-internal sealed class JsonAppSettingsStore : IAppSettingsStore, IShopFilterStore, ISidebarStore, IThemeStore, IShoppingListViewStore, Application.Receipts.Reading.IAiReaderSettingsStore
+internal sealed class JsonAppSettingsStore : IAppSettingsStore, IShopFilterStore, IBrochureChainsStore, ISidebarStore, IThemeStore, IShoppingListViewStore, Application.Receipts.Reading.IAiReaderSettingsStore
 {
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("FamilyFinance.Settings");
     private readonly string _file = Path.Combine(AppPaths.DataFolder, "settings.json");
@@ -172,6 +185,26 @@ internal sealed class JsonAppSettingsStore : IAppSettingsStore, IShopFilterStore
         }
     }
 
+    public IReadOnlySet<Application.Brochures.BrochureChain> ExcludedBrochureChains => (Load().BrochureExcludedChains ?? []).ToHashSet();
+
+    public void SaveBrochureChainIncluded(Application.Brochures.BrochureChain chain, bool included)
+    {
+        var settings = Load();
+        Save(settings with { BrochureExcludedChains = Toggled(settings.BrochureExcludedChains, chain, !included) });
+    }
+
+    public IReadOnlySet<Application.Brochures.BrochureChain> ClosedBrochureChains => (Load().BrochureClosedChains ?? []).ToHashSet();
+
+    public void SaveBrochureChainClosed(Application.Brochures.BrochureChain chain, bool closed)
+    {
+        var settings = Load();
+        Save(settings with { BrochureClosedChains = Toggled(settings.BrochureClosedChains, chain, closed) });
+    }
+
+    /// <summary>The chains with <paramref name="chain"/> in them or not.</summary>
+    private static List<Application.Brochures.BrochureChain> Toggled(List<Application.Brochures.BrochureChain>? chains, Application.Brochures.BrochureChain chain, bool listed) =>
+        [.. (chains ?? []).Where(c => c != chain).Concat(listed ? [chain] : []).Order()];
+
     public void SaveOwnerFilter(Application.Queries.OwnerFilter filter)
     {
         ArgumentNullException.ThrowIfNull(filter);
@@ -239,5 +272,7 @@ internal sealed class JsonAppSettingsStore : IAppSettingsStore, IShopFilterStore
         Guid? OwnerFilterMemberId = null,
         AppTheme? Theme = null,
         bool ShoppingByName = false,
-        List<string>? ShoppingClosedGroups = null);
+        List<string>? ShoppingClosedGroups = null,
+        List<Application.Brochures.BrochureChain>? BrochureExcludedChains = null,
+        List<Application.Brochures.BrochureChain>? BrochureClosedChains = null);
 }

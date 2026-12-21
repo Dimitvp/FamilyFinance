@@ -1,4 +1,5 @@
 using FamilyFinance.Application.Brochures;
+using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.Tests.Unit.Fakes;
 using FamilyFinance.Ui.ViewModels.Pages;
 
@@ -11,53 +12,106 @@ public sealed class BrochureOffersViewModelTests
         BrochureChain.Fantastico, "1", "Фантастико брошура", BrochureKind.Weekly, new DateOnly(2026, 12, 17), new DateOnly(2027, 1, 6),
         new Uri("https://pdf.test/1"), new Uri("https://view.test/1"));
 
-    private readonly FakeBrochures _service = new();
-    private readonly BrochureOffersViewModel _card;
+    private static readonly Brochure Basket = Weekly with { Id = "2", Kind = BrochureKind.CareBasket, ValidFrom = null, ValidTo = new DateOnly(2027, 3, 10) };
 
-    public BrochureOffersViewModelTests() => _card = new BrochureOffersViewModel(new InlineScoped<IBrochureService>(_service));
+    private readonly FakeBrochures _service = new();
+    private readonly FakeChainsStore _store = new();
+
+    private BrochureOffersViewModel Card() => new(new InlineScoped<IBrochureService>(_service), _store);
+
+    private static BrochureChainGroup Fantastico(BrochureOffersViewModel card) => card.Chains.Single(c => c.Chain == BrochureChain.Fantastico);
 
     [Fact]
-    public async Task Load_ShowsTheFirst40Offers_AndTheRestOnRequest()
+    public async Task Load_PutsEachChainsOffersInItsOwnList_40AtATime()
     {
         _service.Readings = [new BrochureReading(Weekly, Enumerable.Range(1, 45).Select(i => new BrochureOffer(6, $"Продукт {i}", i, null, null)).ToList(), DateTimeOffset.UnixEpoch)];
+        var card = Card();
 
-        await _card.LoadAsync();
+        await card.LoadAsync();
 
-        Assert.Equal(BrochureOffersViewModel.PageSize, _card.Offers.Count);
-        Assert.True(_card.HasMore);
-        _card.ShowMoreCommand.Execute(null);
-        Assert.Equal(45, _card.Offers.Count);
-        Assert.False(_card.HasMore);
-        Assert.Equal("Fantastico 45 оферти", _card.Status);
+        var fantastico = Fantastico(card);
+        Assert.Equal(BrochureChainGroup.PageSize, fantastico.Offers.Count);
+        Assert.Equal("45 оферти", fantastico.Count);
+        Assert.Empty(card.Chains.Single(c => c.Chain == BrochureChain.Lidl).Offers);
+        fantastico.ShowMoreCommand.Execute(null);
+        Assert.Equal(45, fantastico.Offers.Count);
+        Assert.False(fantastico.HasMore);
     }
 
     [Fact]
     public async Task Search_KeepsOnlyMatchingNames_AndRowsShowWhereThePriceIs()
     {
-        _service.Readings = [new BrochureReading(Weekly, [new BrochureOffer(6, "Печено пиле", 5.49m, 7.15m, 23), new BrochureOffer(7, "Кафе", 4.99m, null, null), new BrochureOffer(7, null, 1.00m, null, 10)], DateTimeOffset.UnixEpoch)];
-        await _card.LoadAsync();
+        _service.Readings =
+        [
+            new BrochureReading(Weekly, [new BrochureOffer(6, "Печено пиле", 5.49m, 7.15m, 23), new BrochureOffer(7, "Кафе", 4.99m, null, null), new BrochureOffer(7, null, 1.00m, null, 10)], DateTimeOffset.UnixEpoch),
+            new BrochureReading(Basket, [new BrochureOffer(2, "Олио", 2.19m, null, null)], DateTimeOffset.UnixEpoch),
+        ];
+        var card = Card();
+        await card.LoadAsync();
+        var fantastico = Fantastico(card);
 
-        _card.Search = "пиле";
+        card.Search = "пиле";
 
-        var row = Assert.Single(_card.Offers);
-        Assert.Equal("Печено пиле", row.Name);
-        Assert.Equal("5,49 €", row.Price);
-        Assert.Equal("преди 7,15, -23%", row.Before);
-        Assert.Equal("Fantastico, брошура 17.12-06.01, стр. 10-11", row.Where);
-        _card.Search = string.Empty;
-        Assert.Equal("(без име)", _card.Offers[2].Name);
-        Assert.Equal("-10%", _card.Offers[2].Before);
+        var row = Assert.Single(fantastico.Offers);
+        Assert.Equal("1 от 4 оферти", fantastico.Count);
+        Assert.Equal(("Печено пиле", "5,49 €", "преди 7,15, -23%"), (row.Name, row.Price, row.Before));
+        Assert.Equal("Брошура 17.12-06.01, стр. 10-11", row.Where);
+        card.Search = string.Empty;
+        Assert.Equal(("(без име)", "-10%"), (fantastico.Offers[2].Name, fantastico.Offers[2].Before));
+        Assert.Equal("Кошница с грижа до 10.03, стр. 2-3", fantastico.Offers[3].Where);
+    }
+
+    [Fact]
+    public async Task Refresh_ReadsOnlyTheTickedChains_AndRemembersTheTicks()
+    {
+        _store.Excluded.Add(BrochureChain.Lidl);
+        var card = Card();
+        Assert.False(card.Chains.Single(c => c.Chain == BrochureChain.Lidl).IsIncluded);
+
+        Fantastico(card).IsIncluded = false;
+        await card.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Equal([BrochureChain.Kaufland], _service.Asked);
+        Assert.Equal([BrochureChain.Lidl, BrochureChain.Fantastico], _store.Excluded.Order());
+    }
+
+    [Fact]
+    public async Task Refresh_WithNoChainTicked_ReadsNothing()
+    {
+        var card = Card();
+        foreach (var chain in card.Chains)
+        {
+            chain.IsIncluded = false;
+        }
+
+        await card.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Null(_service.Asked);
+        Assert.Equal("Не е избран нито един магазин.", card.Status);
     }
 
     [Fact]
     public async Task Refresh_ShowsTheChainsThatCouldNotBeReached()
     {
-        _service.Problems = ["Fantastico: 521"];
+        _service.Problems = ["Fantastico: www.fantastico.bg отговори 403 (Forbidden)"];
+        var card = Card();
 
-        await _card.RefreshCommand.ExecuteAsync(null);
+        await card.RefreshCommand.ExecuteAsync(null);
 
-        Assert.Equal("Няма прочетени брошури. Не стигнах до: Fantastico: 521", _card.Status);
-        Assert.False(_card.IsBusy);
+        Assert.Equal("Не стигнах до: Fantastico: www.fantastico.bg отговори 403 (Forbidden)", card.Status);
+        Assert.False(card.IsBusy);
+    }
+
+    [Fact]
+    public void ClosedLists_StayClosed()
+    {
+        _store.Closed.Add(BrochureChain.Kaufland);
+        var card = Card();
+
+        var kaufland = card.Chains.Single(c => c.Chain == BrochureChain.Kaufland);
+        Assert.False(kaufland.IsOpen);
+        kaufland.ToggleOpenCommand.Execute(null);
+        Assert.Empty(_store.Closed);
     }
 
     private sealed class FakeBrochures : IBrochureService
@@ -66,8 +120,29 @@ public sealed class BrochureOffersViewModelTests
 
         public IReadOnlyList<string> Problems { get; set; } = [];
 
+        public IReadOnlySet<BrochureChain>? Asked { get; private set; }
+
         public Task<IReadOnlyList<BrochureReading>> CurrentAsync(CancellationToken cancellationToken) => Task.FromResult(Readings);
 
-        public Task<BrochureRefresh> RefreshAsync(CancellationToken cancellationToken) => Task.FromResult(new BrochureRefresh(Readings, Problems));
+        public Task<BrochureRefresh> RefreshAsync(IReadOnlySet<BrochureChain> chains, CancellationToken cancellationToken)
+        {
+            Asked = chains;
+            return Task.FromResult(new BrochureRefresh(Readings, Problems));
+        }
+    }
+
+    private sealed class FakeChainsStore : IBrochureChainsStore
+    {
+        public HashSet<BrochureChain> Excluded { get; } = [];
+
+        public HashSet<BrochureChain> Closed { get; } = [];
+
+        public IReadOnlySet<BrochureChain> ExcludedBrochureChains => Excluded;
+
+        public IReadOnlySet<BrochureChain> ClosedBrochureChains => Closed;
+
+        public void SaveBrochureChainIncluded(BrochureChain chain, bool included) => _ = included ? Excluded.Remove(chain) : Excluded.Add(chain);
+
+        public void SaveBrochureChainClosed(BrochureChain chain, bool closed) => _ = closed ? Closed.Add(chain) : Closed.Remove(chain);
     }
 }

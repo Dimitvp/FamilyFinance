@@ -6,8 +6,10 @@ public interface IBrochureService
     /// <summary>What was read before, without going online.</summary>
     Task<IReadOnlyList<BrochureReading>> CurrentAsync(CancellationToken cancellationToken);
 
-    /// <summary>Reads the brochures that came out since the last time and forgets the ones that ended.</summary>
-    Task<BrochureRefresh> RefreshAsync(CancellationToken cancellationToken);
+    /// <summary>
+    /// Reads the brochures of <paramref name="chains"/> that came out since the last time and forgets the ones that ended.
+    /// </summary>
+    Task<BrochureRefresh> RefreshAsync(IReadOnlySet<BrochureChain> chains, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -31,13 +33,14 @@ public sealed class BrochureService(
             .ToList();
     }
 
-    public async Task<BrochureRefresh> RefreshAsync(CancellationToken cancellationToken)
+    public async Task<BrochureRefresh> RefreshAsync(IReadOnlySet<BrochureChain> chains, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(chains);
         var today = Today();
         await readings.RemoveEndedBeforeAsync(today, cancellationToken).ConfigureAwait(false);
         var read = (await readings.ListAsync(cancellationToken).ConfigureAwait(false)).Select(r => Key(r.Brochure)).ToHashSet();
         var problems = new List<string>();
-        foreach (var catalog in catalogs)
+        foreach (var catalog in catalogs.Where(c => chains.Contains(c.Chain)))
         {
             try
             {

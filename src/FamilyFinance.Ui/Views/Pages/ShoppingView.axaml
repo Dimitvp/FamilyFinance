@@ -18,6 +18,15 @@
     <Style Selector="Grid.compact c|AdaptiveColumns#Panels.selected Border#ProductSearch"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="Grid.compact c|AdaptiveColumns#Panels.selected ListBox#ProductPicker"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="Button#BackToList"><Setter Property="IsVisible" Value="False" /></Style>
+    <!-- Each chain's badge in its own colors, so the lists are told apart at a glance -->
+    <Style Selector="Border.chainbadge"><Setter Property="Width" Value="24" /><Setter Property="Height" Value="24" /><Setter Property="CornerRadius" Value="6" /></Style>
+    <Style Selector="Border.chainbadge TextBlock"><Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="FontWeight" Value="Bold" /></Style>
+    <Style Selector="Border.chainbadge.lidl"><Setter Property="Background" Value="#0050AA" /></Style>
+    <Style Selector="Border.chainbadge.lidl TextBlock"><Setter Property="Foreground" Value="#FFF000" /></Style>
+    <Style Selector="Border.chainbadge.kaufland"><Setter Property="Background" Value="#E10915" /></Style>
+    <Style Selector="Border.chainbadge.kaufland TextBlock"><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="Border.chainbadge.fantastico"><Setter Property="Background" Value="#AC1116" /></Style>
+    <Style Selector="Border.chainbadge.fantastico TextBlock"><Setter Property="Foreground" Value="White" /></Style>
     <Style Selector="Grid.compact c|AdaptiveColumns#Panels.selected Button#BackToList"><Setter Property="IsVisible" Value="True" /></Style>
   </UserControl.Styles>
   <Grid RowDefinitions="Auto,Auto,*">
@@ -83,7 +92,7 @@
 
     <!-- The offers read from the chains' grocery brochures -->
     <Border Classes="card" Margin="0,0,0,16" DataContext="{Binding Brochures}" x:DataType="p:BrochureOffersViewModel" IsVisible="{Binding IsShown}">
-      <DockPanel MaxHeight="440">
+      <DockPanel MaxHeight="520">
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto">
           <StackPanel Spacing="2">
             <TextBlock Text="Промоции от брошурите" Classes="h2" />
@@ -102,19 +111,45 @@
             <TextBox Grid.Column="1" Text="{Binding Search}" Classes="search" BorderThickness="0" Background="Transparent" PlaceholderText="Търси в брошурите: сирене, кафе, пиле…" />
           </Grid>
         </Border>
-        <Button DockPanel.Dock="Bottom" Classes="ghost" Content="Още" Command="{Binding ShowMoreCommand}" IsVisible="{Binding HasMore}" HorizontalAlignment="Center" Margin="0,6,0,0" />
         <ScrollViewer>
-          <ItemsControl ItemsSource="{Binding Offers}">
+          <ItemsControl ItemsSource="{Binding Chains}">
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="p:BrochureOfferRow">
-                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,6" Margin="0,0,0,4">
-                  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <TextBlock Grid.Column="1" Text="{Binding Price}" FontWeight="SemiBold" Margin="10,0,0,0" />
-                    <TextBlock Grid.Row="1" Text="{Binding Where}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Before}" Classes="muted" FontSize="11" Margin="10,0,0,0" />
+              <DataTemplate x:DataType="p:BrochureChainGroup">
+                <StackPanel Margin="0,2,0,4">
+                  <Grid ColumnDefinitions="Auto,*">
+                    <CheckBox IsChecked="{Binding IsIncluded}" VerticalAlignment="Center" ToolTip.Tip="Чети брошурите на този магазин" />
+                    <Button Grid.Column="1" Classes="ghost" Command="{Binding ToggleOpenCommand}" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch" Padding="6,4" ToolTip.Tip="Свий / разгъни">
+                      <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                        <mi:MaterialIcon Kind="ChevronDown" Width="18" Height="18" IsVisible="{Binding IsOpen}" VerticalAlignment="Center" />
+                        <mi:MaterialIcon Kind="ChevronRight" Width="18" Height="18" IsVisible="{Binding !IsOpen}" VerticalAlignment="Center" />
+                        <Border Grid.Column="1" Classes="chainbadge" Classes.lidl="{Binding IsLidl}" Classes.kaufland="{Binding IsKaufland}"
+                                Classes.fantastico="{Binding IsFantastico}" Margin="6,0">
+                          <TextBlock Text="{Binding Badge}" />
+                        </Border>
+                        <TextBlock Grid.Column="2" Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="{Binding Count}" Classes="muted" VerticalAlignment="Center" />
+                      </Grid>
+                    </Button>
                   </Grid>
-                </Border>
+                  <StackPanel IsVisible="{Binding IsOpen}" Margin="28,2,0,0">
+                    <ItemsControl ItemsSource="{Binding Offers}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="p:BrochureOfferRow">
+                          <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,6" Margin="0,0,0,4">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                              <TextBlock Grid.Column="1" Text="{Binding Price}" FontWeight="SemiBold" Margin="10,0,0,0" />
+                              <TextBlock Grid.Row="1" Text="{Binding Where}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Before}" Classes="muted" FontSize="11" Margin="10,0,0,0" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Classes="ghost" Content="Още" Command="{Binding ShowMoreCommand}" IsVisible="{Binding HasMore}" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </StackPanel>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>

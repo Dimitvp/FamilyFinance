@@ -8,48 +8,61 @@ using FamilyFinance.Ui.Services;
 namespace FamilyFinance.Ui.ViewModels.Pages;
 
 /// <summary>
-/// „Промоции от брошурите“ in „Пазаруване“: every offer read from this week's (and next week's, once out) grocery
-/// brochures of Lidl, Kaufland and Fantastico, with a search. For now the whole list, so the reading can be checked; the
-/// products we buy often are picked out of it later.
+/// „Промоции от брошурите“ in „Пазаруване“: the offers read from the grocery brochures, one list per chain that opens and
+/// closes, with a search over all of them. Each chain can be left out; its brochures are then not downloaded. For now the
+/// whole lists, so the reading can be checked; the products we buy often are picked out of them later.
 /// </summary>
-public sealed partial class BrochureOffersViewModel(IScoped<IBrochureService> brochures) : ObservableObject
+public sealed partial class BrochureOffersViewModel : ObservableObject
 {
-    public const int PageSize = 40;
-
-    private List<BrochureOfferRow> _all = [];
-    private List<BrochureOfferRow> _matching = [];
+    private readonly IScoped<IBrochureService> _brochures;
+    private IReadOnlyList<BrochureReading> _readings = [];
 
     [ObservableProperty] private bool _isShown;
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string _status = "Още не са четени брошури. Натисни „Прочети брошурите“.";
     [ObservableProperty] private string _search = string.Empty;
-    [ObservableProperty] private bool _hasMore;
 
-    public ObservableCollection<BrochureOfferRow> Offers { get; } = [];
+    public BrochureOffersViewModel(IScoped<IBrochureService> brochures, IBrochureChainsStore store)
+    {
+        _brochures = brochures;
+        var excluded = store.ExcludedBrochureChains;
+        var closed = store.ClosedBrochureChains;
+        Chains = [.. Enum.GetValues<BrochureChain>().Select(c => new BrochureChainGroup(c, !excluded.Contains(c), !closed.Contains(c), store))];
+    }
+
+    /// <summary>Lidl, Kaufland, Фантастико: each with its tick and its list.</summary>
+    public IReadOnlyList<BrochureChainGroup> Chains { get; }
 
     /// <summary>Shows what was read before, without going online.</summary>
     public async Task LoadAsync()
     {
-        if (_all.Count > 0)
+        if (_readings.Count > 0)
         {
             return;
         }
 
-        Show(await brochures.RunAsync(s => s.CurrentAsync(CancellationToken.None)), []);
+        Show(await _brochures.RunAsync(s => s.CurrentAsync(CancellationToken.None)), []);
     }
 
     [RelayCommand]
     private void Toggle() => IsShown = !IsShown;
 
-    /// <summary>Downloads and reads the brochures that came out since the last time.</summary>
+    /// <summary>Downloads and reads the brochures of the ticked chains that came out since the last time.</summary>
     [RelayCommand]
     private async Task RefreshAsync()
     {
+        var chains = Chains.Where(c => c.IsIncluded).Select(c => c.Chain).ToHashSet();
+        if (chains.Count == 0)
+        {
+            Status = "Не е избран нито един магазин.";
+            return;
+        }
+
         IsBusy = true;
         Status = "Чета брошурите. Всяка е 20-50 MB, затова отнема около минута.";
         try
         {
-            var refresh = await brochures.RunInBackgroundAsync(s => s.RefreshAsync(CancellationToken.None));
+            var refresh = await _brochures.RunInBackgroundAsync(s => s.RefreshAsync(chains, CancellationToken.None));
             Show(refresh.Readings, refresh.Problems);
         }
         finally
@@ -58,7 +71,76 @@ public sealed partial class BrochureOffersViewModel(IScoped<IBrochureService> br
         }
     }
 
-    partial void OnSearchChanged(string value) => Filter();
+    partial void OnSearchChanged(string value)
+    {
+        foreach (var chain in Chains)
+        {
+            chain.Filter(value);
+        }
+    }
+
+    private void Show(IReadOnlyList<BrochureReading> readings, IReadOnlyList<string> problems)
+    {
+        _readings = readings;
+        foreach (var chain in Chains)
+        {
+            chain.Show(readings.Where(r => r.Brochure.Chain == chain.Chain), Search);
+        }
+
+        Status = problems.Count == 0 && readings.Count == 0
+            ? "Няма прочетени брошури."
+            : problems.Count == 0 ? string.Empty : $"Не стигнах до: {string.Join("; ", problems)}";
+    }
+}
+
+/// <summary>One chain in the card: its tick (read it or not), its list that opens and closes, 40 offers at a time.</summary>
+public sealed partial class BrochureChainGroup : ObservableObject
+{
+    public const int PageSize = 40;
+
+    private readonly IBrochureChainsStore _store;
+    private List<BrochureOfferRow> _all = [];
+    private List<BrochureOfferRow> _matching = [];
+
+    [ObservableProperty] private bool _isIncluded;
+    [ObservableProperty] private bool _isOpen;
+    [ObservableProperty] private bool _hasMore;
+    [ObservableProperty] private string _count = string.Empty;
+
+    public BrochureChainGroup(BrochureChain chain, bool isIncluded, bool isOpen, IBrochureChainsStore store)
+    {
+        Chain = chain;
+        _isIncluded = isIncluded;
+        _isOpen = isOpen;
+        _store = store;
+    }
+
+    public BrochureChain Chain { get; }
+
+    public string Name => Chain switch
+    {
+        BrochureChain.Lidl => "Lidl",
+        BrochureChain.Kaufland => "Kaufland",
+        _ => "Фантастико",
+    };
+
+    /// <summary>The letter on the chain's badge; the view paints it in the chain's own colors.</summary>
+    public string Badge => Name[..1];
+
+    public bool IsLidl => Chain == BrochureChain.Lidl;
+
+    public bool IsKaufland => Chain == BrochureChain.Kaufland;
+
+    public bool IsFantastico => Chain == BrochureChain.Fantastico;
+
+    public ObservableCollection<BrochureOfferRow> Offers { get; } = [];
+
+    partial void OnIsIncludedChanged(bool value) => _store.SaveBrochureChainIncluded(Chain, value);
+
+    partial void OnIsOpenChanged(bool value) => _store.SaveBrochureChainClosed(Chain, !value);
+
+    [RelayCommand]
+    private void ToggleOpen() => IsOpen = !IsOpen;
 
     [RelayCommand]
     private void ShowMore()
@@ -71,39 +153,31 @@ public sealed partial class BrochureOffersViewModel(IScoped<IBrochureService> br
         HasMore = Offers.Count < _matching.Count;
     }
 
-    private void Show(IReadOnlyList<BrochureReading> readings, IReadOnlyList<string> problems)
+    /// <summary>The chain's offers; the list is drawn again only when they changed.</summary>
+    internal void Show(IEnumerable<BrochureReading> readings, string search)
     {
         var rows = readings
-            .OrderBy(r => r.Brochure.Chain).ThenBy(r => r.Brochure.ValidFrom)
+            .OrderBy(r => r.Brochure.Kind).ThenBy(r => r.Brochure.ValidFrom)
             .SelectMany(r => r.Offers.Select(o => new BrochureOfferRow(r.Brochure, o)))
             .ToList();
         if (!rows.Select(r => r.Key).SequenceEqual(_all.Select(r => r.Key)))
         {
             _all = rows;
-            Filter();
+            Filter(search);
         }
-
-        Status = Summary(readings, problems);
     }
 
-    private void Filter()
+    internal void Filter(string search)
     {
-        var search = Search.Trim();
-        _matching = search.Length == 0
+        var words = search.Trim();
+        _matching = words.Length == 0
             ? _all
-            : [.. _all.Where(r => r.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase))];
+            : [.. _all.Where(r => r.Name.Contains(words, StringComparison.CurrentCultureIgnoreCase))];
         Offers.Clear();
         ShowMore();
-    }
-
-    private static string Summary(IReadOnlyList<BrochureReading> readings, IReadOnlyList<string> problems)
-    {
-        var read = readings.Count == 0
-            ? "Няма прочетени брошури."
-            : string.Join(", ", readings
-                .GroupBy(r => r.Brochure.Chain)
-                .Select(g => $"{g.Key} {g.Sum(r => r.Offers.Count)} оферти"));
-        return problems.Count == 0 ? read : $"{read} Не стигнах до: {string.Join("; ", problems)}";
+        Count = words.Length == 0 || _matching.Count == _all.Count
+            ? $"{_all.Count} оферти"
+            : $"{_matching.Count} от {_all.Count} оферти";
     }
 }
 
@@ -128,6 +202,6 @@ public sealed class BrochureOfferRow(Brochure brochure, BrochureOffer offer)
         ? string.Create(Bulgarian, $"{from:dd.MM}-{brochure.ValidTo:dd.MM}")
         : string.Create(Bulgarian, $"до {brochure.ValidTo:dd.MM}");
 
-    public string Where => string.Create(Bulgarian,
-        $"{brochure.Chain}, {(brochure.Kind == BrochureKind.CareBasket ? "Кошница с грижа" : "брошура")} {Days}, стр. {brochure.PageLabel(offer.Page)}");
+    public string Where =>
+        $"{(brochure.Kind == BrochureKind.CareBasket ? "Кошница с грижа" : "Брошура")} {Days}, стр. {brochure.PageLabel(offer.Page)}";
 }

@@ -52,7 +52,7 @@ public static partial class OfferLayout
         var offers = prices.Where(p => !IsBeforePrice(p, prices)).Select(price =>
         {
             var before = prices
-                .Where(o => o.Value > price.Value && o.Size < price.Size * SmallerPrice && o.Box.GapTo(price.Box) < price.Size * 1.2)
+                .Where(o => IsBefore(o, price) && IsBeforePrice(o, prices))
                 .OrderBy(o => o.Box.GapTo(price.Box))
                 .FirstOrDefault();
             var cut = cuts
@@ -115,9 +115,15 @@ public static partial class OfferLayout
         }
     }
 
-    /// <summary>A price printed much smaller right next to a bigger one is what the bigger one was before.</summary>
+    /// <summary>
+    /// A price printed much smaller right next to a bigger one is what the bigger one was before, unless it has its own
+    /// struck price beside it: then it is a smaller offer of its own (Lidl's "0.79€" with "-50% 1.59 €" next to a big 0.69€).
+    /// </summary>
     private static bool IsBeforePrice(Price price, IReadOnlyList<Price> all) =>
-        all.Any(p => p.Value < price.Value && price.Size < p.Size * SmallerPrice && price.Box.GapTo(p.Box) < p.Size * 1.2);
+        all.Any(p => IsBefore(price, p)) && !all.Any(p => IsBefore(p, price));
+
+    private static bool IsBefore(Price before, Price price) =>
+        before.Value > price.Value && before.Size < price.Size * SmallerPrice && before.Box.GapTo(price.Box) < price.Size * 1.2;
 
     /// <summary>The product texts: lines under each other that line up, minus headings, prices and labels.</summary>
     private static List<NameBlock> NameBlocks(IReadOnlyList<TextLine> lines)

@@ -5,6 +5,8 @@ namespace FamilyFinance.Application.Tests;
 /// <summary>Invented brochure pages laid out like the chains print them: big price, small struck price, cut, name above.</summary>
 public sealed class BrochureTests
 {
+    private static readonly HashSet<BrochureChain> All = [.. Enum.GetValues<BrochureChain>()];
+
     private static TextPiece Piece(string text, double left, double top, double size, double? width = null) =>
         new(text, new TextBox(left, top, left + (width ?? text.Length * size * 0.5), top + size), size);
 
@@ -56,6 +58,24 @@ public sealed class BrochureTests
     }
 
     [Fact]
+    public void OfferLayout_SmallPriceWithItsOwnStruckPrice_IsAnOfferNotABeforePrice()
+    {
+        var page = Page(
+            Piece("Ръчен хляб", 366, 440, 10),
+            Piece("-50%", 367, 457, 8, 17),
+            Piece("1.59 €", 388, 457, 8, 20),
+            Piece("0.79€", 366, 463, 20, 36),
+            Piece("Свински врат", 364, 560, 10),
+            Piece("56%", 366, 493, 16, 28),
+            Piece("0.69€", 364, 514, 40, 72));
+
+        var offers = OfferLayout.Read(page);
+
+        Assert.Equal(new BrochureOffer(1, "Ръчен хляб", 0.79m, 1.59m, 50), offers.Single(o => o.Price == 0.79m));
+        Assert.Null(offers.Single(o => o.Price == 0.69m).RegularPrice);
+    }
+
+    [Fact]
     public void OfferLayout_LeavesOutLidlPointsPrices()
     {
         var page = Page(Piece("С Lidl точки", 100, 100, 13), Piece("0.01€", 100, 120, 20, 40));
@@ -103,8 +123,8 @@ public sealed class BrochureTests
         var readings = new FakeReadings();
         var service = new BrochureService([lidl], new FakePages(), readings, new FixedTime(new DateTime(2026, 12, 21)));
 
-        var first = await service.RefreshAsync(default);
-        var second = await service.RefreshAsync(default);
+        var first = await service.RefreshAsync(All, default);
+        var second = await service.RefreshAsync(All, default);
 
         Assert.Equal(["21-12-27-12"], lidl.Downloaded);
         var reading = Assert.Single(second.Readings);
@@ -120,10 +140,23 @@ public sealed class BrochureTests
         var kaufland = new FakeCatalog(BrochureChain.Kaufland, Brochure(BrochureChain.Kaufland, "BG_bg_KDZ_1000_BG52-LFT", BrochureKind.Weekly, 21, 27));
         var service = new BrochureService([down, kaufland], new FakePages(), new FakeReadings(), new FixedTime(new DateTime(2026, 12, 21)));
 
-        var refresh = await service.RefreshAsync(default);
+        var refresh = await service.RefreshAsync(All, default);
 
         Assert.Single(refresh.Readings);
         Assert.Equal("Fantastico: 521", Assert.Single(refresh.Problems));
+    }
+
+    [Fact]
+    public async Task Refresh_LeavesOutTheChainsNotTicked()
+    {
+        var lidl = new FakeCatalog(BrochureChain.Lidl, Brochure(BrochureChain.Lidl, "21-12-27-12", BrochureKind.Weekly, 21, 27));
+        var kaufland = new FakeCatalog(BrochureChain.Kaufland, Brochure(BrochureChain.Kaufland, "BG_bg_KDZ_1000_BG52-LFT", BrochureKind.Weekly, 21, 27));
+        var service = new BrochureService([lidl, kaufland], new FakePages(), new FakeReadings(), new FixedTime(new DateTime(2026, 12, 21)));
+
+        await service.RefreshAsync(new HashSet<BrochureChain> { BrochureChain.Kaufland }, default);
+
+        Assert.Empty(lidl.Downloaded);
+        Assert.Single(kaufland.Downloaded);
     }
 
     [Fact]

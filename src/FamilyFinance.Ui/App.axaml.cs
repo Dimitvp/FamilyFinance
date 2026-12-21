@@ -270,6 +270,7 @@ public sealed partial class App : Avalonia.Application
         services.AddSingleton<JsonAppSettingsStore>();
         services.AddSingleton<IAppSettingsStore>(sp => sp.GetRequiredService<JsonAppSettingsStore>());
         services.AddSingleton<IShopFilterStore>(sp => sp.GetRequiredService<JsonAppSettingsStore>());
+        services.AddSingleton<IBrochureChainsStore>(sp => sp.GetRequiredService<JsonAppSettingsStore>());
         services.AddSingleton<ISidebarStore>(sp => sp.GetRequiredService<JsonAppSettingsStore>());
         services.AddSingleton<IThemeStore>(sp => sp.GetRequiredService<JsonAppSettingsStore>());
         services.AddSingleton<IShoppingListViewStore>(sp => sp.GetRequiredService<JsonAppSettingsStore>());

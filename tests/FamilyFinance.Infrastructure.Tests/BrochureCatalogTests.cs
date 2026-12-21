@@ -155,7 +155,7 @@ public sealed class BrochureCatalogTests : IDisposable
     public async Task Readings_DamagedFile_MeansNothingReadYet()
     {
         var options = new BrochureOptions(_folder);
-        await File.WriteAllTextAsync(Path.Combine(_folder, "readings.v2.json"), "{not json");
+        await File.WriteAllTextAsync(Path.Combine(_folder, "readings.v3.json"), "{not json");
 
         using var store = new JsonBrochureReadings(options);
 
