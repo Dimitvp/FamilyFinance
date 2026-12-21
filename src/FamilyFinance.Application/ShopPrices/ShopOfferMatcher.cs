@@ -86,6 +86,7 @@ public static class ShopOfferMatcher
     /// <summary>Lower-case words in Latin letters, without sizes, numbers and filler words.</summary>
     public static IReadOnlyList<string> Words(string name) => NameWords.Words(name, StopWords);
 
+    /// <summary>The same word in two spellings: endings, Latin and Cyrillic, a brand transliterated differently.</summary>
     private static bool SameWord(string a, string b)
     {
         if (a == b)
@@ -100,9 +101,12 @@ public static class ShopOfferMatcher
             return true;
         }
 
-        // Long brand names transliterated differently: "Schöfferhofer" ~ "Шьофенхофер" (one letter apart).
-        return Math.Min(a.Length, b.Length) >= LongWord && Math.Abs(a.Length - b.Length) <= 2 && Distance(a, b) <= 2;
+        return SameBrand(a, b);
     }
+
+    /// <summary>Long brand names transliterated differently: "Schöfferhofer" ~ "Шьофенхофер" (at most two letters apart).</summary>
+    public static bool SameBrand(string a, string b) =>
+        Math.Min(a.Length, b.Length) >= LongWord && Math.Abs(a.Length - b.Length) <= 2 && Distance(a, b) <= 2;
 
     /// <summary>Levenshtein distance between two short words.</summary>
     private static int Distance(string a, string b)

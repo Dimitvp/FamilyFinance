@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\app-icon.png" />
+    <AvaloniaResource Include="Assets\Chains\*.png" />
   </ItemGroup>
 
   <ItemGroup>

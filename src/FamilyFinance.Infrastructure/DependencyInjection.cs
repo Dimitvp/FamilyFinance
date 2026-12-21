@@ -232,6 +232,23 @@ public static class DependencyInjection
         return services;
     }
 
+    /// <summary>The grocery brochures of Lidl, Kaufland and Fantastico, read once each and kept in <paramref name="cacheFolder"/>.</summary>
+    public static IServiceCollection AddFamilyFinanceBrochures(this IServiceCollection services, string cacheFolder)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton(new Brochures.BrochureOptions(cacheFolder));
+        services.AddSingleton(new Brochures.BrochureHttp(Brochures.HttpFiles.NewClient()));
+        services.AddSingleton(sp => new Brochures.SchwarzLeaflets(sp.GetRequiredService<Brochures.BrochureHttp>().Client));
+        services.AddSingleton<Application.Brochures.IBrochureCatalog>(sp => new Brochures.LidlCatalog(sp.GetRequiredService<Brochures.BrochureHttp>().Client, sp.GetRequiredService<Brochures.SchwarzLeaflets>()));
+        services.AddSingleton<Application.Brochures.IBrochureCatalog>(sp => new Brochures.KauflandCatalog(sp.GetRequiredService<Brochures.BrochureHttp>().Client, sp.GetRequiredService<Brochures.SchwarzLeaflets>()));
+        services.AddSingleton<Application.Brochures.IBrochureCatalog>(sp => new Brochures.FantasticoCatalog(sp.GetRequiredService<Brochures.BrochureHttp>().Client, sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<Application.Brochures.IPdfPageReader, Brochures.PdfPigPageReader>();
+        services.AddSingleton<Application.Brochures.IBrochureReadings, Brochures.JsonBrochureReadings>();
+        services.AddScoped<Application.Brochures.IBrochureService, Application.Brochures.BrochureService>();
+        return services;
+    }
+
     /// <summary>
     /// Live prices through the PriceTicker providers (Yahoo for ETFs, Twelve Data for crypto with an API key
     /// in <c>Providers:TwelveData:ApiKey</c>). Without configuration the providers use their defaults.

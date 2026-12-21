@@ -23,7 +23,11 @@ internal sealed class FakeReceiptQueries : IReceiptQueries
 
     public Task<IReadOnlyList<ProductSummary>> ProductsAsync(OwnerFilter filter, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-    public Task<ProductHistory?> ProductHistoryAsync(Guid productId, OwnerFilter filter, CancellationToken cancellationToken) => throw new NotSupportedException();
+    /// <summary>The purchases of each product, for the views that open them.</summary>
+    public Dictionary<Guid, ProductHistory> Histories { get; } = [];
+
+    public Task<ProductHistory?> ProductHistoryAsync(Guid productId, OwnerFilter filter, CancellationToken cancellationToken) =>
+        Task.FromResult(Histories.GetValueOrDefault(productId));
 
     public Task<IReadOnlyList<MerchantPriceIndex>> MerchantIndexAsync(OwnerFilter filter, CancellationToken cancellationToken) => throw new NotSupportedException();
 

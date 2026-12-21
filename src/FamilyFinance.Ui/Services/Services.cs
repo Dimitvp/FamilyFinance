@@ -57,6 +57,7 @@ public static class AppPaths
 
     /// <summary>The last few daily price archives from kolkostruva.bg.</summary>
     public static string ShopPricesFolder => Path.Combine(DataFolder, "shop-prices");
+    public static string BrochuresFolder => Path.Combine(DataFolder, "brochures");
 }
 
 /// <summary>Opens a file chosen by the user. Abstracted so view models stay testable without a window.</summary>

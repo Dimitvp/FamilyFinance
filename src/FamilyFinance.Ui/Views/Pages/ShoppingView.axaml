@@ -18,6 +18,10 @@
     <Style Selector="Grid.compact c|AdaptiveColumns#Panels.selected Border#ProductSearch"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="Grid.compact c|AdaptiveColumns#Panels.selected ListBox#ProductPicker"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="Button#BackToList"><Setter Property="IsVisible" Value="False" /></Style>
+    <!-- Offers for products we buy often: red, as asked, with a cart icon and the product's name, so it is not color alone -->
+    <Style Selector="Border.offer.mine"><Setter Property="BorderBrush" Value="#E5484D" /><Setter Property="BorderThickness" Value="2" /><Setter Property="Background" Value="#33E5484D" /></Style>
+    <Style Selector="TextBlock.mine"><Setter Property="Foreground" Value="#E5484D" /></Style>
+    <Style Selector="mi|MaterialIcon.mine"><Setter Property="Foreground" Value="#E5484D" /></Style>
     <Style Selector="Grid.compact c|AdaptiveColumns#Panels.selected Button#BackToList"><Setter Property="IsVisible" Value="True" /></Style>
   </UserControl.Styles>
   <Grid RowDefinitions="Auto,Auto,*">
@@ -40,6 +44,12 @@
             <TextBlock Text="Къде е най-евтино днес" />
           </StackPanel>
         </Button>
+        <Button Classes="ghost" Command="{Binding Brochures.ToggleCommand}" Margin="8,0,0,0" ToolTip.Tip="Промоциите от брошурите на Lidl, Kaufland и Фантастико">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="NewspaperVariantOutline" Width="18" Height="18" />
+            <TextBlock Classes="wideonly" Text="Брошури" />
+          </StackPanel>
+        </Button>
         <Button Classes="ghost" Command="{Binding ToggleFilterCommand}" Margin="8,0,0,0" ToolTip.Tip="{Binding FilterSummary}">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <mi:MaterialIcon Kind="StorefrontOutline" Width="18" Height="18" />
@@ -49,8 +59,9 @@
       </StackPanel>
     </Grid>
 
+    <StackPanel Grid.Row="1">
     <!-- Which chains and stores to compare -->
-    <Border Grid.Row="1" Classes="card" Margin="0,0,0,16" IsVisible="{Binding ShowsFilter}">
+    <Border Classes="card" Margin="0,0,0,16" IsVisible="{Binding ShowsFilter}">
       <StackPanel Spacing="8">
         <TextBlock Text="Кои вериги сравнявам" Classes="h2" />
         <TextBlock Text="Махни веригите, в които не пазаруваш. По подразбиране без Метро (иска клиентска карта), Лагардер (павилиони Inmedio в молове и хипермаркети, Relay по летищата) и Travel FREE (безмитни магазини). В скобите е броят обекти в София."
@@ -73,6 +84,109 @@
         <TextBlock Text="Адресите са както ги пише всяка верига, затова дай и вариантите (кв., ж.к., улица)." Classes="muted" FontSize="11" />
       </StackPanel>
     </Border>
+
+    <!-- The offers read from the chains' grocery brochures -->
+    <Border Classes="card" Margin="0,0,0,16" DataContext="{Binding Brochures}" x:DataType="p:BrochureOffersViewModel" IsVisible="{Binding IsShown}">
+      <DockPanel MaxHeight="520">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="2">
+            <TextBlock Text="Промоции от брошурите" Classes="h2" />
+            <TextBlock Text="{Binding Status}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+          </StackPanel>
+          <Button Grid.Column="1" Classes="primary" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsBusy}" Margin="8,0,0,0" VerticalAlignment="Top">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <mi:MaterialIcon Kind="Refresh" Width="18" Height="18" />
+              <TextBlock Text="Прочети брошурите" />
+            </StackPanel>
+          </Button>
+        </Grid>
+        <!-- Fantastico's site does not let the app read its list: the brochure's link is pasted here -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,8,0,0">
+          <Image Source="avares://FamilyFinance.Ui/Assets/Chains/fantastico.png" Width="24" Height="24" VerticalAlignment="Center" Margin="0,0,8,0" />
+          <TextBox Grid.Column="1" Text="{Binding Link}" PlaceholderText="Линк към брошурата на Фантастико (от fantastico.bg, бутон „Разгледай“)" />
+          <Button Grid.Column="2" Classes="ghost" Content="Прочети" Command="{Binding ReadLinkCommand}" IsEnabled="{Binding !IsBusy}" Margin="8,0,0,0" />
+        </Grid>
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="10,0" Margin="0,8">
+          <Grid ColumnDefinitions="Auto,*">
+            <mi:MaterialIcon Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource MutedBrush}" />
+            <TextBox Grid.Column="1" Text="{Binding Search}" Classes="search" BorderThickness="0" Background="Transparent" PlaceholderText="Търси в брошурите: сирене, кафе, пиле…" />
+          </Grid>
+        </Border>
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Chains}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="p:BrochureChainGroup">
+                <StackPanel Margin="0,2,0,4">
+                  <Grid ColumnDefinitions="Auto,*">
+                    <CheckBox IsChecked="{Binding IsIncluded}" VerticalAlignment="Center" ToolTip.Tip="Чети брошурите на този магазин" />
+                    <Button Grid.Column="1" Classes="ghost" Command="{Binding ToggleOpenCommand}" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch" Padding="6,4" ToolTip.Tip="Свий / разгъни">
+                      <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                        <mi:MaterialIcon Kind="ChevronDown" Width="18" Height="18" IsVisible="{Binding IsOpen}" VerticalAlignment="Center" />
+                        <mi:MaterialIcon Kind="ChevronRight" Width="18" Height="18" IsVisible="{Binding !IsOpen}" VerticalAlignment="Center" />
+                        <Panel Grid.Column="1" Width="24" Height="24" Margin="6,0">
+                          <Image Source="avares://FamilyFinance.Ui/Assets/Chains/lidl.png" IsVisible="{Binding IsLidl}" />
+                          <Image Source="avares://FamilyFinance.Ui/Assets/Chains/kaufland.png" IsVisible="{Binding IsKaufland}" />
+                          <Image Source="avares://FamilyFinance.Ui/Assets/Chains/fantastico.png" IsVisible="{Binding IsFantastico}" />
+                        </Panel>
+                        <TextBlock Grid.Column="2" Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="{Binding Count}" Classes="muted" VerticalAlignment="Center" />
+                      </Grid>
+                    </Button>
+                  </Grid>
+                  <StackPanel IsVisible="{Binding IsOpen}" Margin="28,2,0,0">
+                    <ItemsControl ItemsSource="{Binding Offers}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="p:BrochureOfferRow">
+                          <Border Classes="offer" Classes.mine="{Binding IsMine}" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,6" Margin="0,0,0,4">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+                              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                              <TextBlock Grid.Column="1" Text="{Binding Price}" FontWeight="SemiBold" Margin="10,0,0,0" />
+                              <TextBlock Grid.Row="1" Text="{Binding Where}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Before}" Classes="muted" FontSize="11" Margin="10,0,0,0" />
+                              <StackPanel Grid.Row="2" Grid.ColumnSpan="2" IsVisible="{Binding IsMine}" Margin="0,2,0,0">
+                                <Button Classes="ghost" Command="{Binding ToggleOpenCommand}" Padding="0,2" HorizontalAlignment="Left"
+                                        ToolTip.Tip="Къде и за колко си го купувал">
+                                  <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <mi:MaterialIcon Kind="CartHeart" Width="14" Height="14" Classes="mine" />
+                                    <TextBlock Text="{Binding Mine}" FontSize="11" FontWeight="SemiBold" Classes="mine" />
+                                    <mi:MaterialIcon Kind="ChevronDown" Width="14" Height="14" Classes="mine" IsVisible="{Binding !IsOpen}" />
+                                    <mi:MaterialIcon Kind="ChevronUp" Width="14" Height="14" Classes="mine" IsVisible="{Binding IsOpen}" />
+                                  </StackPanel>
+                                </Button>
+                                <StackPanel IsVisible="{Binding IsOpen}" Spacing="2" Margin="18,2,0,4">
+                                  <ItemsControl ItemsSource="{Binding Stores}">
+                                    <ItemsControl.ItemTemplate>
+                                      <DataTemplate x:DataType="x:String">
+                                        <TextBlock Text="{Binding}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                      </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                  </ItemsControl>
+                                  <ItemsControl ItemsSource="{Binding Purchases}">
+                                    <ItemsControl.ItemTemplate>
+                                      <DataTemplate x:DataType="x:String">
+                                        <TextBlock Text="{Binding}" Classes="muted" FontSize="11" />
+                                      </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                  </ItemsControl>
+                                  <TextBlock Text="{Binding PurchasesNote}" Classes="muted" FontSize="11" FontStyle="Italic" TextWrapping="Wrap" />
+                                </StackPanel>
+                              </StackPanel>
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Classes="ghost" Content="Още" Command="{Binding ShowMoreCommand}" IsVisible="{Binding HasMore}" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+    </StackPanel>
 
     <ScrollViewer x:Name="Body" Grid.Row="2">
     <c:AdaptiveColumns x:Name="Panels" Weights="3,2" MinColumnWidth="300" Spacing="16" FillHeight="True" Classes.selected="{Binding HasSelection}">
