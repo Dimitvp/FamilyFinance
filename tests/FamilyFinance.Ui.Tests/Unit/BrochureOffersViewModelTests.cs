@@ -130,6 +130,23 @@ public sealed class BrochureOffersViewModelTests
     }
 
     [Fact]
+    public async Task OffersForOurProducts_AreMarked_AndComeFirst()
+    {
+        _service.Readings = [new BrochureReading(Weekly, [new BrochureOffer(6, "Кафе", 4.99m, null, null), new BrochureOffer(7, "Печено пиле", 5.49m, null, null)], DateTimeOffset.UnixEpoch)];
+        var card = Card();
+        await card.LoadAsync();
+
+        card.UseProducts([new BoughtProduct("Пиле печено", 5), new BoughtProduct("Кафе", 1)]);
+
+        var fantastico = Fantastico(card);
+        Assert.Equal(["Печено пиле", "Кафе"], fantastico.Offers.Select(o => o.Name));
+        Assert.True(fantastico.Offers[0].IsMine);
+        Assert.Equal("Купуваш: Пиле печено (5 пъти)", fantastico.Offers[0].Mine);
+        Assert.False(fantastico.Offers[1].IsMine);
+        Assert.Equal("2 оферти, 1 за твои продукти", fantastico.Count);
+    }
+
+    [Fact]
     public void ClosedLists_StayClosed()
     {
         _store.Closed.Add(BrochureChain.Kaufland);

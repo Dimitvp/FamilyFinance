@@ -9,13 +9,14 @@ namespace FamilyFinance.Ui.ViewModels.Pages;
 
 /// <summary>
 /// „Промоции от брошурите“ in „Пазаруване“: the offers read from the grocery brochures, one list per chain that opens and
-/// closes, with a search over all of them. Each chain can be left out; its brochures are then not downloaded. For now the
-/// whole lists, so the reading can be checked; the products we buy often are picked out of them later.
+/// closes, with a search over all of them. Each chain can be left out; its brochures are then not downloaded. Offers for
+/// the products we buy often (from the receipts) are marked and come first.
 /// </summary>
 public sealed partial class BrochureOffersViewModel : ObservableObject
 {
     private readonly IScoped<IBrochureService> _brochures;
     private IReadOnlyList<BrochureReading> _readings = [];
+    private BrochureMatcher _matcher = BrochureMatcher.None;
 
     [ObservableProperty] private bool _isShown;
     [ObservableProperty] private bool _isBusy;
@@ -43,6 +44,16 @@ public sealed partial class BrochureOffersViewModel : ObservableObject
         }
 
         Show(await _brochures.RunAsync(s => s.CurrentAsync(CancellationToken.None)), []);
+    }
+
+    /// <summary>The products from the receipts, to mark the offers for them.</summary>
+    public void UseProducts(IEnumerable<BoughtProduct> products)
+    {
+        _matcher = new BrochureMatcher(products);
+        foreach (var chain in Chains)
+        {
+            chain.Show(_readings.Where(r => r.Brochure.Chain == chain.Chain), Search, _matcher, force: true);
+        }
     }
 
     [RelayCommand]
@@ -112,7 +123,7 @@ public sealed partial class BrochureOffersViewModel : ObservableObject
         _readings = readings;
         foreach (var chain in Chains)
         {
-            chain.Show(readings.Where(r => r.Brochure.Chain == chain.Chain), Search);
+            chain.Show(readings.Where(r => r.Brochure.Chain == chain.Chain), Search, _matcher, force: false);
         }
 
         Status = problems.Count == 0 && readings.Count == 0
@@ -179,14 +190,18 @@ public sealed partial class BrochureChainGroup : ObservableObject
         HasMore = Offers.Count < _matching.Count;
     }
 
-    /// <summary>The chain's offers; the list is drawn again only when they changed.</summary>
-    internal void Show(IEnumerable<BrochureReading> readings, string search)
+    /// <summary>
+    /// The chain's offers, ours first; the list is drawn again only when they changed or the products to mark did
+    /// (<paramref name="force"/>).
+    /// </summary>
+    internal void Show(IEnumerable<BrochureReading> readings, string search, BrochureMatcher matcher, bool force)
     {
         var rows = readings
             .OrderBy(r => r.Brochure.Kind).ThenBy(r => r.Brochure.ValidFrom)
-            .SelectMany(r => r.Offers.Select(o => new BrochureOfferRow(r.Brochure, o)))
+            .SelectMany(r => r.Offers.Select(o => new BrochureOfferRow(r.Brochure, o, matcher.Match(o.Name))))
+            .OrderBy(r => !r.IsMine)
             .ToList();
-        if (!rows.Select(r => r.Key).SequenceEqual(_all.Select(r => r.Key)))
+        if (force || !rows.Select(r => r.Key).SequenceEqual(_all.Select(r => r.Key)))
         {
             _all = rows;
             Filter(search);
@@ -201,14 +216,16 @@ public sealed partial class BrochureChainGroup : ObservableObject
             : [.. _all.Where(r => r.Name.Contains(words, StringComparison.CurrentCultureIgnoreCase))];
         Offers.Clear();
         ShowMore();
-        Count = words.Length == 0 || _matching.Count == _all.Count
+        var mine = _all.Count(r => r.IsMine);
+        Count = (words.Length == 0 || _matching.Count == _all.Count
             ? $"{_all.Count} оферти"
-            : $"{_matching.Count} от {_all.Count} оферти";
+            : $"{_matching.Count} от {_all.Count} оферти")
+            + (mine > 0 ? $", {mine} за твои продукти" : string.Empty);
     }
 }
 
 /// <summary>One offer as the card shows it: the product, the brochure price and where in which brochure it is.</summary>
-public sealed class BrochureOfferRow(Brochure brochure, BrochureOffer offer)
+public sealed class BrochureOfferRow(Brochure brochure, BrochureOffer offer, BoughtProduct? mine = null)
 {
     private static readonly CultureInfo Bulgarian = CultureInfo.GetCultureInfo("bg-BG");
 
@@ -216,6 +233,11 @@ public sealed class BrochureOfferRow(Brochure brochure, BrochureOffer offer)
     public (BrochureChain, string, int, decimal) Key => (brochure.Chain, brochure.Id, offer.Page, offer.Price);
 
     public string Name => offer.Name ?? "(без име)";
+
+    /// <summary>The offer is for a product we buy often; the view marks it.</summary>
+    public bool IsMine => mine is not null;
+
+    public string Mine => mine is null ? string.Empty : $"Купуваш: {mine.Name} ({mine.Purchases} пъти)";
 
     public string Price => offer.Price.ToString("0.00 €", Bulgarian);
 

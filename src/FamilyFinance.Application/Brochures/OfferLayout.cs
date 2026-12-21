@@ -210,11 +210,11 @@ public static partial class OfferLayout
     private static partial Regex ThreeLetters();
 
     /// <summary>Printed on the price tags and page edges, never a product.</summary>
-    [GeneratedRegex(@"ТОП ЦЕНА|КЛАС|ОТ ПОНЕДЕЛНИК|Акция|В асортимента|Lidl Plus|Lidl точки|Гаранция за|качество от SGS|по-евтино|безплатно|Виж повече|www\.|\.bg|валидни|отговорност|Kaufland Card|Произход|Цена за|€\s*\|", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"ТОП ЦЕНА|КЛАС|ОТ ПОНЕДЕЛНИК|Акция|В асортимента|точк\s?и\b|Lidl Plus|Lidl точки|Гаранция за|качество от SGS|по-евтино|безплатно|Виж повече|www\.|\.bg|валидни|отговорност|Kaufland Card|Произход|Цена за|€\s*\|", RegexOptions.IgnoreCase)]
     private static partial Regex Label();
 
     /// <summary>The two halves of "ТОП ЦЕНА" and similar tag words on lines of their own.</summary>
-    [GeneratedRegex(@"^(ТОП|ЦЕНА|НОВО|КЛАС:?\s?I+|ОТ|ОП)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(ТОП|ЦЕНА|НОВО|ИЛИ|КЛАС:?\s?I+|ОТ|ОП)$", RegexOptions.IgnoreCase)]
     private static partial Regex TagWord();
 
     /// <summary>A line that only gives the unit ("кг", "€ |бр.", "300 г", "500 g/опаковка").</summary>

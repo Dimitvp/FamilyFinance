@@ -86,7 +86,8 @@ public static class ShopOfferMatcher
     /// <summary>Lower-case words in Latin letters, without sizes, numbers and filler words.</summary>
     public static IReadOnlyList<string> Words(string name) => NameWords.Words(name, StopWords);
 
-    private static bool SameWord(string a, string b)
+    /// <summary>The same word in two spellings: endings, Latin and Cyrillic, a brand transliterated differently.</summary>
+    public static bool SameWord(string a, string b)
     {
         if (a == b)
         {

@@ -322,6 +322,7 @@ public sealed partial class ShoppingPageViewModel(
     private async Task LoadProductsAsync()
     {
         _products = await scopes.RunAsync(sp => sp.GetRequiredService<ShopPriceService>().ProductsAsync(State.Filter, CancellationToken.None));
+        Brochures.UseProducts(_products.Select(p => new Application.Brochures.BoughtProduct(p.Name, p.Purchases)));
         ApplySearch();
     }
 

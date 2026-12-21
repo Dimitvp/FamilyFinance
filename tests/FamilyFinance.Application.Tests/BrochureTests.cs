@@ -114,6 +114,30 @@ public sealed class BrochureTests
     }
 
     [Fact]
+    public void OfferLayout_LeavesOutFantasticoPointsTexts()
+    {
+        var page = Page(
+            Piece("Бонбони RAFFAELLO", 100, 80, 10),
+            Piece("или", 100, 112, 8),
+            Piece("700 точк и", 100, 121, 8),
+            Piece("4.34", 160, 100, 40, 80));
+
+        Assert.Equal("Бонбони RAFFAELLO", Assert.Single(OfferLayout.Read(page)).Name);
+    }
+
+    [Fact]
+    public void Matcher_FindsTheProductWeBuyOften_InAnyOfItsSpellings()
+    {
+        var matcher = new BrochureMatcher([new("Бира Schöfferhofer 0.5 л", 43), new("Портокали", 12), new("Шоколад Lindt", 1)]);
+
+        Assert.Equal("Бира Schöfferhofer 0.5 л", matcher.Match("бира SCHOFFERHOFER Германия пшенична бутилка 500 мл")?.Name);
+        Assert.Equal("Портокали", matcher.Match("Портокали кг")?.Name);
+        Assert.Null(matcher.Match("PILSNER URQUELL Бира 5% алк. 6 х 0.5 l/опаковка"));
+        Assert.Null(matcher.Match("Lindt Lindor Шоколадови бонбони")); // bought only once
+        Assert.Null(matcher.Match(null));
+    }
+
+    [Fact]
     public void MixedScript_PutsBackCyrillicLettersOnlyInCyrillicWords()
     {
         Assert.Equal("500 g/опаковка DULANO", MixedScript.ToCyrillic("500 g/onakoвka DULANO"));

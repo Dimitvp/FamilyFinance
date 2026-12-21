@@ -18,6 +18,10 @@
     <Style Selector="Grid.compact c|AdaptiveColumns#Panels.selected Border#ProductSearch"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="Grid.compact c|AdaptiveColumns#Panels.selected ListBox#ProductPicker"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="Button#BackToList"><Setter Property="IsVisible" Value="False" /></Style>
+    <!-- Offers for products we buy often: red, as asked, with a cart icon and the product's name, so it is not color alone -->
+    <Style Selector="Border.offer.mine"><Setter Property="BorderBrush" Value="#E5484D" /><Setter Property="BorderThickness" Value="2" /><Setter Property="Background" Value="#33E5484D" /></Style>
+    <Style Selector="TextBlock.mine"><Setter Property="Foreground" Value="#E5484D" /></Style>
+    <Style Selector="mi|MaterialIcon.mine"><Setter Property="Foreground" Value="#E5484D" /></Style>
     <Style Selector="Grid.compact c|AdaptiveColumns#Panels.selected Button#BackToList"><Setter Property="IsVisible" Value="True" /></Style>
   </UserControl.Styles>
   <Grid RowDefinitions="Auto,Auto,*">
@@ -134,12 +138,16 @@
                     <ItemsControl ItemsSource="{Binding Offers}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="p:BrochureOfferRow">
-                          <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,6" Margin="0,0,0,4">
-                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                          <Border Classes="offer" Classes.mine="{Binding IsMine}" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,6" Margin="0,0,0,4">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
                               <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
                               <TextBlock Grid.Column="1" Text="{Binding Price}" FontWeight="SemiBold" Margin="10,0,0,0" />
                               <TextBlock Grid.Row="1" Text="{Binding Where}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
                               <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Before}" Classes="muted" FontSize="11" Margin="10,0,0,0" />
+                              <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsMine}" Margin="0,2,0,0">
+                                <mi:MaterialIcon Kind="CartHeart" Width="14" Height="14" Classes="mine" />
+                                <TextBlock Text="{Binding Mine}" FontSize="11" FontWeight="SemiBold" Classes="mine" />
+                              </StackPanel>
                             </Grid>
                           </Border>
                         </DataTemplate>

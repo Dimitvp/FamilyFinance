@@ -17,9 +17,9 @@ internal sealed class JsonBrochureReadings(BrochureOptions options) : IBrochureR
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     /// <summary>
-    /// Raised whenever the reading changes (2: Lidl points prices left out; 3: small prices with their own struck price; 4: product texts held together by labels), so that brochures read the old way are read again.
+    /// Raised whenever the reading changes (2: Lidl points prices left out; 3: small prices with their own struck price; 4: product texts held together by labels; 5: Fantastico points texts left out), so that brochures read the old way are read again.
     /// </summary>
-    private const int Version = 4;
+    private const int Version = 5;
 
     private string File => Path.Combine(options.CacheFolder, $"readings.v{Version}.json");
 
