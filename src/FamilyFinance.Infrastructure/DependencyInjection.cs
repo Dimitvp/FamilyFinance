@@ -238,7 +238,7 @@ public static class DependencyInjection
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton(new Brochures.BrochureOptions(cacheFolder));
-        services.AddSingleton(new Brochures.BrochureHttp(new HttpClient { Timeout = TimeSpan.FromMinutes(5) }));
+        services.AddSingleton(new Brochures.BrochureHttp(Brochures.HttpFiles.NewClient()));
         services.AddSingleton(sp => new Brochures.SchwarzLeaflets(sp.GetRequiredService<Brochures.BrochureHttp>().Client));
         services.AddSingleton<Application.Brochures.IBrochureCatalog>(sp => new Brochures.LidlCatalog(sp.GetRequiredService<Brochures.BrochureHttp>().Client, sp.GetRequiredService<Brochures.SchwarzLeaflets>()));
         services.AddSingleton<Application.Brochures.IBrochureCatalog>(sp => new Brochures.KauflandCatalog(sp.GetRequiredService<Brochures.BrochureHttp>().Client, sp.GetRequiredService<Brochures.SchwarzLeaflets>()));

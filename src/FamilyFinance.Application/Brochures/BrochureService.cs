@@ -76,7 +76,7 @@ public sealed class BrochureService(
         ex is HttpRequestException or IOException or InvalidDataException or TaskCanceledException;
 
     /// <summary>A brochure is the same one when the chain, its id and its first day are.</summary>
-    private static (BrochureChain, string, DateOnly) Key(Brochure brochure) => (brochure.Chain, brochure.Id, brochure.ValidFrom);
+    private static (BrochureChain, string, DateOnly?) Key(Brochure brochure) => (brochure.Chain, brochure.Id, brochure.ValidFrom);
 
     private DateOnly Today() => DateOnly.FromDateTime(time.GetLocalNow().DateTime);
 }

@@ -20,7 +20,7 @@ internal sealed class SchwarzLeaflets(HttpClient http)
     {
         var url = $"{Endpoint}?flyer_identifier={Uri.EscapeDataString(id)}"
             + (region is null ? string.Empty : $"&region_id={region}&region_code={region}");
-        var json = await http.GetStringAsync(new Uri(url), cancellationToken).ConfigureAwait(false);
+        var json = await HttpFiles.TextAsync(http, new Uri(url), cancellationToken).ConfigureAwait(false);
         try
         {
             using var document = JsonDocument.Parse(json);

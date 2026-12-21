@@ -20,6 +20,7 @@ public enum BrochureKind
 
 /// <summary>
 /// One brochure as a chain publishes it. <paramref name="Kind"/> is null for the themed catalogues, which are not read.
+/// <paramref name="ValidFrom"/> is null when the chain gives only the last day (Fantastico's „Кошница с грижа“).
 /// <paramref name="Document"/> is where the chain's catalog fetches the PDF from; <paramref name="Link"/> opens it in a browser.
 /// </summary>
 public sealed record Brochure(
@@ -27,7 +28,7 @@ public sealed record Brochure(
     string Id,
     string Title,
     BrochureKind? Kind,
-    DateOnly ValidFrom,
+    DateOnly? ValidFrom,
     DateOnly ValidTo,
     Uri Document,
     Uri Link)

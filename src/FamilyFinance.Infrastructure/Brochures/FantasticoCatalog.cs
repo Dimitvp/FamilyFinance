@@ -21,19 +21,26 @@ internal sealed partial class FantasticoCatalog(HttpClient http) : IBrochureCata
 
     public async Task<IReadOnlyList<Brochure>> ListAsync(CancellationToken cancellationToken)
     {
-        var page = await HttpFiles.PageAsync(http, ListPage, cancellationToken).ConfigureAwait(false);
+        var page = await HttpFiles.TextAsync(http, new Uri(ListPage), cancellationToken).ConfigureAwait(false);
         return Parse(page);
     }
 
-    /// <summary>Each brochure is a "brochure-switch" block: data-url, then its title and "17.12.2026 - 06.01.2027 г.".</summary>
+    /// <summary>
+    /// Each brochure starts at its viewer's address (data-url); its title and days follow before the next one. The days are
+    /// "17.12.2026 - 06.01.2027 г.", or only the last one ("до 22.00 ч. на 10.03.2027 г."); one with none is left out.
+    /// </summary>
     internal static IReadOnlyList<Brochure> Parse(string page)
     {
         var brochures = new List<Brochure>();
-        foreach (var block in page.Split("brochure-switch", StringSplitOptions.None).Skip(1))
+        var viewers = Viewer().Matches(page);
+        for (var i = 0; i < viewers.Count; i++)
         {
-            var viewer = Viewer().Match(block);
-            var days = Days().Match(block);
-            if (!viewer.Success || !days.Success)
+            var viewer = viewers[i];
+            var next = i + 1 < viewers.Count ? viewers[i + 1].Index : page.Length;
+            var block = page[viewer.Index..next];
+            var description = Description().Match(block);
+            var days = Date().Matches(description.Success ? description.Groups[1].Value : string.Empty);
+            if (days.Count == 0)
             {
                 continue;
             }
@@ -45,8 +52,8 @@ internal sealed partial class FantasticoCatalog(HttpClient http) : IBrochureCata
                 viewer.Groups[2].Value,
                 title,
                 BrochureKinds.Fantastico(title),
-                Day(days.Groups[1].Value),
-                Day(days.Groups[2].Value),
+                days.Count > 1 ? Day(days[0].Value) : null,
+                Day(days[^1].Value),
                 link,
                 link));
         }
@@ -57,7 +64,7 @@ internal sealed partial class FantasticoCatalog(HttpClient http) : IBrochureCata
     public async Task DownloadAsync(Brochure brochure, string file, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(brochure);
-        var viewer = await http.GetStringAsync(brochure.Document, cancellationToken).ConfigureAwait(false);
+        var viewer = await HttpFiles.TextAsync(http, brochure.Document, cancellationToken).ConfigureAwait(false);
         await HttpFiles.SaveAsync(http, SignedPdf(viewer), file, cancellationToken).ConfigureAwait(false);
     }
 
@@ -94,11 +101,15 @@ internal sealed partial class FantasticoCatalog(HttpClient http) : IBrochureCata
     [GeneratedRegex(@"data-url=""(https://online\.flippingbook\.com/view/(\d+)/?)""")]
     private static partial Regex Viewer();
 
-    [GeneratedRegex(@"(\d{2}\.\d{2}\.\d{4})\s*-\s*(\d{2}\.\d{2}\.\d{4})")]
-    private static partial Regex Days();
+    [GeneratedRegex(@"\d{2}\.\d{2}\.\d{4}")]
+    private static partial Regex Date();
 
     [GeneratedRegex(@"class=""brochure-title""[^>]*>(.*?)</p>", RegexOptions.Singleline)]
     private static partial Regex Title();
+
+    /// <summary>The days are only read here: the address of the brochure has a day in it too ("fantastiko-broshura17.12.2026").</summary>
+    [GeneratedRegex(@"class=""brochure-description""[^>]*>(.*?)</div>", RegexOptions.Singleline)]
+    private static partial Regex Description();
 
     [GeneratedRegex("<[^>]+>")]
     private static partial Regex Tags();

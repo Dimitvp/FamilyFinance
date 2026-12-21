@@ -123,6 +123,11 @@ public sealed class BrochureOfferRow(Brochure brochure, BrochureOffer offer)
         ? $"преди {before.ToString("0.00", Bulgarian)}" + (offer.DiscountPercent is { } cut ? $", -{cut}%" : string.Empty)
         : offer.DiscountPercent is { } only ? $"-{only}%" : string.Empty;
 
+    /// <summary>"21.12-27.12", or "до 10.03" when the chain gives only the last day.</summary>
+    private string Days => brochure.ValidFrom is { } from
+        ? string.Create(Bulgarian, $"{from:dd.MM}-{brochure.ValidTo:dd.MM}")
+        : string.Create(Bulgarian, $"до {brochure.ValidTo:dd.MM}");
+
     public string Where => string.Create(Bulgarian,
-        $"{brochure.Chain}, {(brochure.Kind == BrochureKind.CareBasket ? "Кошница с грижа" : "брошура")} {brochure.ValidFrom:dd.MM}-{brochure.ValidTo:dd.MM}, стр. {brochure.PageLabel(offer.Page)}");
+        $"{brochure.Chain}, {(brochure.Kind == BrochureKind.CareBasket ? "Кошница с грижа" : "брошура")} {Days}, стр. {brochure.PageLabel(offer.Page)}");
 }

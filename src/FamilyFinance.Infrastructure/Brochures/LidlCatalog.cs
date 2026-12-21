@@ -15,7 +15,7 @@ internal sealed partial class LidlCatalog(HttpClient http, SchwarzLeaflets leafl
 
     public async Task<IReadOnlyList<Brochure>> ListAsync(CancellationToken cancellationToken)
     {
-        var page = await HttpFiles.PageAsync(http, ListPage, cancellationToken).ConfigureAwait(false);
+        var page = await HttpFiles.TextAsync(http, new Uri(ListPage), cancellationToken).ConfigureAwait(false);
         var brochures = new List<Brochure>();
         foreach (var id in Link().Matches(page).Select(m => m.Groups[1].Value).Distinct(StringComparer.Ordinal))
         {

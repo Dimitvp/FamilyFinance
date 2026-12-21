@@ -56,6 +56,14 @@ public sealed class BrochureTests
     }
 
     [Fact]
+    public void OfferLayout_LeavesOutLidlPointsPrices()
+    {
+        var page = Page(Piece("С Lidl точки", 100, 100, 13), Piece("0.01€", 100, 120, 20, 40));
+
+        Assert.Empty(OfferLayout.Read(page));
+    }
+
+    [Fact]
     public void MixedScript_PutsBackCyrillicLettersOnlyInCyrillicWords()
     {
         Assert.Equal("500 g/опаковка DULANO", MixedScript.ToCyrillic("500 g/onakoвka DULANO"));

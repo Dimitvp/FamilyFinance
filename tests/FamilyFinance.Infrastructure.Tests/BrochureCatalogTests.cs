@@ -65,11 +65,17 @@ public sealed class BrochureCatalogTests : IDisposable
         await Assert.ThrowsAsync<InvalidDataException>(() => new SchwarzLeaflets(http.Client).GetAsync("x", null, default));
     }
 
+    /// <summary>Shaped like fantastico.bg/special-offers on 21.12.2026: the viewer first, the title and days in inner blocks.</summary>
     private const string FantasticoPage = """
-        <div class="brochure-switch active" data-url="https://online.flippingbook.com/view/678397984/" data-href="/special-offers?id=678397984">
-          <p class="brochure-title">Фантастико брошура</p><div class="brochure-description">17.12.2026 - 06.01.2027 г.</div></div>
-        <div class="brochure-switch" data-url="https://online.flippingbook.com/view/192753336/" data-href="/special-offers?id=192753336">
-          <p class="brochure-title">Коледен &amp; празничен каталог</p><div class="brochure-description">01.12.2026 - 31.12.2026 г.</div></div>
+        <div class="brochure-switch hold-options active" data-url="https://online.flippingbook.com/view/678397984/" data-href="/special-offers/fantastiko-broshura17.12.2026 ?id=678397984">
+          <div class="brochure-switch-inner"><img src="x.gif" /><div class="brochure-switch-inner-text">
+          <p class="brochure-title">Фантастико брошура</p><p class="brochure-date"></p><div class="brochure-description">17.12.2026 - 06.01.2027 г.</div></div></div></div>
+        <div class="brochure-switch hold-options " data-url="https://online.flippingbook.com/view/192753336/" data-href="/special-offers/koleden-katalog03.12.2026 ?id=192753336">
+          <div class="brochure-switch-inner-text"><p class="brochure-title">Коледен &amp; празничен каталог</p><div class="brochure-description">03.12.2026 - 01.01.2027 г.</div></div></div>
+        <div class="brochure-switch hold-options " data-url="https://online.flippingbook.com/view/891961478/" data-href="/special-offers/fantastiko-broshura10.03.2027?id=891961478">
+          <div class="brochure-switch-inner-text"><p class="brochure-title">Инициатива "Кошница с грижа"</p><div class="brochure-description">Срок на инициативата: до 22.00 ч. на 10.03.2027 г.</div></div></div>
+        <div class="brochure-switch hold-options " data-url="https://online.flippingbook.com/view/902299630/" data-href="/special-offers/legenda-tseni?id=902299630">
+          <div class="brochure-switch-inner-text"><p class="brochure-title">Легенда цени</p><div class="brochure-description"></div></div></div>
         """;
 
     private const string FantasticoViewer = """
@@ -83,10 +89,11 @@ public sealed class BrochureCatalogTests : IDisposable
     {
         var brochures = FantasticoCatalog.Parse(FantasticoPage);
 
-        Assert.Equal(2, brochures.Count);
+        Assert.Equal(3, brochures.Count); // „Легенда цени“ has no days
         Assert.Equal(("678397984", BrochureKind.Weekly, new DateOnly(2026, 12, 17), new DateOnly(2027, 1, 6)), (brochures[0].Id, brochures[0].Kind, brochures[0].ValidFrom, brochures[0].ValidTo));
         Assert.Equal("Коледен & празничен каталог", brochures[1].Title);
         Assert.Null(brochures[1].Kind);
+        Assert.Equal((BrochureKind.CareBasket, (DateOnly?)null, new DateOnly(2027, 3, 10)), (brochures[2].Kind, brochures[2].ValidFrom, brochures[2].ValidTo));
     }
 
     [Fact]
@@ -102,6 +109,24 @@ public sealed class BrochureCatalogTests : IDisposable
 
         Assert.Equal("%PDF-1.5", await File.ReadAllTextAsync(file));
         Assert.Contains("https://cdn.test/FB/00727320-private/common/downloads/publication.pdf?Policy=private&Signature=s2&Key-Pair-Id=K2", http.Requested);
+    }
+
+    [Fact]
+    public async Task RefusedRequest_SaysWhichSiteRefusedIt()
+    {
+        var http = new FakeWeb();
+
+        var error = await Assert.ThrowsAsync<HttpRequestException>(() => new FantasticoCatalog(http.Client).ListAsync(default));
+
+        Assert.Equal("www.fantastico.bg отговори 404 (Not Found)", error.Message);
+    }
+
+    [Fact]
+    public void Client_NamesTheProgram()
+    {
+        using var http = HttpFiles.NewClient();
+
+        Assert.Contains("SemeyniFinansi", http.DefaultRequestHeaders.UserAgent.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -130,7 +155,7 @@ public sealed class BrochureCatalogTests : IDisposable
     public async Task Readings_DamagedFile_MeansNothingReadYet()
     {
         var options = new BrochureOptions(_folder);
-        await File.WriteAllTextAsync(Path.Combine(_folder, "readings.json"), "{not json");
+        await File.WriteAllTextAsync(Path.Combine(_folder, "readings.v2.json"), "{not json");
 
         using var store = new JsonBrochureReadings(options);
 

@@ -23,13 +23,19 @@ public static partial class OfferLayout
 
     private const int LongestName = 120;
 
+    /// <summary>
+    /// Lidl's points page prices products at "0.01€ с Lidl точки": paid with Lidl Plus points, not money. Nothing on a
+    /// grocery brochure costs less than this, so lower prices are no offers.
+    /// </summary>
+    private const decimal LowestPrice = 0.05m;
+
     public static IReadOnlyList<BrochureOffer> Read(PageText page)
     {
         ArgumentNullException.ThrowIfNull(page);
         var pieces = JoinSplitPrices(page.Lines.SelectMany(l => l.Pieces).Select(WithoutSpacedDigits)).ToList();
         var prices = pieces
             .Select(p => (Piece: p, Value: ParsePrice(p.Text)))
-            .Where(p => p.Value is not null)
+            .Where(p => p.Value >= LowestPrice)
             .Select(p => new Price(p.Value!.Value, p.Piece.Box, p.Piece.Size))
             .ToList();
         if (prices.Count == 0)
@@ -182,7 +188,7 @@ public static partial class OfferLayout
     private static partial Regex ThreeLetters();
 
     /// <summary>Printed on the price tags and page edges, never a product.</summary>
-    [GeneratedRegex(@"ТОП ЦЕНА|КЛАС|ОТ ПОНЕДЕЛНИК|Акция|Lidl Plus|по-евтино|безплатно|Виж повече|www\.|\.bg|валидни|отговорност|Kaufland Card|Произход|Цена за|€\s*\|", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"ТОП ЦЕНА|КЛАС|ОТ ПОНЕДЕЛНИК|Акция|Lidl Plus|Lidl точки|Гаранция за|качество от SGS|по-евтино|безплатно|Виж повече|www\.|\.bg|валидни|отговорност|Kaufland Card|Произход|Цена за|€\s*\|", RegexOptions.IgnoreCase)]
     private static partial Regex Label();
 
     /// <summary>The two halves of "ТОП ЦЕНА" and similar tag words on lines of their own.</summary>

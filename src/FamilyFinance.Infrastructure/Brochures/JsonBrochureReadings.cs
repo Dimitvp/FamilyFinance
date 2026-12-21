@@ -16,7 +16,12 @@ internal sealed class JsonBrochureReadings(BrochureOptions options) : IBrochureR
 
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    private string File => Path.Combine(options.CacheFolder, "readings.json");
+    /// <summary>
+    /// Raised whenever the reading changes (2: Lidl points prices left out), so that brochures read the old way are read again.
+    /// </summary>
+    private const int Version = 2;
+
+    private string File => Path.Combine(options.CacheFolder, $"readings.v{Version}.json");
 
     public async Task<IReadOnlyList<BrochureReading>> ListAsync(CancellationToken cancellationToken)
     {
