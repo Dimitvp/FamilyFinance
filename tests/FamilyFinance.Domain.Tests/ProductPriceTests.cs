@@ -31,7 +31,7 @@ public sealed class ProductPriceTests
         var water = Product.ForLine(Guid.NewGuid(), "Вода Девин 1.5 л", "напитки", QuantityUnit.Piece);
 
         // 6 bottles for 3.54 → 0.59 each → 0.3933 per litre.
-        Assert.Equal(0.3933m, water.PricePerUnit(Line(6m, QuantityUnit.Piece, 3.54m)));
+        Assert.Equal(0.3933m, Price(water, Line(6m, QuantityUnit.Piece, 3.54m)));
     }
 
     [Fact]
@@ -40,10 +40,35 @@ public sealed class ProductPriceTests
         var carrots = Product.ForLine(Guid.NewGuid(), "Моркови", "зеленчуци", QuantityUnit.Kilogram);
 
         Assert.Equal(QuantityUnit.Kilogram, carrots.ComparableUnit);
-        Assert.Equal(1.25m, carrots.PricePerUnit(Line(0.4m, QuantityUnit.Kilogram, 0.50m)));
+        Assert.Equal(1.25m, Price(carrots, Line(0.4m, QuantityUnit.Kilogram, 0.50m)));
     }
 
     [Fact]
     public void ProductWithoutSize_IsPricedPerPiece() =>
-        Assert.Equal(0.49m, Product.ForLine(Guid.NewGuid(), "Кроасан", "хляб", QuantityUnit.Piece).PricePerUnit(Line(2m, QuantityUnit.Piece, 0.98m)));
+        Assert.Equal(0.49m, Price(Product.ForLine(Guid.NewGuid(), "Кроасан", "хляб", QuantityUnit.Piece), Line(2m, QuantityUnit.Piece, 0.98m)));
+
+    [Theory]
+    [InlineData("Краставици", QuantityUnit.Kilogram, QuantityUnit.Piece, 2, 1.20, 0.60, QuantityUnit.Piece)] // weighed goods bought by the piece
+    [InlineData("Лимон", QuantityUnit.Piece, QuantityUnit.Kilogram, 0.5, 1.50, 3.00, QuantityUnit.Kilogram)] // and the other way round
+    [InlineData("Захар 1 кг", QuantityUnit.Piece, QuantityUnit.Piece, 2, 2.40, 1.20, QuantityUnit.Kilogram)] // a 1 kg pack is per kg
+    [InlineData("Наливна бира 0.5 л", QuantityUnit.Litre, QuantityUnit.Litre, 1, 4.00, 4.00, QuantityUnit.Litre)] // already in litres, not divided again
+    public void PriceIsInTheUnitOfTheLine(string name, QuantityUnit firstUnit, QuantityUnit unit, decimal quantity, decimal total, decimal price, QuantityUnit priceUnit)
+    {
+        var product = Product.ForLine(Guid.NewGuid(), name, "храна", firstUnit);
+
+        Assert.Equal(new ComparablePrice(price, priceUnit), product.PriceOf(Line(quantity, unit, total), total));
+    }
+
+    [Theory]
+    [InlineData(QuantityUnit.Piece)] // as imported
+    [InlineData(QuantityUnit.Litre)] // as read from a photo
+    public void Fuel_IsPricedPerLitre(QuantityUnit unit)
+    {
+        var petrol = new Product(Guid.NewGuid(), "Бензин 95", "гориво", QuantityUnit.Piece);
+
+        Assert.True(petrol.IsFuel);
+        Assert.Equal(new ComparablePrice(1.50m, QuantityUnit.Litre), petrol.PriceOf(Line(40m, unit, 60m), 60m));
+    }
+
+    private static decimal Price(Product product, ReceiptLine line) => product.PriceOf(line, line.LineTotal.Amount).Amount;
 }

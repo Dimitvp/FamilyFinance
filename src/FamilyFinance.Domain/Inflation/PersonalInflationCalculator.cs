@@ -1,7 +1,9 @@
+using FamilyFinance.Domain.Receipts;
+
 namespace FamilyFinance.Domain.Inflation;
 
 /// <summary>One observed purchase: what was paid per comparable unit of a product in a month.</summary>
-public sealed record PriceObservation(Guid ProductId, DateOnly Date, decimal PricePerUnit, decimal Spent);
+public sealed record PriceObservation(PricedProduct Product, DateOnly Date, decimal PricePerUnit, decimal Spent);
 
 /// <summary>Personal price index for one month (base month = 100).</summary>
 public sealed record MonthlyIndexPoint(DateOnly Month, decimal Index, decimal MonthOverMonthChangePercent, int ComparedProducts);
@@ -13,10 +15,11 @@ public interface IPersonalInflationCalculator
 }
 
 /// <summary>
-/// Computes a chained Laspeyres-type personal price index from the user's own receipts.
-/// For each pair of consecutive months it takes the products bought in both months,
-/// weights each price relative by what was spent on that product in the earlier month,
-/// and chains the results. Products bought only once never distort the index.
+/// Computes a chained Törnqvist-type personal price index from the user's own receipts.
+/// Each product bought in a month is compared with its last known price, from whichever earlier month that is. The
+/// changes are averaged geometrically, each weighted by the product's share of the spending both then and now: with
+/// only the earlier share, stocking up during a promotion would leave the index too high once the price is back.
+/// Products bought only once, or at prices too far apart to be for the same thing, never distort the index.
 /// </summary>
 public sealed class PersonalInflationCalculator : IPersonalInflationCalculator
 {
@@ -26,62 +29,67 @@ public sealed class PersonalInflationCalculator : IPersonalInflationCalculator
     {
         ArgumentNullException.ThrowIfNull(observations);
 
-        var byMonth = observations
+        var months = observations
             .Where(o => o.PricePerUnit > 0m && o.Spent > 0m)
             .GroupBy(o => new DateOnly(o.Date.Year, o.Date.Month, 1))
-            .OrderBy(g => g.Key)
-            .Select(g => (Month: g.Key, Products: Summarize(g)))
-            .ToList();
+            .OrderBy(g => g.Key);
 
-        var result = new List<MonthlyIndexPoint>(byMonth.Count);
-        if (byMonth.Count == 0)
-        {
-            return result;
-        }
-
+        var result = new List<MonthlyIndexPoint>();
+        var lastKnown = new Dictionary<PricedProduct, MonthlyPrice>();
         var index = BaseIndex;
-        result.Add(new MonthlyIndexPoint(byMonth[0].Month, index, 0m, byMonth[0].Products.Count));
-
-        for (var i = 1; i < byMonth.Count; i++)
+        foreach (var month in months)
         {
-            var (relative, compared) = WeightedPriceRelative(byMonth[i - 1].Products, byMonth[i].Products);
+            var current = Summarize(month);
+            var changes = current
+                .Where(p => lastKnown.ContainsKey(p.Key))
+                .Select(p => new PriceChange(lastKnown[p.Key], p.Value))
+                .Where(c => SameGoods.CanCompare(c.Before.AveragePrice, c.Now.AveragePrice))
+                .ToList();
+
+            // Nothing to compare: carry the index forward unchanged rather than inventing a change.
+            var relative = changes.Count == 0 ? 1m : AverageRelative(changes);
             index *= relative;
             result.Add(new MonthlyIndexPoint(
-                byMonth[i].Month,
+                month.Key,
                 decimal.Round(index, 2),
                 decimal.Round((relative - 1m) * 100m, 2),
-                compared));
+                result.Count == 0 ? current.Count : changes.Count));
+
+            foreach (var (product, price) in current)
+            {
+                lastKnown[product] = price;
+            }
         }
 
         return result;
     }
 
     /// <summary>Average price per unit (spend-weighted) and total spend per product within a month.</summary>
-    private static Dictionary<Guid, (decimal AvgPrice, decimal Spent)> Summarize(IEnumerable<PriceObservation> monthObservations) =>
+    private static Dictionary<PricedProduct, MonthlyPrice> Summarize(IEnumerable<PriceObservation> monthObservations) =>
         monthObservations
-            .GroupBy(o => o.ProductId)
+            .GroupBy(o => o.Product)
             .ToDictionary(
                 g => g.Key,
                 g =>
                 {
                     var spent = g.Sum(o => o.Spent);
                     var units = g.Sum(o => o.Spent / o.PricePerUnit);
-                    return (spent / units, spent);
+                    return new MonthlyPrice(spent / units, spent);
                 });
 
-    private static (decimal Relative, int Compared) WeightedPriceRelative(
-        Dictionary<Guid, (decimal AvgPrice, decimal Spent)> previous,
-        Dictionary<Guid, (decimal AvgPrice, decimal Spent)> current)
+    private static decimal AverageRelative(List<PriceChange> changes)
     {
-        var common = previous.Keys.Intersect(current.Keys).ToList();
-        if (common.Count == 0)
+        var spentBefore = changes.Sum(c => c.Before.Spent);
+        var spentNow = changes.Sum(c => c.Now.Spent);
+        var logarithm = changes.Sum(c =>
         {
-            // No overlap: carry the index forward unchanged rather than inventing a change.
-            return (1m, 0);
-        }
-
-        var totalWeight = common.Sum(id => previous[id].Spent);
-        var relative = common.Sum(id => previous[id].Spent / totalWeight * (current[id].AvgPrice / previous[id].AvgPrice));
-        return (relative, common.Count);
+            var weight = ((c.Before.Spent / spentBefore) + (c.Now.Spent / spentNow)) / 2m;
+            return (double)weight * Math.Log((double)(c.Now.AveragePrice / c.Before.AveragePrice));
+        });
+        return (decimal)Math.Exp(logarithm);
     }
+
+    private sealed record MonthlyPrice(decimal AveragePrice, decimal Spent);
+
+    private sealed record PriceChange(MonthlyPrice Before, MonthlyPrice Now);
 }

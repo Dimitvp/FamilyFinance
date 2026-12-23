@@ -21,7 +21,7 @@ public sealed record ReceiptForExport(
 /// <param name="Product">The matched product, or null for a line without one.</param>
 /// <param name="ComparedPrice">The price per comparable unit used by „Цени“, or null when „Цени“ does not count the line.</param>
 public sealed record ReceiptLineForExport(
-    string RawName, decimal Quantity, QuantityUnit Unit, decimal UnitPrice, decimal Total, ProductForExport? Product, decimal? ComparedPrice);
+    string RawName, decimal Quantity, QuantityUnit Unit, decimal UnitPrice, decimal Total, ProductForExport? Product, ComparablePrice? ComparedPrice);
 
 /// <param name="PackageSize">Comparable units in one package (0.5 for a half-litre bottle).</param>
 public sealed record ProductForExport(string Name, string Group, decimal PackageSize, QuantityUnit ComparableUnit);
@@ -80,8 +80,8 @@ public sealed class ReceiptExportService(IReceiptExportQueries queries, IEnumera
         line is null ? null : UnitName(line.Unit),
         Precise(line?.UnitPrice),
         line?.Total,
-        Precise(line?.ComparedPrice),
-        line?.Product is { } product ? UnitName(product.ComparableUnit) : null,
+        Precise(line?.ComparedPrice?.Amount),
+        (line?.ComparedPrice?.Unit ?? line?.Product?.ComparableUnit) is { } unit ? UnitName(unit) : null,
         Precise(line?.Product?.PackageSize),
         receipt.Currency,
         receipt.Total,
