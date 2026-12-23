@@ -49,6 +49,7 @@
     <DataTemplate x:DataType="pvm:ShoppingListPageViewModel"><pages:ShoppingListView /></DataTemplate>
     <DataTemplate x:DataType="dvm:ReceiptDetailViewModel"><dialogs:ReceiptDetailView /></DataTemplate>
     <DataTemplate x:DataType="dvm:ReceiptEditorViewModel"><dialogs:ReceiptEditorView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:ReceiptExportViewModel"><dialogs:ReceiptExportView /></DataTemplate>
     <DataTemplate x:DataType="pvm:PensionPageViewModel"><pages:PensionView /></DataTemplate>
     <DataTemplate x:DataType="pvm:CalculatorsPageViewModel"><pages:CalculatorsView /></DataTemplate>
     <DataTemplate x:DataType="pvm:MonthlyReviewPageViewModel"><pages:MonthlyReviewView /></DataTemplate>

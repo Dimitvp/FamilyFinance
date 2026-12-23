@@ -20,7 +20,8 @@ public sealed partial class ReceiptsPageViewModel(
     IScoped<IReceiptLinkAudit> audit,
     IDialogHost dialogs,
     Func<ReceiptDetailViewModel> newDetail,
-    Func<ReceiptEditorViewModel> newEditor)
+    Func<ReceiptEditorViewModel> newEditor,
+    Func<ReceiptExportViewModel> newExport)
     : PageViewModel(state)
 {
     [ObservableProperty]
@@ -142,6 +143,15 @@ public sealed partial class ReceiptsPageViewModel(
         var editor = newEditor();
         await editor.InitializeForNewAsync(day);
         dialogs.Show(editor);
+    }
+
+    /// <summary>Asks for a period and saves its receipts with their products to a file; starts from the month shown.</summary>
+    [RelayCommand]
+    private void Export()
+    {
+        var export = newExport();
+        export.InitializeFor(State.Month);
+        dialogs.Show(export);
     }
 
     private async void Open(Guid id)

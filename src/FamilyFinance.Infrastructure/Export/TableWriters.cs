@@ -39,6 +39,7 @@ public sealed class CsvTableWriter : ITableWriter
         null => string.Empty,
         DateOnly d => d.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture),
         decimal m => m.ToString("0.00", Bulgarian),
+        PreciseNumber n => n.Value.ToString("0.00##", Bulgarian),
         IFormattable f => f.ToString(null, Bulgarian),
         _ => value.ToString() ?? string.Empty,
     };
@@ -84,6 +85,13 @@ public sealed class XlsxTableWriter : ITableWriter
                     case decimal m:
                         cell.Value = m;
                         cell.Style.NumberFormat.Format = "#,##0.00";
+                        break;
+                    case PreciseNumber n:
+                        cell.Value = n.Value;
+                        cell.Style.NumberFormat.Format = "#,##0.00##";
+                        break;
+                    case int i:
+                        cell.Value = i;
                         break;
                     case var other:
                         cell.Value = other.ToString();

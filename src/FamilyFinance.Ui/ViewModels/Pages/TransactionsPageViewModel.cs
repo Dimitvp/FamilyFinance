@@ -236,7 +236,7 @@ public sealed partial class TransactionsPageViewModel : PageViewModel
             ? Search.Build(State.Filter, DateOnly.FromDateTime(DateTime.Today))
             : new Application.Search.TransactionSearch(State.Filter, [], From: State.Month, To: State.Month.AddMonths(1).AddDays(-1));
         var name = Search.IsActive ? "Транзакции - търсене" : $"Транзакции {State.Month:yyyy-MM}";
-        var extension = format == Application.Export.ExportFormat.Excel ? "xlsx" : "csv";
+        var extension = Application.Export.ExportFormatExtensions.FileExtension(format);
         await using var file = await filePicker.SaveAsync("Износ на транзакциите", $"{name}.{extension}", extension);
         if (file is null)
         {

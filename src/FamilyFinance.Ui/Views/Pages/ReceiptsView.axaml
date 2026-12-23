@@ -33,12 +33,17 @@
           <Button Classes="ghost" Command="{Binding NextMonthCommand}"><mi:MaterialIcon Kind="ChevronRight" Width="20" Height="20" /></Button>
         </StackPanel>
       </Border>
-      <Button Classes="primary tool2" Command="{Binding AddCommand}" VerticalAlignment="Center" ToolTip.Tip="Въведи касова бележка на ръка">
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
-          <TextBlock Text="Нова бележка" />
-        </StackPanel>
-      </Button>
+      <StackPanel Classes="tool2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Button Classes="ghost" Command="{Binding ExportCommand}" Padding="12,9" ToolTip.Tip="Свали бележките с продуктите в Excel или CSV">
+          <mi:MaterialIcon Kind="TrayArrowDown" Width="20" Height="20" />
+        </Button>
+        <Button Classes="primary" Command="{Binding AddCommand}" ToolTip.Tip="Въведи касова бележка на ръка">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
+            <TextBlock Text="Нова бележка" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
     </Grid>
 
     <ScrollViewer Grid.Row="1" Padding="0,0,8,0">
