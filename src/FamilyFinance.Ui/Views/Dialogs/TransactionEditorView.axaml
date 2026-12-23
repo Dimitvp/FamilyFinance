@@ -123,7 +123,7 @@
       <Panel DockPanel.Dock="Top" IsVisible="{Binding !HasPhotos}">
         <TextBlock x:Name="NoAttachments" Text="Няма прикачени файлове." Classes="muted" FontSize="12" />
       </Panel>
-      <ScrollViewer Padding="0,0,8,0">
+      <ScrollViewer Classes="dialogform">
         <ItemsControl ItemsSource="{Binding Photos}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -166,7 +166,7 @@
       </ScrollViewer>
     </DockPanel>
 
-    <ScrollViewer Margin="0,8,0,0" Padding="0,0,8,0">
+    <ScrollViewer Classes="dialogform" Margin="0,8,0,0">
       <StackPanel>
         <Grid ColumnDefinitions="*,12,64,12,*">
           <StackPanel>

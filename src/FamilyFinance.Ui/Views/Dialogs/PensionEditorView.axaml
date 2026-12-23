@@ -13,7 +13,7 @@
     </Style>
   </UserControl.Styles>
   <!-- Scrolls when taller than the screen (a phone); otherwise just its content -->
-  <ScrollViewer Padding="0,0,8,0">
+  <ScrollViewer Classes="dialogform">
     <StackPanel>
       <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
         <TextBlock Text="{Binding Title}" Classes="h1" />
