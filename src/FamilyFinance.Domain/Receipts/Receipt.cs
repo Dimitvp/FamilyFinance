@@ -148,7 +148,16 @@ public sealed class Receipt : Entity
     public void AssignMerchant(Guid merchantId) =>
         MerchantId = merchantId == Guid.Empty ? throw new DomainException("Merchant id must not be empty.") : merchantId;
 
-    public void CorrectTotal(Money total) => Total = Guard.Positive(total, nameof(total));
+    /// <summary>The printed total. It is in the currency of the lines, so another currency is accepted only once they are cleared.</summary>
+    public void CorrectTotal(Money total)
+    {
+        if (_lines.Count > 0 && total.Currency != Total.Currency)
+        {
+            throw new CurrencyMismatchException(Total.Currency, total.Currency);
+        }
+
+        Total = Guard.Positive(total, nameof(total));
+    }
 
     public void CorrectStore(string storeName, string? storeEik, string? storeAddress)
     {

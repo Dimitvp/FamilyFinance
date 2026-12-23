@@ -61,7 +61,7 @@ public sealed partial class ReceiptDetailViewModel(
         Totals = $"Обща сума {Formats.Money(d.Total, d.Currency)}" + (d.Lines.Count == 0 ? " · без артикули"
             : IsBalanced ? " · артикулите съвпадат ✓" : $" · артикулите дават {Formats.Money(d.LinesTotal, d.Currency)}");
         Payments = d.Payments.Count == 0 ? "Не е свързана с транзакция."
-            : "Платено: " + string.Join("; ", d.Payments.Select(p => $"{p.OccurredAt:dd.MM HH:mm} {p.Account} {Formats.Money(p.Amount)}" + (string.IsNullOrWhiteSpace(p.Note) ? string.Empty : $" „{p.Note}“")));
+            : "Платено: " + string.Join("; ", d.Payments.Select(p => $"{p.OccurredAt:dd.MM HH:mm} {p.Account} {Formats.Money(p.Amount, p.Currency)}" + (string.IsNullOrWhiteSpace(p.Note) ? string.Empty : $" „{p.Note}“")));
         var problems = await scopes.RunAsync(sp => sp.GetRequiredService<IReceiptLinkAudit>().ProblemsAsync(id, CancellationToken.None));
         LinkProblems = ReceiptProblemText.Describe(problems);
         HasLinkProblems = problems.Count > 0;

@@ -16,9 +16,11 @@ public sealed partial class ReceiptPaymentRow(ReceiptPaymentChoice choice, bool 
 
     public decimal Value { get; } = choice.Amount;
 
+    public string Currency { get; } = choice.Currency;
+
     public string When { get; } = choice.OccurredAt.ToString("ddd dd.MM, HH:mm", Formats.Bulgarian);
 
-    public string Amount { get; } = Formats.Money(choice.Amount);
+    public string Amount { get; } = Formats.Money(choice.Amount, choice.Currency);
 
     public string Detail { get; } = string.Join(" · ", new[] { choice.Account, choice.Category, choice.Note }.Where(x => !string.IsNullOrWhiteSpace(x)));
 

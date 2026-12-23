@@ -43,8 +43,27 @@ public sealed class ReceiptReadingTests
     {
         var draft = ReceiptDraftParser.Parse("""{"currency": "BGN", "total": 10, "lines": [{"name": "Хляб", "total": 2}]}""", "EUR");
 
+        Assert.Equal("BGN", draft.Currency);
         Assert.Equal(2, draft.Notes.Count);
         Assert.Null(draft.Date);
+    }
+
+    [Theory]
+    [InlineData("RON", "RON")]
+    [InlineData("ron", "RON")]
+    [InlineData("lei", "RON")]
+    [InlineData("лв.", "BGN")]
+    [InlineData("€", "EUR")]
+    public void Parse_TellsTheCurrency_ByItsCodeOrByWhatIsPrinted(string printed, string expected) =>
+        Assert.Equal(expected, ReceiptDraftParser.Parse($$"""{"currency": "{{printed}}", "total": 2}""", "EUR").Currency);
+
+    [Fact]
+    public void Parse_AsksForTheCurrency_WhenItIsNotKnown()
+    {
+        var draft = ReceiptDraftParser.Parse("""{"currency": "монети", "total": 2}""", "EUR");
+
+        Assert.Null(draft.Currency);
+        Assert.Contains("монети", Assert.Single(draft.Notes), StringComparison.Ordinal);
     }
 
     [Fact]

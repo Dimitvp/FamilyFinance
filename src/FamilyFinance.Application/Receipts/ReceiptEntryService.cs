@@ -20,6 +20,7 @@ public sealed record ReceiptLineInput(string Product, decimal Quantity, Quantity
 /// <param name="OwnerMemberId">Whose purchase it is when no payment is chosen (null = the whole household).</param>
 /// <param name="PaymentIds">The expenses that paid it; the receipt takes their owner.</param>
 /// <param name="NewPhotos">Local files to keep with the receipt (the photo it was read from).</param>
+/// <param name="Currency">The currency printed on the receipt; null keeps a saved receipt's own and is the base currency for a new one.</param>
 public sealed record ReceiptInput(
     string Store,
     DateTimeOffset IssuedAt,
@@ -27,7 +28,8 @@ public sealed record ReceiptInput(
     Guid? OwnerMemberId,
     IReadOnlyList<ReceiptLineInput> Lines,
     IReadOnlyList<Guid> PaymentIds,
-    IReadOnlyList<string>? NewPhotos = null)
+    IReadOnlyList<string>? NewPhotos = null,
+    string? Currency = null)
 {
     public decimal LinesTotal => Lines.Sum(l => l.Total);
 
@@ -65,7 +67,8 @@ public sealed class ReceiptEntryService(
                 l.ProductId is { } pid && catalog.Find(pid) is { } p ? p.Category : null))
             .ToList();
         var total = receipt.Total.Amount == lines.Sum(l => l.Total) ? (decimal?)null : receipt.Total.Amount;
-        return new ReceiptInput(receipt.StoreName, receipt.IssuedAt, total, receipt.Owner.MemberId, lines, [.. paidBy.Select(t => t.Id)]);
+        return new ReceiptInput(receipt.StoreName, receipt.IssuedAt, total, receipt.Owner.MemberId, lines, [.. paidBy.Select(t => t.Id)],
+            Currency: receipt.Total.Currency.Code);
     }
 
     /// <summary>Saves a new receipt (<paramref name="receiptId"/> null) or rewrites an existing one. Returns its id.</summary>
@@ -74,7 +77,10 @@ public sealed class ReceiptEntryService(
         ArgumentNullException.ThrowIfNull(input);
         Validate(input);
 
-        var currency = baseCurrency.Value;
+        var existing = receiptId is { } id
+            ? await receipts.GetAsync(id, cancellationToken).ConfigureAwait(false) ?? throw new NotFoundException("Receipt", id)
+            : null;
+        var currency = input.Currency is { } code ? new Currency(code) : existing?.Total.Currency ?? baseCurrency.Value;
         var total = new Money(input.EffectiveTotal, currency);
         var store = input.Store.Trim();
         var payments = await PaymentsAsync(input.PaymentIds, cancellationToken).ConfigureAwait(false);
@@ -82,14 +88,14 @@ public sealed class ReceiptEntryService(
             ?? (input.OwnerMemberId is { } member ? Ownership.Of(member) : Ownership.Shared);
 
         Receipt receipt;
-        if (receiptId is { } id)
+        if (existing is not null)
         {
-            receipt = await receipts.GetAsync(id, cancellationToken).ConfigureAwait(false) ?? throw new NotFoundException("Receipt", id);
+            receipt = existing;
             receipt.CorrectStore(store, receipt.StoreEik, receipt.StoreAddress);
             receipt.CorrectDate(input.IssuedAt);
+            receipt.ClearLines();
             receipt.CorrectTotal(total);
             receipt.ChangeOwner(owner);
-            receipt.ClearLines();
         }
         else
         {

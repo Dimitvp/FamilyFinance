@@ -109,8 +109,12 @@
       <Grid ColumnDefinitions="Auto,*" Margin="0,12,0,0">
         <StackPanel>
           <TextBlock Text="Обща сума" Classes="label" Margin="0,0,0,4" />
-          <TextBox Text="{Binding Lines.Total}" PlaceholderText="{Binding Lines.TotalHint}" Width="140" FontWeight="SemiBold" TextAlignment="Right"
-                   ToolTip.Tip="Пиши я само ако на бележката е друга от сбора на продуктите" />
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBox Text="{Binding Lines.Total}" PlaceholderText="{Binding Lines.TotalHint}" Width="110" FontWeight="SemiBold" TextAlignment="Right"
+                     ToolTip.Tip="Пиши я само ако на бележката е друга от сбора на продуктите" />
+            <ComboBox ItemsSource="{Binding Lines.Currencies}" SelectedItem="{Binding Lines.Currency}" Width="86"
+                      ToolTip.Tip="Валутата на бележката. Важи и за цените на продуктите" />
+          </StackPanel>
         </StackPanel>
         <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Bottom" Spacing="2">
           <TextBlock Text="{Binding Lines.Summary}" Classes="muted" TextWrapping="Wrap" />
@@ -118,6 +122,8 @@
                      TextWrapping="Wrap" IsVisible="{Binding Lines.TotalDiffers}" />
         </StackPanel>
       </Grid>
+      <TextBlock Text="В друга валута - не влиза в „Цени“ и в личната инфлация." Classes="muted" FontSize="12" TextWrapping="Wrap"
+                 Margin="0,6,0,0" IsVisible="{Binding Lines.IsForeign}" />
       <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
                  IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,14,0,0">
