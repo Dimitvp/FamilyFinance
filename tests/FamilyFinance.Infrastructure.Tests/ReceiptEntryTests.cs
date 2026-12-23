@@ -301,6 +301,27 @@ public sealed class ReceiptEntryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Search_FindsByTheMergedStoreName_ByTheReceiptsOwnText_AndByProduct_FromEveryMonth()
+    {
+        var service = Service();
+        var november = await service.SaveAsync(null, Input([]), CancellationToken.None);
+        var july = await service.SaveAsync(null, Input([], store: "Ябълка ЕООД") with { IssuedAt = Noon.AddMonths(-4) }, CancellationToken.None);
+        var merchant = new Merchant(Guid.NewGuid(), "Плод и зеленчук");
+        _db.Add(merchant);
+        (await _db.Receipts.SingleAsync(r => r.Id == july)).AssignMerchant(merchant.Id);
+        await _db.SaveChangesAsync();
+
+        async Task<IReadOnlyList<FoundReceipt>> Found(string text) => await Queries().SearchAsync(text, OwnerFilter.Everyone, CancellationToken.None);
+
+        Assert.Equal([november, july], (await Found("ябълка")).Select(f => f.Receipt.Id));
+        Assert.Equal(july, Assert.Single(await Found("зеленчук")).Receipt.Id);
+        var milk = await Found("мляко");
+        Assert.Equal([november, july], milk.Select(f => f.Receipt.Id));
+        Assert.All(milk, f => Assert.Equal(["Мляко 1 л"], f.Products));
+        Assert.Empty(await Found("бира"));
+    }
+
+    [Fact]
     public async Task Suspicious_ListsReceiptsWhosePaymentsDontAddUpOrAreHoursAway_AndLeavesTheLinksAlone()
     {
         var service = Service();

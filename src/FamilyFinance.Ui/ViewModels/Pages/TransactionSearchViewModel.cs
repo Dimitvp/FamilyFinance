@@ -40,9 +40,8 @@ public sealed record AccountChoice(Guid? Id, string Name)
 /// </summary>
 public sealed partial class TransactionSearchViewModel : ViewModelBase
 {
-    private static readonly TimeSpan Debounce = TimeSpan.FromMilliseconds(300);
     private readonly IScopeRunner _scopes;
-    private int _version;
+    private readonly Debouncer _debouncer;
     private bool _lookupsLoaded;
     private bool _suspended;
 
@@ -59,9 +58,10 @@ public sealed partial class TransactionSearchViewModel : ViewModelBase
     [ObservableProperty] private string _amountMin = string.Empty;
     [ObservableProperty] private string _amountMax = string.Empty;
 
-    public TransactionSearchViewModel(IScopeRunner scopes)
+    public TransactionSearchViewModel(IScopeRunner scopes, TimeProvider time)
     {
         _scopes = scopes;
+        _debouncer = new Debouncer(time, () => Changed?.Invoke(this, EventArgs.Empty));
         _period = Periods[0];
         PropertyChanged += OnAnyChanged;
     }
@@ -212,7 +212,7 @@ public sealed partial class TransactionSearchViewModel : ViewModelBase
         }
 
         RaiseDerived();
-        _ = RaiseChangedLaterAsync();
+        _ = _debouncer.RunLaterAsync();
     }
 
     private void RaiseDerived()
@@ -221,15 +221,5 @@ public sealed partial class TransactionSearchViewModel : ViewModelBase
         OnPropertyChanged(nameof(FilterCount));
         OnPropertyChanged(nameof(HasFilters));
         OnPropertyChanged(nameof(IsActive));
-    }
-
-    private async Task RaiseChangedLaterAsync()
-    {
-        var version = ++_version;
-        await Task.Delay(Debounce);
-        if (version == _version)
-        {
-            Changed?.Invoke(this, EventArgs.Empty); // only the last edit within the window searches
-        }
     }
 }
