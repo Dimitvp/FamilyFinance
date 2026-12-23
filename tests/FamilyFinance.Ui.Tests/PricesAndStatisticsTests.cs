@@ -1,4 +1,8 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using FamilyFinance.Ui.ViewModels.Dialogs;
 using FamilyFinance.Ui.ViewModels.Pages;
 
@@ -26,6 +30,58 @@ public sealed class PricesAndStatisticsTests
 
         await app.ClickTextAsync(store);
         Assert.False(app.Shows("тук · другаде"));
+    }
+
+    [AvaloniaFact]
+    public async Task OpenedStores_ScrollToTheirLastProduct_AndLeaveTheProductListInPlace()
+    {
+        await using var app = await AppUnderTest.StartAsync(AppUnderTest.Computer);
+        await app.OpenPageAsync("Цени");
+        var page = Assert.IsType<PricesPageViewModel>(app.Shell.CurrentPage);
+        var products = Named<Border>(app, "ProductList");
+        var heightBefore = products.Bounds.Height;
+
+        foreach (var store in page.Stores)
+        {
+            store.ToggleCommand.Execute(null);
+        }
+
+        await AppUnderTest.SettleAsync();
+        var stores = Named<ScrollViewer>(app, "StoreList");
+        Assert.True(stores.Extent.Height > stores.Viewport.Height, "Отворените магазини трябва да са повече, отколкото се събират.");
+        Assert.InRange(products.Bounds.Height, heightBefore * 0.7, heightBefore);
+        Assert.True(products.TranslatePoint(new Point(0, products.Bounds.Height), app.Window)!.Value.Y <= app.Window.Height);
+
+        var overStores = stores.TranslatePoint(new Point(stores.Bounds.Width / 2, stores.Bounds.Height / 2), app.Window)!.Value;
+        app.Window.MouseWheel(overStores, new Vector(0, -100));
+        await AppUnderTest.SettleAsync();
+
+        Assert.Equal(stores.Extent.Height - stores.Viewport.Height, stores.Offset.Y, tolerance: 1);
+        app.Snap("computer-prices-stores-scrolled");
+    }
+
+    [AvaloniaFact]
+    public async Task OnAPhone_OpenedStoresGrow_AndThePageScrolls()
+    {
+        await using var app = await AppUnderTest.StartAsync(AppUnderTest.Phone);
+        await app.OpenPageAsync("Цени");
+        var page = Assert.IsType<PricesPageViewModel>(app.Shell.CurrentPage);
+        foreach (var store in page.Stores)
+        {
+            store.ToggleCommand.Execute(null);
+        }
+
+        await AppUnderTest.SettleAsync();
+
+        var stores = Named<ScrollViewer>(app, "StoreList");
+        Assert.Equal(stores.Extent.Height, stores.Viewport.Height, tolerance: 1);
+        var body = Named<ScrollViewer>(app, "Body");
+        Assert.True(body.Extent.Height > body.Viewport.Height);
+        var overStores = stores.TranslatePoint(new Point(stores.Bounds.Width / 2, 100), app.Window)!.Value;
+        app.Window.MouseWheel(overStores, new Vector(0, -2));
+        await AppUnderTest.SettleAsync();
+        Assert.True(body.Offset.Y > 0);
+        app.Snap("phone-prices-stores-open");
     }
 
     [AvaloniaFact]
@@ -67,9 +123,12 @@ public sealed class PricesAndStatisticsTests
     }
 
     private static ReceiptDetailViewModel? FindReceipt(AppUnderTest app) =>
-        Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(app.Window)
-            .OfType<Avalonia.Controls.Control>()
+        app.Window.GetVisualDescendants()
+            .OfType<Control>()
             .Select(c => c.DataContext)
             .OfType<ReceiptDetailViewModel>()
             .FirstOrDefault();
+
+    private static T Named<T>(AppUnderTest app, string name) where T : Control =>
+        app.Window.GetVisualDescendants().OfType<T>().Single(c => c.Name == name && c.IsEffectivelyVisible);
 }
