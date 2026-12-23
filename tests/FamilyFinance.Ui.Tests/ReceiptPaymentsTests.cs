@@ -69,7 +69,7 @@ public sealed class ReceiptPaymentsTests
         var match = Choice(23.40m);
         payments.Show([Choice(10m), match, Choice(23.40m, daysLater: 1)]);
 
-        payments.ChooseTheOnlyPaymentOf(23.40m, DateOnly.FromDateTime(Saturday.DateTime));
+        payments.ChooseTheOnlyPaymentOf(23.40m, "EUR", DateOnly.FromDateTime(Saturday.DateTime));
 
         Assert.Equal([match.Id], payments.ChosenIds);
     }
@@ -80,7 +80,7 @@ public sealed class ReceiptPaymentsTests
         var payments = new ReceiptPaymentsViewModel();
         payments.Show([Choice(23.40m), Choice(23.40m)]);
 
-        payments.ChooseTheOnlyPaymentOf(23.40m, DateOnly.FromDateTime(Saturday.DateTime));
+        payments.ChooseTheOnlyPaymentOf(23.40m, "EUR", DateOnly.FromDateTime(Saturday.DateTime));
 
         Assert.Empty(payments.ChosenIds);
     }
@@ -92,7 +92,7 @@ public sealed class ReceiptPaymentsTests
         var linked = Choice(5m, isLinked: true);
         payments.Show([linked, Choice(23.40m)]);
 
-        payments.ChooseTheOnlyPaymentOf(23.40m, DateOnly.FromDateTime(Saturday.DateTime));
+        payments.ChooseTheOnlyPaymentOf(23.40m, "EUR", DateOnly.FromDateTime(Saturday.DateTime));
 
         Assert.Equal([linked.Id], payments.ChosenIds);
     }
@@ -103,9 +103,30 @@ public sealed class ReceiptPaymentsTests
         var payments = new ReceiptPaymentsViewModel();
         payments.Show([Choice(23.40m, paysAnother: new ReceiptLabel("Аптека Лайка", Saturday, 23.40m, "EUR"))]);
 
-        payments.ChooseTheOnlyPaymentOf(23.40m, DateOnly.FromDateTime(Saturday.DateTime));
+        payments.ChooseTheOnlyPaymentOf(23.40m, "EUR", DateOnly.FromDateTime(Saturday.DateTime));
 
         Assert.Empty(payments.ChosenIds);
+    }
+
+    [Fact]
+    public void AnExpenseWithTheSameNumber_InAnotherCurrency_IsNotTicked()
+    {
+        var payments = new ReceiptPaymentsViewModel();
+        payments.Show([Choice(23.40m)]);
+
+        payments.ChooseTheOnlyPaymentOf(23.40m, "RON", DateOnly.FromDateTime(Saturday.DateTime));
+
+        Assert.Empty(payments.ChosenIds);
+    }
+
+    [Fact]
+    public void AnExpenseFromAnAccountInAnotherCurrency_ShowsThatCurrency()
+    {
+        var payments = new ReceiptPaymentsViewModel();
+
+        payments.Show([Choice(74m, currency: "RON")]);
+
+        Assert.Equal("74,00 RON", payments.Rows[0].Amount);
     }
 
     [Fact]
@@ -120,6 +141,6 @@ public sealed class ReceiptPaymentsTests
         Assert.Empty(payments.Rows[1].PaysAnotherText);
     }
 
-    private static ReceiptPaymentChoice Choice(decimal amount, bool isLinked = false, int daysLater = 0, ReceiptLabel? paysAnother = null) =>
-        new(Guid.NewGuid(), Saturday.AddDays(daysLater), "Карта", amount, "Храна", null, isLinked, paysAnother);
+    private static ReceiptPaymentChoice Choice(decimal amount, bool isLinked = false, int daysLater = 0, ReceiptLabel? paysAnother = null, string currency = "EUR") =>
+        new(Guid.NewGuid(), Saturday.AddDays(daysLater), "Карта", amount, currency, "Храна", null, isLinked, paysAnother);
 }

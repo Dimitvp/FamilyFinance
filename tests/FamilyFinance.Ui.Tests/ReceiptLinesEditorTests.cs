@@ -102,6 +102,19 @@ public sealed class ReceiptLinesEditorTests
         Assert.Equal(4.80m, lines.LinesTotal);
     }
 
+    [Fact]
+    public void ChoosingTheCurrency_ShowsTheSumInIt()
+    {
+        var lines = Editor(("Кафе", 2m, 11.50m));
+        Assert.False(lines.IsForeign);
+
+        lines.Choose("RON");
+
+        Assert.True(lines.IsForeign);
+        Assert.Contains("RON", lines.Currencies);
+        Assert.EndsWith("23,00 RON", lines.Summary, StringComparison.Ordinal);
+    }
+
     private static ReceiptLinesEditorViewModel Editor(params (string Product, decimal Quantity, decimal Price)[] items)
     {
         var lines = new ReceiptLinesEditorViewModel();

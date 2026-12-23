@@ -28,10 +28,15 @@ public static class ReceiptDraftParser
         }
 
         var total = Number(root, "total");
-        var currency = Text(root, "currency");
-        if (currency is not null && !string.Equals(currency, baseCurrency, StringComparison.OrdinalIgnoreCase))
+        var printedCurrency = Text(root, "currency");
+        var currency = CurrencyCode(printedCurrency);
+        if (printedCurrency is not null && currency is null)
         {
-            notes.Add($"Сумите са прочетени в {currency}, а приложението води {baseCurrency} - провери ги.");
+            notes.Add($"Валутата „{printedCurrency}“ не е позната - избери я до общата сума.");
+        }
+        else if (currency is not null && !string.Equals(currency, baseCurrency, StringComparison.OrdinalIgnoreCase))
+        {
+            notes.Add($"Бележката е в {currency}, а не в {baseCurrency} - провери валутата до общата сума.");
         }
 
         var linesTotal = lines.Sum(l => l.Total);
@@ -40,7 +45,7 @@ public static class ReceiptDraftParser
             notes.Add($"Продуктите дават {linesTotal.ToString("0.00", CultureInfo.InvariantCulture)}, а общата сума е {printed.ToString("0.00", CultureInfo.InvariantCulture)} - може да има пропуснат ред.");
         }
 
-        return new ReceiptDraft(Text(root, "store"), Date(root), Time(root), total, lines, notes);
+        return new ReceiptDraft(Text(root, "store"), Date(root), Time(root), total, currency, lines, notes);
     }
 
     /// <summary>A discount (negative total) is taken off the product above it; other lines become rows.</summary>
@@ -66,6 +71,17 @@ public static class ReceiptDraftParser
         decimal? typed = lineTotal is { } t && t != computed ? t : null;
         lines.Add(new ReceiptLineInput(name.Trim(), quantity, Unit(Text(item, "unit")), Math.Max(0m, unitPrice), typed));
     }
+
+    /// <summary>The ISO code, also when the model answers with what is printed ("lei", "лв."); null when it is neither.</summary>
+    private static string? CurrencyCode(string? printed) => printed?.Trim().TrimEnd('.').ToUpperInvariant() switch
+    {
+        null => null,
+        "€" or "EURO" or "ЕВРО" => "EUR",
+        "LEI" or "LEU" or "ЛЕИ" => "RON",
+        "ЛВ" or "ЛЕВА" => "BGN",
+        { Length: 3 } code when code.All(char.IsAsciiLetterUpper) => code,
+        _ => null,
+    };
 
     private static QuantityUnit Unit(string? unit) => unit?.Trim().ToLowerInvariant() switch
     {

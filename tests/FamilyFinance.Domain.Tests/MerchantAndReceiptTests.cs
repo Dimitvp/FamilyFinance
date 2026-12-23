@@ -32,6 +32,20 @@ public sealed class MerchantAndReceiptTests
     }
 
     [Fact]
+    public void Receipt_TotalInAnotherCurrencyThanItsLines_IsRejected()
+    {
+        var receipt = new Receipt(Guid.NewGuid(), "Кафене", DateTimeOffset.Now, Money.Eur(23m), Ownership.Shared);
+        receipt.AddLine("Лате", 1m, QuantityUnit.Piece, Money.Eur(23m), Money.Eur(23m));
+        var lei = new Money(23m, Currency.Ron);
+
+        Assert.Throws<CurrencyMismatchException>(() => receipt.CorrectTotal(lei));
+
+        receipt.ClearLines();
+        receipt.CorrectTotal(lei);
+        Assert.Equal(lei, receipt.Total);
+    }
+
+    [Fact]
     public void Receipt_PaidFromTwoAccounts_IsLinkedToBothExpenses()
     {
         // Lidl 10.11: 112.61 paid as 75.00 meal vouchers + 37.61 card.

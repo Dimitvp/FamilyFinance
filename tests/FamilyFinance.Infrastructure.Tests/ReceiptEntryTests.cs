@@ -126,6 +126,50 @@ public sealed class ReceiptEntryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ChoosingThePaymentOfAReceiptInLei_KeepsItInLei()
+    {
+        var payment = await ExpenseAsync(Noon, 1.30m, Ownership.Shared);
+        var id = await Service().SaveAsync(null, Input([]) with { Currency = "RON" }, CancellationToken.None);
+
+        var opened = await Service().GetAsync(id, CancellationToken.None);
+        await Service().SaveAsync(id, opened with { PaymentIds = [payment.Id] }, CancellationToken.None);
+
+        Assert.Equal("RON", opened.Currency);
+        await AssertCurrencyAsync(id, Currency.Ron);
+    }
+
+    [Fact]
+    public async Task Save_WithoutACurrency_KeepsTheReceiptsOwn()
+    {
+        var id = await Service().SaveAsync(null, Input([]) with { Currency = "RON" }, CancellationToken.None);
+
+        await Service().SaveAsync(id, Input([]), CancellationToken.None);
+
+        await AssertCurrencyAsync(id, Currency.Ron);
+    }
+
+    [Fact]
+    public async Task AReceiptSavedInEuroByMistake_IsCorrectedToLei_WithTheSameAmounts()
+    {
+        var id = await Service().SaveAsync(null, Input([]), CancellationToken.None);
+        await AssertCurrencyAsync(id, Currency.Eur);
+
+        var opened = await Service().GetAsync(id, CancellationToken.None);
+        await Service().SaveAsync(id, opened with { Currency = "RON" }, CancellationToken.None);
+
+        await AssertCurrencyAsync(id, Currency.Ron);
+    }
+
+    private async Task AssertCurrencyAsync(Guid receiptId, Currency currency)
+    {
+        _db.ChangeTracker.Clear();
+        var receipt = await _db.Receipts.Include(r => r.Lines).SingleAsync(r => r.Id == receiptId);
+        Assert.Equal(new Money(6.00m, currency), receipt.Total);
+        Assert.Equal(2, receipt.Lines.Count);
+        Assert.All(receipt.Lines, l => Assert.Equal((currency, currency), (l.UnitPrice.Currency, l.LineTotal.Currency)));
+    }
+
+    [Fact]
     public async Task Save_UsesTheKnownMerchant_WhenTheStoreNameContainsItsAlias()
     {
         var chain = new Merchant(Guid.NewGuid(), "Верига Круша");

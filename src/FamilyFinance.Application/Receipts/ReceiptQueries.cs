@@ -11,14 +11,14 @@ public sealed record ReceiptLineView(Guid Id, int Position, string RawName, Guid
 /// <summary>An expense a receipt can be attached to; <paramref name="IsLinked"/> when it already pays this one.</summary>
 /// <param name="PaysAnother">The other receipt this expense already pays, or null when it is free. Choosing it moves it to this receipt.</param>
 public sealed record ReceiptPaymentChoice(
-    Guid Id, DateTimeOffset OccurredAt, string Account, decimal Amount, string Category, string? Note, bool IsLinked, ReceiptLabel? PaysAnother = null);
+    Guid Id, DateTimeOffset OccurredAt, string Account, decimal Amount, string Currency, string Category, string? Note, bool IsLinked, ReceiptLabel? PaysAnother = null);
 
 /// <summary>A receipt as named next to the expense that pays it: store, local issue time and total.</summary>
 public sealed record ReceiptLabel(string Store, DateTimeOffset IssuedAt, decimal Total, string Currency);
 
 public sealed record ReceiptSuggestions(IReadOnlyList<string> Stores, IReadOnlyList<string> Products);
 
-public sealed record ReceiptPaymentView(DateTimeOffset OccurredAt, string Account, decimal Amount, string? Note);
+public sealed record ReceiptPaymentView(DateTimeOffset OccurredAt, string Account, decimal Amount, string Currency, string? Note);
 
 /// <param name="PaymentsChecked">The user marked the payments as right although they don't match the receipt.</param>
 public sealed record ReceiptDetail(

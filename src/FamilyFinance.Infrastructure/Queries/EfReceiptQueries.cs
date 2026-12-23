@@ -65,7 +65,7 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
         var products = await db.Products.AsNoTracking().Where(p => productIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.Name, cancellationToken).ConfigureAwait(false);
         var accounts = await db.Accounts.AsNoTracking().ToDictionaryAsync(a => a.Id, a => a.Name, cancellationToken).ConfigureAwait(false);
         var payments = (await db.Transactions.AsNoTracking().Where(t => t.ReceiptId == id).ToListAsync(cancellationToken).ConfigureAwait(false))
-            .Select(t => new ReceiptPaymentView(TimeZoneInfo.ConvertTime(t.OccurredAt, timeZone), accounts.GetValueOrDefault(t.AccountId, "?"), t.Amount.Amount, t.Note))
+            .Select(t => new ReceiptPaymentView(TimeZoneInfo.ConvertTime(t.OccurredAt, timeZone), accounts.GetValueOrDefault(t.AccountId, "?"), t.Amount.Amount, t.Amount.Currency.Code, t.Note))
             .ToList();
 
         return new ReceiptDetail(
@@ -108,6 +108,7 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
                 x.Local,
                 accounts.GetValueOrDefault(x.Transaction.AccountId, "?"),
                 x.Transaction.Amount.Amount,
+                x.Transaction.Amount.Currency.Code,
                 x.Transaction.CategoryId is { } c ? categories.GetValueOrDefault(c, string.Empty) : string.Empty,
                 x.Transaction.Note,
                 receiptId is not null && x.Transaction.ReceiptId == receiptId,
