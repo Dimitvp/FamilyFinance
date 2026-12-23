@@ -32,6 +32,56 @@ public sealed class MerchantAndReceiptTests
     }
 
     [Fact]
+    public void Merchant_Renamed_IsStillKnownByItsFormerName()
+    {
+        var shop = new Merchant(Guid.NewGuid(), "Патеончето");
+
+        shop.Rename("Патрончето");
+
+        Assert.Equal("Патрончето", shop.DisplayName);
+        Assert.True(shop.IsNamed("патеончето"));
+    }
+
+    [Fact]
+    public void Merchant_RenamedOnlyInCase_GetsNoAlias()
+    {
+        var shop = new Merchant(Guid.NewGuid(), "хеликон");
+
+        shop.Rename("Хеликон");
+
+        Assert.Equal("Хеликон", shop.DisplayName);
+        Assert.Empty(shop.Aliases);
+    }
+
+    [Fact]
+    public void Merchant_Absorb_TakesTheOthersNames_AndOnlyTheDataItLacks()
+    {
+        var category = Guid.NewGuid();
+        var keep = new Merchant(Guid.NewGuid(), "Ябълка", "Ябълка ЕООД");
+        var other = new Merchant(Guid.NewGuid(), "Ябалка", "Круша ООД", "123456789");
+        other.AddAlias("YABALKA SOFIA", MerchantAliasSource.BankStatement);
+        other.SetDefaultCategory(category);
+
+        keep.Absorb(other);
+
+        Assert.All(["Ябалка", "Круша ООД", "YABALKA SOFIA"], name => Assert.True(keep.IsNamed(name)));
+        Assert.Equal(("Ябълка", "Ябълка ЕООД", "123456789", category), (keep.DisplayName, keep.LegalName, keep.Eik, keep.DefaultCategoryId));
+    }
+
+    [Fact]
+    public void FindKnownAs_PrefersTheExactName_OverAnAliasInsideTheText()
+    {
+        var chain = new Merchant(Guid.NewGuid(), "Ягода");
+        chain.AddAlias("Ягода", MerchantAliasSource.Receipt);
+        var corner = new Merchant(Guid.NewGuid(), "Магазин Ягода");
+        Merchant[] all = [chain, corner];
+
+        Assert.Same(corner, all.FindKnownAs("магазин ягода "));
+        Assert.Same(chain, all.FindKnownAs("Ягода (Младост)"));
+        Assert.Null(all.FindKnownAs("Малина"));
+    }
+
+    [Fact]
     public void Receipt_PaidFromTwoAccounts_IsLinkedToBothExpenses()
     {
         // Lidl 10.11: 112.61 paid as 75.00 meal vouchers + 37.61 card.

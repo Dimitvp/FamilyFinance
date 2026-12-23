@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="using:Material.Icons.Avalonia"
+             xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
+             x:Class="FamilyFinance.Ui.Views.Dialogs.StoreNamesView"
+             x:DataType="d:StoreNamesViewModel">
+  <UserControl.Styles>
+    <!-- Phone: the dialog scrolls as one, so the list keeps a height of its own and the name stays near it -->
+    <Style Selector="Grid.compact ScrollViewer#StoreList"><Setter Property="MaxHeight" Value="380" /></Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+      <TextBlock Text="{Binding Title}" Classes="h1" VerticalAlignment="Center" TextWrapping="Wrap" />
+      <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
+    </Grid>
+    <TextBlock DockPanel.Dock="Top" Classes="muted" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"
+               Text="Избери един магазин, за да поправиш името му, или няколко, които са един и същ, за да ги слееш. Бележките и плащанията не се променят." />
+    <TextBox DockPanel.Dock="Top" Text="{Binding Search}" PlaceholderText="Търси магазин" Margin="0,0,0,10" />
+
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Text="{Binding Message}" FontWeight="SemiBold" TextWrapping="Wrap"
+                 IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <StackPanel Spacing="8" IsVisible="{Binding HasChosen}">
+        <TextBlock Text="Име от сега нататък" Classes="muted" FontSize="12" />
+        <ItemsControl ItemsSource="{Binding Chosen}" IsVisible="{Binding CanPickName}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="d:StoreNameRow">
+              <Button Command="{Binding $parent[UserControl].((d:StoreNamesViewModel)DataContext).PickNameCommand}" CommandParameter="{Binding}"
+                      Margin="0,0,6,6" Padding="10,5" ToolTip.Tip="Използвай това име">
+                <TextBlock Text="{Binding Name}" FontSize="12" TextWrapping="Wrap" />
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBox Text="{Binding NewName}" PlaceholderText="Име на магазина" MaxLength="150" />
+        <TextBlock Text="{Binding Note}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+          <Button Content="Изчисти избора" Command="{Binding ClearChosenCommand}" />
+          <Button Classes="primary" Content="{Binding ApplyText}" Command="{Binding ApplyCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </StackPanel>
+
+    <ScrollViewer x:Name="StoreList" Padding="0,0,16,0">
+      <StackPanel>
+        <ItemsControl ItemsSource="{Binding Stores}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="d:StoreNameRow">
+              <CheckBox IsChecked="{Binding IsChosen}" HorizontalAlignment="Stretch" Padding="8,6" Margin="0,0,0,2">
+                <StackPanel>
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding OtherNames}" Classes="muted" FontSize="12" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                             IsVisible="{Binding HasOtherNames}" />
+                </StackPanel>
+              </CheckBox>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Content="{Binding MoreText}" Command="{Binding ShowMoreCommand}" IsVisible="{Binding HasMore}" HorizontalAlignment="Center" Margin="0,6" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

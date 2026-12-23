@@ -153,6 +153,9 @@ public interface IReceiptRepository
     /// <summary>Receipts with a line counted as the product, lines included.</summary>
     Task<IReadOnlyList<Receipt>> WithProductAsync(Guid productId, CancellationToken cancellationToken);
 
+    /// <summary>Receipts from any of the given merchants, without their lines.</summary>
+    Task<IReadOnlyList<Receipt>> WithMerchantsAsync(IReadOnlyCollection<Guid> merchantIds, CancellationToken cancellationToken);
+
     void Add(Receipt receipt);
 
     void Remove(Receipt receipt);
@@ -184,6 +187,8 @@ public interface IMerchantRepository
     Task<IReadOnlyList<Merchant>> WithDefaultCategoryAsync(Guid categoryId, CancellationToken cancellationToken);
 
     void Add(Merchant merchant);
+
+    void Remove(Merchant merchant);
 }
 
 public interface IUnitOfWork

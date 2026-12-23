@@ -307,22 +307,15 @@ public sealed class ReceiptEntryTests : IAsyncLifetime
         Assert.Single(await audit.FindSuspiciousAsync(OwnerFilter.Everyone, CancellationToken.None));
     }
 
-    /// <summary>Stores nothing; the key is made from the file name so the test can see which photo was kept.</summary>
-    private sealed class KeyOnlyAttachments : FamilyFinance.Application.Abstractions.IAttachmentStore
+    [Fact]
+    public async Task Suggestions_AfterStoresAreMerged_OfferOnlyTheNameInUse()
     {
-        public Task<string> AddAsync(string sourcePath, CancellationToken cancellationToken) =>
-            Task.FromResult("key-" + Path.GetFileName(sourcePath));
+        await Service().SaveAsync(null, Input([]), CancellationToken.None);
+        await Service().SaveAsync(null, Input([], store: "При Мими"), CancellationToken.None);
+        var stores = await _db.Merchants.Select(m => m.Id).ToListAsync();
 
-        public Task<bool> AddKeepingNameAsync(string sourcePath, CancellationToken cancellationToken) => Task.FromResult(true);
+        await new StoreNameService(new MerchantRepository(_db), new ReceiptRepository(_db), _db).UseNameAsync(stores, "Магазин Ябълка", CancellationToken.None);
 
-        public Task SaveAsync(string key, Stream content, CancellationToken cancellationToken) => Task.CompletedTask;
-
-        public bool Exists(string key) => true;
-
-        public string? PathOf(string key) => null;
-
-        public void Delete(string key)
-        {
-        }
+        Assert.Equal(["Магазин Ябълка"], (await Queries().SuggestionsAsync(CancellationToken.None)).Stores);
     }
 }

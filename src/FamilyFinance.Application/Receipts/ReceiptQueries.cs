@@ -109,7 +109,7 @@ public interface IReceiptQueries
     /// <summary>The receipt this transaction pays, or null when it pays none (or the receipt is gone).</summary>
     Task<ReceiptLabel?> ReceiptPaidByAsync(Guid transactionId, CancellationToken cancellationToken);
 
-    /// <summary>Names to suggest while typing: stores (merchants and store names) and products.</summary>
+    /// <summary>Names to suggest while typing: stores (each by its one name; the text of a receipt only when it has no merchant) and products.</summary>
     Task<ReceiptSuggestions> SuggestionsAsync(CancellationToken cancellationToken);
 }
 

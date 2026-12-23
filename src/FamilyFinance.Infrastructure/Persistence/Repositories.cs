@@ -206,6 +206,9 @@ internal sealed class ReceiptRepository(FinanceDbContext db) : IReceiptRepositor
     public async Task<IReadOnlyList<Receipt>> WithProductAsync(Guid productId, CancellationToken cancellationToken) =>
         await db.Receipts.Include(r => r.Lines).Where(r => r.Lines.Any(l => l.ProductId == productId)).ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<Receipt>> WithMerchantsAsync(IReadOnlyCollection<Guid> merchantIds, CancellationToken cancellationToken) =>
+        await db.Receipts.Where(r => r.MerchantId != null && merchantIds.Contains(r.MerchantId.Value)).ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public void Add(Receipt receipt) => db.Receipts.Add(receipt);
 
     public void Remove(Receipt receipt) => db.Receipts.Remove(receipt);
@@ -240,6 +243,8 @@ internal sealed class MerchantRepository(FinanceDbContext db) : IMerchantReposit
         await db.Merchants.Where(m => m.DefaultCategoryId == categoryId).ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public void Add(Merchant merchant) => db.Merchants.Add(merchant);
+
+    public void Remove(Merchant merchant) => db.Merchants.Remove(merchant);
 }
 
 internal sealed class AttachmentOrientationRepository(FinanceDbContext db) : IAttachmentOrientationRepository

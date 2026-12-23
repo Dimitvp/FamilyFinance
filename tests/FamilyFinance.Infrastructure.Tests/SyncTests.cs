@@ -1,7 +1,9 @@
+using FamilyFinance.Application.Receipts;
 using FamilyFinance.Application.Sync;
 using FamilyFinance.Domain.Accounts;
 using FamilyFinance.Domain.Common;
 using FamilyFinance.Domain.Household;
+using FamilyFinance.Domain.Merchants;
 using FamilyFinance.Domain.Receipts;
 using FamilyFinance.Infrastructure.Persistence;
 using FamilyFinance.Infrastructure.Sync;
@@ -478,6 +480,41 @@ public sealed class SyncTests : IAsyncLifetime
         {
             File.Delete(file);
         }
+    }
+
+    [Fact]
+    public async Task MergedStores_AreOneOnTheOtherDevice_AndAReceiptEnteredThereMeanwhileStays()
+    {
+        var (keep, other) = (new Merchant(Guid.NewGuid(), "Ябълка"), new Merchant(Guid.NewGuid(), "Ябалка"));
+        await AddReceiptAsync(_a, other.Id, 2m, keep, other);
+        await Exchange(_a, _b);
+
+        await using (var db = _a.Context())
+        {
+            await new StoreNameService(new MerchantRepository(db), new ReceiptRepository(db), db).UseNameAsync([keep.Id, other.Id], "Ябълка", default);
+        }
+
+        await AddReceiptAsync(_b, other.Id, 5m);
+        await Exchange(_a, _b);
+        await Exchange(_b, _a);
+
+        foreach (var device in new[] { _a, _b })
+        {
+            await using var check = device.Context();
+            Assert.True((await check.Merchants.SingleAsync()).IsNamed("Ябалка"));
+            var merchants = (await check.Receipts.ToListAsync()).OrderBy(r => r.Total.Amount).Select(r => r.MerchantId);
+            Assert.Equal([keep.Id, null], merchants);
+        }
+    }
+
+    private static async Task AddReceiptAsync(Device device, Guid merchantId, decimal total, params Merchant[] newMerchants)
+    {
+        await using var db = device.Context();
+        db.Merchants.AddRange(newMerchants);
+        var receipt = new Receipt(Guid.NewGuid(), "Ябалка", DateTimeOffset.UnixEpoch.AddDays(20000), new Money(total, Eur), Ownership.Shared);
+        receipt.AssignMerchant(merchantId);
+        db.Receipts.Add(receipt);
+        await db.SaveChangesAsync();
     }
 
     [Fact]

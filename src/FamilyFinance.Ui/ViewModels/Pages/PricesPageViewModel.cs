@@ -14,7 +14,8 @@ namespace FamilyFinance.Ui.ViewModels.Pages;
 /// <summary>"Цени": personal inflation, which store is cheaper for what we buy, and every product's price history.</summary>
 public sealed partial class PricesPageViewModel(
     AppState state, IScopeRunner scopes, IDialogHost dialogs, Func<ViewModels.Dialogs.ProductEditorViewModel> newProductEditor,
-    Func<ViewModels.Dialogs.ProductDuplicatesViewModel> newDuplicates, Func<ViewModels.Dialogs.ReceiptDetailViewModel> newReceipt)
+    Func<ViewModels.Dialogs.ProductDuplicatesViewModel> newDuplicates, Func<ViewModels.Dialogs.StoreNamesViewModel> newStoreNames,
+    Func<ViewModels.Dialogs.ReceiptDetailViewModel> newReceipt)
     : PageViewModel(state)
 {
     private IReadOnlyList<ProductSummary> _all = [];
@@ -92,6 +93,15 @@ public sealed partial class PricesPageViewModel(
     private async Task FindDuplicatesAsync()
     {
         var dialog = newDuplicates();
+        await dialog.InitializeAsync();
+        dialogs.Show(dialog);
+    }
+
+    /// <summary>All stores by name: a name is corrected, or several names of one store become one.</summary>
+    [RelayCommand]
+    private async Task EditStoreNamesAsync()
+    {
+        var dialog = newStoreNames();
         await dialog.InitializeAsync();
         dialogs.Show(dialog);
     }

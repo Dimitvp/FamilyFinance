@@ -50,7 +50,36 @@ public sealed class Merchant : Entity
 
     public IReadOnlyList<MerchantAlias> Aliases => _aliases;
 
-    public void Rename(string displayName) => DisplayName = Guard.NotBlank(displayName, nameof(displayName));
+    /// <summary>Changes the name shown; the old one stays as an alias, so whoever still types it means this merchant.</summary>
+    public void Rename(string displayName)
+    {
+        var former = DisplayName;
+        DisplayName = Guard.NotBlank(displayName, nameof(displayName));
+        if (!string.Equals(former, DisplayName, StringComparison.OrdinalIgnoreCase))
+        {
+            AddAlias(former, MerchantAliasSource.Colloquial);
+        }
+    }
+
+    /// <summary>Takes over another merchant's names when the two turn out to be the same; what this one lacks comes from it.</summary>
+    public void Absorb(Merchant other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        AddAlias(other.DisplayName, MerchantAliasSource.Colloquial);
+        if (other.LegalName is { Length: > 0 } legalName)
+        {
+            AddAlias(legalName, MerchantAliasSource.Receipt);
+        }
+
+        foreach (var alias in other.Aliases)
+        {
+            AddAlias(alias.Text, alias.Source);
+        }
+
+        LegalName ??= other.LegalName;
+        Eik ??= other.Eik;
+        DefaultCategoryId ??= other.DefaultCategoryId;
+    }
 
     public void SetDefaultCategory(Guid? categoryId) => DefaultCategoryId = categoryId;
 
@@ -64,6 +93,15 @@ public sealed class Merchant : Entity
     }
 
     public void RemoveAlias(MerchantAlias alias) => _aliases.Remove(alias);
+
+    /// <summary>True when the text is exactly the merchant's name or one of its aliases (case aside).</summary>
+    public bool IsNamed(string text)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(text);
+        var name = text.Trim();
+        return string.Equals(name, DisplayName, StringComparison.OrdinalIgnoreCase)
+            || _aliases.Any(a => string.Equals(name, a.Text, StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>True when the text names this merchant: same EIK, or contains one of its aliases.</summary>
     public bool IsKnownAs(string text)

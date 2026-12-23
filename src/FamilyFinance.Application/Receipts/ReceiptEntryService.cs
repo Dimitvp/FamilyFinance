@@ -82,9 +82,13 @@ public sealed class ReceiptEntryService(
             ?? (input.OwnerMemberId is { } member ? Ownership.Of(member) : Ownership.Shared);
 
         Receipt receipt;
+        var isStoreKnown = false;
         if (receiptId is { } id)
         {
             receipt = await receipts.GetAsync(id, cancellationToken).ConfigureAwait(false) ?? throw new NotFoundException("Receipt", id);
+
+            // The same text stays the same store: names merged by the user must not come apart when a receipt is edited.
+            isStoreKnown = receipt.MerchantId is not null && string.Equals(receipt.StoreName, store, StringComparison.OrdinalIgnoreCase);
             receipt.CorrectStore(store, receipt.StoreEik, receipt.StoreAddress);
             receipt.CorrectDate(input.IssuedAt);
             receipt.CorrectTotal(total);
@@ -97,7 +101,10 @@ public sealed class ReceiptEntryService(
             receipts.Add(receipt);
         }
 
-        receipt.AssignMerchant((await MerchantFor(store, cancellationToken).ConfigureAwait(false)).Id);
+        if (!isStoreKnown)
+        {
+            receipt.AssignMerchant((await MerchantFor(store, cancellationToken).ConfigureAwait(false)).Id);
+        }
 
         var catalog = await ProductCatalog.LoadAsync(products, cancellationToken).ConfigureAwait(false);
         foreach (var line in input.Lines)
@@ -193,7 +200,7 @@ public sealed class ReceiptEntryService(
     /// <summary>The merchant known by this name, or a new one, so prices are compared per store chain.</summary>
     private async Task<Merchant> MerchantFor(string store, CancellationToken cancellationToken)
     {
-        var known = (await merchants.ListAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault(m => m.IsKnownAs(store));
+        var known = (await merchants.ListAsync(cancellationToken).ConfigureAwait(false)).FindKnownAs(store);
         if (known is not null)
         {
             return known;

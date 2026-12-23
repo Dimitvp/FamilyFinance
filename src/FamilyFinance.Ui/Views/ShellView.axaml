@@ -35,6 +35,7 @@
     <DataTemplate x:DataType="dvm:ColumnMappingViewModel"><dialogs:ColumnMappingView /></DataTemplate>
     <DataTemplate x:DataType="dvm:PolicyStatementEditorViewModel"><dialogs:PolicyStatementEditorView /></DataTemplate>
     <DataTemplate x:DataType="dvm:ProductDuplicatesViewModel"><dialogs:ProductDuplicatesView /></DataTemplate>
+    <DataTemplate x:DataType="dvm:StoreNamesViewModel"><dialogs:StoreNamesView /></DataTemplate>
     <DataTemplate x:DataType="dvm:SinkingFundEditorViewModel"><dialogs:SinkingFundEditorView /></DataTemplate>
     <DataTemplate x:DataType="dvm:GoalEditorViewModel"><dialogs:GoalEditorView /></DataTemplate>
     <DataTemplate x:DataType="dvm:DividendEditorViewModel"><dialogs:DividendEditorView /></DataTemplate>
