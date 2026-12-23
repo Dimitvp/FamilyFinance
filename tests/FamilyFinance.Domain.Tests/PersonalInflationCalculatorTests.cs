@@ -111,4 +111,20 @@ public sealed class PersonalInflationCalculatorTests
 
         Assert.Equal(100m, _calculator.Calculate(observations)[1].Index);
     }
+
+    [Fact]
+    public void APriceMoreThanTwiceTheLastOne_IsTakenForAnotherThing()
+    {
+        PriceObservation[] observations =
+        [
+            new(Bread, new DateOnly(2026, 4, 3), 1m, 10m),
+            new(OneOff, new DateOnly(2026, 4, 3), 0.55m, 1.10m),
+            new(Bread, new DateOnly(2026, 5, 3), 1.10m, 11m),
+            new(OneOff, new DateOnly(2026, 5, 3), 1.99m, 3.98m),
+        ];
+
+        var may = _calculator.Calculate(observations)[1];
+
+        Assert.Equal((110m, 1), (may.Index, may.ComparedProducts));
+    }
 }

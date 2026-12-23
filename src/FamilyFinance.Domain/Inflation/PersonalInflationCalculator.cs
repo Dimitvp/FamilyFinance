@@ -19,7 +19,7 @@ public interface IPersonalInflationCalculator
 /// Each product bought in a month is compared with its last known price, from whichever earlier month that is. The
 /// changes are averaged geometrically, each weighted by the product's share of the spending both then and now: with
 /// only the earlier share, stocking up during a promotion would leave the index too high once the price is back.
-/// Products bought only once never distort the index.
+/// Products bought only once, or at prices too far apart to be for the same thing, never distort the index.
 /// </summary>
 public sealed class PersonalInflationCalculator : IPersonalInflationCalculator
 {
@@ -43,6 +43,7 @@ public sealed class PersonalInflationCalculator : IPersonalInflationCalculator
             var changes = current
                 .Where(p => lastKnown.ContainsKey(p.Key))
                 .Select(p => new PriceChange(lastKnown[p.Key], p.Value))
+                .Where(c => SameGoods.CanCompare(c.Before.AveragePrice, c.Now.AveragePrice))
                 .ToList();
 
             // Nothing to compare: carry the index forward unchanged rather than inventing a change.

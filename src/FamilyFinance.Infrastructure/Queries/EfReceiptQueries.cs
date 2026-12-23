@@ -162,7 +162,7 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
             .Select(g =>
             {
                 var comparable = InMainUnit(g);
-                var last = comparable.MaxBy(p => p.Date)!;
+                var last = comparable.MaxBy(p => p.At)!;
                 var min = comparable.MinBy(p => p.PricePerUnit)!;
                 return new ProductSummary(g.Key.Id, g.Key.Name, g.Key.Category, last.Unit, g.Count(), g.Sum(p => p.Total),
                     last.PricePerUnit, last.Date, last.Merchant, min.PricePerUnit, min.Merchant, comparable.Max(p => p.PricePerUnit));
@@ -179,12 +179,12 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
             return null;
         }
 
-        var points = data.Purchases().Where(p => p.Product.Id == productId).OrderByDescending(p => p.Date).ToList();
+        var points = data.Purchases().Where(p => p.Product.Id == productId).OrderByDescending(p => p.At).ToList();
         var comparable = points.Count == 0 ? [] : InMainUnit(points);
         var byMerchant = comparable
             .GroupBy(p => p.Merchant)
             .Select(g => new MerchantPrice(g.Key, g.Count(), g.Min(p => p.PricePerUnit), decimal.Round(g.Average(p => p.PricePerUnit), 4),
-                g.MaxBy(p => p.Date)!.PricePerUnit, g.Max(p => p.Date)))
+                g.MaxBy(p => p.At)!.PricePerUnit, g.Max(p => p.Date)))
             .OrderBy(m => m.AveragePrice)
             .ToList();
         return new ProductHistory(product.Id, product.Name, comparable.Count == 0 ? product.ComparableUnit : comparable[0].Unit,
@@ -263,12 +263,15 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
 
     /// <summary>The purchases priced in the unit most of them are in; a price per kg and one per piece can't stand side by side.</summary>
     private static List<Purchase> InMainUnit(IEnumerable<Purchase> purchases) =>
-        [.. purchases.GroupBy(p => p.Unit).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Max(p => p.Date)).First()];
+        [.. purchases.GroupBy(p => p.Unit).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Max(p => p.At)).First()];
 
+    /// <param name="At">Local time: of two purchases on one day, the later one is the last.</param>
     /// <param name="Total">What was paid, after the discounts.</param>
     private sealed record Purchase(
-        Product Product, DateOnly Date, string Merchant, decimal PricePerUnit, QuantityUnit Unit, decimal Quantity, decimal Total, Guid ReceiptId, ReceiptLine Line)
+        Product Product, DateTime At, string Merchant, decimal PricePerUnit, QuantityUnit Unit, decimal Quantity, decimal Total, Guid ReceiptId, ReceiptLine Line)
     {
+        public DateOnly Date => DateOnly.FromDateTime(At);
+
         public PricedProduct Priced => new(Product.Id, Unit);
     }
 
@@ -283,9 +286,9 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
                 .Select(x =>
                 {
                     var product = ProductOf(x.Line)!;
-                    var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(x.Receipt.IssuedAt, TimeZone).DateTime);
+                    var at = TimeZoneInfo.ConvertTime(x.Receipt.IssuedAt, TimeZone).DateTime;
                     var price = product.PriceOf(x.Line, x.Paid);
-                    return new Purchase(product, date, MerchantName(x.Receipt), price.Amount, price.Unit, x.Line.Quantity, x.Paid, x.Receipt.Id, x.Line);
+                    return new Purchase(product, at, MerchantName(x.Receipt), price.Amount, price.Unit, x.Line.Quantity, x.Paid, x.Receipt.Id, x.Line);
                 })
                 .ToList();
 

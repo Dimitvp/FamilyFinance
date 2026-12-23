@@ -51,4 +51,14 @@ public sealed class StorePriceComparerTests
     [Fact]
     public void PricesInDifferentUnits_AreNotCompared() =>
         Assert.Empty(_comparer.Compare([Buy("A", April, 3m), Buy("B", April, 0.60m) with { Product = Coffee with { Unit = QuantityUnit.Kilogram } }]));
+
+    [Fact]
+    public void AStoreWithAPriceMoreThanTwiceAsHigh_IsNotCompared()
+    {
+        StorePurchase[] purchases = [Buy("Lidl", April, 0.50m), Buy("Fantastico", April, 1.99m), Buy("Billa", April, 1.00m)];
+
+        var lidl = _comparer.Compare(purchases).Single(s => s.Store == "Lidl");
+
+        Assert.Equal((0.50m, 1.00m), (lidl.Paid, lidl.Elsewhere)); // only Billa
+    }
 }

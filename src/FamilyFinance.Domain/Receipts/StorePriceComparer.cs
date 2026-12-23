@@ -27,7 +27,8 @@ public interface IStorePriceComparer
 /// <summary>
 /// Answers "what did I pay here, and what would the same things have cost elsewhere at the time?". A purchase is
 /// compared only with other stores' prices from around the same days, so prices going up over the year are not
-/// mistaken for a dear store; each other store counts once, however often it was visited.
+/// mistaken for a dear store; each other store counts once, however often it was visited. Prices too far apart to be
+/// for the same thing are left out.
 /// </summary>
 public sealed class StorePriceComparer : IStorePriceComparer
 {
@@ -64,6 +65,7 @@ public sealed class StorePriceComparer : IStorePriceComparer
             .Where(o => o.Store != purchase.Store && Math.Abs(o.Date.DayNumber - purchase.Date.DayNumber) <= WindowDays)
             .GroupBy(o => o.Store)
             .Select(s => s.Sum(o => o.Spent) / s.Sum(o => o.Units))
+            .Where(price => SameGoods.CanCompare(purchase.PricePerUnit, price))
             .ToList();
         return storePrices.Count == 0 ? null : storePrices.Average();
     }

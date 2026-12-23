@@ -143,6 +143,18 @@ public sealed class ReceiptImportTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task OfTwoPurchasesOnOneDay_TheLaterIsTheLast()
+    {
+        ReceiptData Beer(string shop, string time, decimal price) =>
+            Bought(shop, new(2026, 5, 1), new ReceiptLineData("БИРА", "Бира", "бира", 1, "бр", price, price)) with { Time = time };
+        await Importer().ImportAsync(new ReceiptsData([], [Beer("CBA", "20:24:00", 1.50m), Beer("Lidl", "20:22:00", 1.26m)]), default);
+
+        var beer = Assert.Single(await Queries().ProductsAsync(OwnerFilter.Everyone, default));
+
+        Assert.Equal((1.50m, "CBA"), (beer.LastPrice, beer.LastMerchant));
+    }
+
+    [Fact]
     public async Task ProductBoughtByWeightAndByPiece_ShowsThePricesOfTheUsualUnit()
     {
         ReceiptLineData Cucumbers(string unit, decimal quantity, decimal total) => new("КРАСТАВИЦИ", "Краставици", "зеленчуци", quantity, unit, total / quantity, total);
