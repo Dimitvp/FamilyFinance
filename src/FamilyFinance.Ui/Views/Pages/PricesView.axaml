@@ -10,6 +10,12 @@
          Phone: the body scrolls, and the products with their details get a fixed height -->
     <Style Selector="ScrollViewer#Body"><Setter Property="VerticalScrollBarVisibility" Value="Disabled" /></Style>
     <Style Selector="Grid.compact ScrollViewer#Body"><Setter Property="VerticalScrollBarVisibility" Value="Auto" /></Style>
+    <!-- Wide: an opened store scrolls inside its card, so the products below keep their place -->
+    <Style Selector="ScrollViewer#StoreList"><Setter Property="MaxHeight" Value="300" /></Style>
+    <Style Selector="Grid.compact ScrollViewer#StoreList">
+      <Setter Property="MaxHeight" Value="Infinity" />
+      <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+    </Style>
     <Style Selector="Grid.compact c|AdaptiveColumns#Products"><Setter Property="Height" Value="900" /></Style>
     <!-- Phone: list or details, never both squeezed - picking a product opens its details, „Назад“ returns -->
     <Style Selector="Grid.compact c|AdaptiveColumns#Products.selected"><Setter Property="Height" Value="NaN" /></Style>
@@ -59,54 +65,58 @@
             <TextBlock Grid.Column="1" Text="{Binding InflationHeadline}" Classes="big" FontSize="20" />
           </Grid>
           <c:IndexChart Points="{Binding Inflation}" Height="170" LineBrush="{DynamicResource AccentBrush}" LabelBrush="{DynamicResource MutedBrush}" />
+          <TextBlock Text="{Binding WithoutFuelNote}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap"
+                     IsVisible="{Binding WithoutFuelNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           <TextBlock Text="{Binding InflationNote}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
       <Border Classes="card">
         <StackPanel Spacing="8">
           <TextBlock Text="Къде е по-изгодно" Classes="h2" TextWrapping="Wrap" />
-          <TextBlock Text="Цените в магазина спрямо средната цена на същите продукти навсякъде. Натисни магазин, за да видиш продуктите." Classes="muted" FontSize="12" TextWrapping="Wrap" />
-          <ItemsControl ItemsSource="{Binding Stores}" Margin="-8,0">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="p:StoreIndexRow">
-                <StackPanel>
-                  <Button Classes="row" Command="{Binding ToggleCommand}" Padding="8,4">
-                    <Grid ColumnDefinitions="Auto,*,130,64">
-                      <Panel Width="18" Margin="0,0,6,0" VerticalAlignment="Center">
-                        <mi:MaterialIcon Kind="ChevronDown" Width="18" Height="18" IsVisible="{Binding IsOpen}" Foreground="{DynamicResource MutedBrush}" />
-                        <mi:MaterialIcon Kind="ChevronRight" Width="18" Height="18" IsVisible="{Binding !IsOpen}" Foreground="{DynamicResource MutedBrush}" />
-                      </Panel>
-                      <StackPanel Grid.Column="1">
-                        <TextBlock Text="{Binding Merchant}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="11" />
-                      </StackPanel>
-                      <Border Grid.Column="2" Height="10" CornerRadius="5" Width="{Binding Bar}" HorizontalAlignment="Left" VerticalAlignment="Center"
-                              Classes="bar grow" Classes.cheaper="{Binding IsCheaper}" />
-                      <TextBlock Grid.Column="3" Text="{Binding Index}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center"
-                                 Classes="expense" Classes.income="{Binding IsCheaper}" />
-                    </Grid>
-                  </Button>
-                  <!-- The products the store was compared on; one opens its prices below -->
-                  <ItemsControl ItemsSource="{Binding Products}" IsVisible="{Binding IsOpen}" Margin="24,0,0,6">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="p:StoreProductRow">
-                        <Button Classes="row" Command="{Binding ShowCommand}" Padding="8,3" ToolTip.Tip="Виж цените на продукта">
-                          <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel>
-                              <TextBlock Text="{Binding Name}" FontSize="12" TextWrapping="Wrap" />
-                              <TextBlock Text="{Binding Prices}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <TextBlock Grid.Column="1" Text="{Binding Difference}" FontSize="12" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"
-                                       Classes.income="{Binding IsCheaper}" Classes.expense="{Binding IsDearer}" />
-                          </Grid>
-                        </Button>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+          <TextBlock Text="Колко плати в магазина спрямо цената на същите продукти в другите магазини по същото време. Натисни магазин, за да видиш продуктите." Classes="muted" FontSize="12" TextWrapping="Wrap" />
+          <ScrollViewer x:Name="StoreList" Margin="-8,0">
+            <ItemsControl ItemsSource="{Binding Stores}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:StoreIndexRow">
+                  <StackPanel>
+                    <Button Classes="row" Command="{Binding ToggleCommand}" Padding="8,4">
+                      <Grid ColumnDefinitions="Auto,*,130,64">
+                        <Panel Width="18" Margin="0,0,6,0" VerticalAlignment="Center">
+                          <mi:MaterialIcon Kind="ChevronDown" Width="18" Height="18" IsVisible="{Binding IsOpen}" Foreground="{DynamicResource MutedBrush}" />
+                          <mi:MaterialIcon Kind="ChevronRight" Width="18" Height="18" IsVisible="{Binding !IsOpen}" Foreground="{DynamicResource MutedBrush}" />
+                        </Panel>
+                        <StackPanel Grid.Column="1">
+                          <TextBlock Text="{Binding Merchant}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Border Grid.Column="2" Height="10" CornerRadius="5" Width="{Binding Bar}" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                Classes="bar grow" Classes.cheaper="{Binding IsCheaper}" />
+                        <TextBlock Grid.Column="3" Text="{Binding Index}" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center"
+                                   Classes.expense="{Binding IsDearer}" Classes.income="{Binding IsCheaper}" />
+                      </Grid>
+                    </Button>
+                    <!-- The products the store was compared on; one opens its prices below -->
+                    <ItemsControl ItemsSource="{Binding Products}" IsVisible="{Binding IsOpen}" Margin="24,0,0,6">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="p:StoreProductRow">
+                          <Button Classes="row" Command="{Binding ShowCommand}" Padding="8,3" ToolTip.Tip="Виж цените на продукта">
+                            <Grid ColumnDefinitions="*,Auto">
+                              <StackPanel>
+                                <TextBlock Text="{Binding Name}" FontSize="12" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Prices}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+                              </StackPanel>
+                              <TextBlock Grid.Column="1" Text="{Binding Difference}" FontSize="12" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"
+                                         Classes.income="{Binding IsCheaper}" Classes.expense="{Binding IsDearer}" />
+                            </Grid>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
         </StackPanel>
       </Border>
     </c:AdaptiveColumns>

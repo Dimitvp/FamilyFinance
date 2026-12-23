@@ -88,8 +88,10 @@ public static class DependencyInjection
         services.AddScoped<IStoreNameService, StoreNameService>();
         services.AddScoped<IStoreQueries, EfStoreQueries>();
         services.AddScoped<IReceiptQueries, EfReceiptQueries>();
+        services.AddScoped<Application.Export.IReceiptExportQueries, EfReceiptQueries>();
         services.AddScoped<IReceiptLinkAudit, EfReceiptLinkAudit>();
         services.AddSingleton<Domain.Inflation.IPersonalInflationCalculator, Domain.Inflation.PersonalInflationCalculator>();
+        services.AddSingleton<Domain.Receipts.IStorePriceComparer, Domain.Receipts.StorePriceComparer>();
         services.AddSingleton<IAllocationPolicy, EvenMonthlyAllocationPolicy>();
         services.AddScoped<TransactionService>();
         services.AddScoped<TransactionSplitService>();
@@ -179,6 +181,7 @@ public static class DependencyInjection
         services.AddSingleton<Application.Export.ITableWriter, Export.CsvTableWriter>();
         services.AddSingleton<Application.Export.ITableWriter, Export.XlsxTableWriter>();
         services.AddScoped<Application.Export.TransactionExportService>();
+        services.AddScoped<Application.Export.IReceiptExportService, Application.Export.ReceiptExportService>();
         return services;
     }
 

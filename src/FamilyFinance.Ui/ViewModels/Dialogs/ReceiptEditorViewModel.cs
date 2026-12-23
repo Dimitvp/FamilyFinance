@@ -3,6 +3,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FamilyFinance.Application.Abstractions;
+using FamilyFinance.Application.Currencies;
 using FamilyFinance.Application.Queries;
 using FamilyFinance.Application.Receipts;
 using FamilyFinance.Application.Receipts.Reading;
@@ -22,6 +23,9 @@ namespace FamilyFinance.Ui.ViewModels.Dialogs;
 public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState state, TimeZoneInfo timeZone, IFilePicker files, ICameraCapture camera)
     : DialogViewModel
 {
+    /// <summary>Offered even without a rate in the settings: a receipt keeps its printed amounts, so it needs none.</summary>
+    private static readonly string[] TravelCurrencies = ["RON", "BGN", "TRY", "RSD", "MKD", "GBP", "USD", "CHF", "PLN", "CZK", "HUF"];
+
     private Guid? _editingId;
     private ReceiptSuggestions _suggestions = new([], []);
     private readonly List<string> _newPhotos = [];
@@ -96,6 +100,7 @@ public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState
         Date = local;
         Time = local.ToString("HH:mm", CultureInfo.InvariantCulture);
         Owner = Owners.FirstOrDefault(o => o.MemberId == input.OwnerMemberId) ?? Owners.FirstOrDefault();
+        Lines.Choose(input.Currency ?? Formats.BaseCurrency);
         Lines.Total = input.Total is { } total ? Numbers.Text(total) : string.Empty;
         Lines.Replace(input.Lines);
         Payments.Remember(input.PaymentIds);
@@ -175,7 +180,7 @@ public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState
 
         var local = DateOnly.FromDateTime(Date.Date).ToDateTime(time);
         input = new ReceiptInput(Store, new DateTimeOffset(local, timeZone.GetUtcOffset(local)), total, Owner?.MemberId, lines,
-            Payments.ChosenIds, [.. _newPhotos]);
+            Payments.ChosenIds, [.. _newPhotos], Lines.Currency);
         return true;
     }
 
@@ -246,6 +251,7 @@ public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState
             Time = time.ToString("HH:mm", CultureInfo.InvariantCulture);
         }
 
+        Lines.Choose(draft.Currency ?? Lines.Currency);
         Lines.Replace(draft.Lines);
         Lines.Total = draft.Total is { } total && total != Lines.LinesTotal ? Numbers.Text(total) : string.Empty;
         if (draft.Date is { } day)
@@ -256,7 +262,7 @@ public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState
         }
 
         await LoadPaymentsAsync();
-        Payments.ChooseTheOnlyPaymentOf(draft.Total ?? Lines.LinesTotal, draft.Date);
+        Payments.ChooseTheOnlyPaymentOf(draft.Total ?? Lines.LinesTotal, Lines.Currency, draft.Date);
         ReadNotes = string.Join(" ", draft.Notes.Prepend("Прочетено - провери продуктите и сумите преди „Запази“."));
     }
 
@@ -268,6 +274,8 @@ public sealed partial class ReceiptEditorViewModel(IScopeRunner scopes, AppState
         _suggestions = suggestions;
         var groupHints = await scopes.RunAsync(sp => sp.GetRequiredService<ProductGroupService>().HintsAsync(CancellationToken.None));
         Lines.Use(suggestions.Products, groupHints);
+        var rates = await scopes.RunAsync(sp => sp.GetRequiredService<ICurrencyService>().RatesAsync(CancellationToken.None));
+        Lines.Offer([.. rates.All.Select(r => r.Currency.Code).Order(StringComparer.Ordinal), .. TravelCurrencies]);
         CanRead = await scopes.RunAsync(sp => Task.FromResult(sp.GetRequiredService<ReceiptReadingService>().IsEnabled));
         Owners.Clear();
         Owners.Add(new OwnerOption(null, "Общо семейство"));

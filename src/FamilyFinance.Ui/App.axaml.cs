@@ -258,6 +258,8 @@ public sealed partial class App : Avalonia.Application
         services.AddSingleton<Func<ReceiptDetailViewModel>>(sp => sp.GetRequiredService<ReceiptDetailViewModel>);
         services.AddTransient<ReceiptEditorViewModel>();
         services.AddSingleton<Func<ReceiptEditorViewModel>>(sp => sp.GetRequiredService<ReceiptEditorViewModel>);
+        services.AddTransient<ReceiptExportViewModel>();
+        services.AddSingleton<Func<ReceiptExportViewModel>>(sp => sp.GetRequiredService<ReceiptExportViewModel>);
         services.AddSingleton<TransactionSearchViewModel>();
         services.AddSingleton<PensionPageViewModel>();
         services.AddSingleton<CalculatorsPageViewModel>();

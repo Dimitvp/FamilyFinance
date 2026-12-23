@@ -10,6 +10,9 @@ public enum QuantityUnit
     Litre,
 }
 
+/// <summary>A line and what it really cost, after the discounts printed on lines of their own.</summary>
+public sealed record PaidLine(ReceiptLine Line, decimal Paid);
+
 /// <summary>A fiscal receipt (касова бележка) with its line items. Aggregate root for its lines.</summary>
 public sealed class Receipt : Entity
 {
@@ -63,6 +66,38 @@ public sealed class Receipt : Entity
     public Money LinesTotal =>
         _lines.Aggregate(Money.Zero(Total.Currency), (sum, line) => sum + line.LineTotal);
 
+    /// <summary>
+    /// The lines with what was paid for each: a discount on a line of its own is taken off the same product, or else off
+    /// the line above it. A discount too big for that line is for the whole receipt and changes no product's price.
+    /// Lines that cost nothing in the end are left out.
+    /// </summary>
+    public IReadOnlyList<PaidLine> PaidLines()
+    {
+        var lines = _lines.OrderBy(l => l.Position).ToList();
+        var paid = lines.Select(l => Math.Max(0m, l.LineTotal.Amount)).ToArray();
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var discount = -lines[i].LineTotal.Amount;
+            if (discount > 0m && DiscountedBy(i, lines) is { } target && paid[target] >= discount)
+            {
+                paid[target] -= discount;
+            }
+        }
+
+        return [.. lines.Select((line, i) => new PaidLine(line, paid[i])).Where(l => l.Paid > 0m)];
+    }
+
+    /// <summary>The line a discount is for: the nearest one above with the same product, any with it, or the one right above.</summary>
+    private static int? DiscountedBy(int discount, List<ReceiptLine> lines)
+    {
+        var above = Enumerable.Range(0, discount).Reverse().Where(IsGoods).ToList();
+        var below = Enumerable.Range(discount + 1, lines.Count - discount - 1).Where(IsGoods);
+        return above.Concat(below).Where(IsSameProduct).Concat(above).Select(i => (int?)i).FirstOrDefault();
+
+        bool IsGoods(int i) => lines[i].LineTotal.Amount > 0m;
+        bool IsSameProduct(int i) => lines[i].ProductId is { } id && id == lines[discount].ProductId;
+    }
+
     /// <summary>True when the line items add up to the printed total (within one cent).</summary>
     public bool IsBalanced => Math.Abs((LinesTotal - Total).Amount) <= 0.01m;
 
@@ -113,7 +148,16 @@ public sealed class Receipt : Entity
     public void AssignMerchant(Guid merchantId) =>
         MerchantId = merchantId == Guid.Empty ? throw new DomainException("Merchant id must not be empty.") : merchantId;
 
-    public void CorrectTotal(Money total) => Total = Guard.Positive(total, nameof(total));
+    /// <summary>The printed total. It is in the currency of the lines, so another currency is accepted only once they are cleared.</summary>
+    public void CorrectTotal(Money total)
+    {
+        if (_lines.Count > 0 && total.Currency != Total.Currency)
+        {
+            throw new CurrencyMismatchException(Total.Currency, total.Currency);
+        }
+
+        Total = Guard.Positive(total, nameof(total));
+    }
 
     public void CorrectStore(string storeName, string? storeEik, string? storeAddress)
     {

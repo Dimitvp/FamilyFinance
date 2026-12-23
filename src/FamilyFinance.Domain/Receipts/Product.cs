@@ -72,18 +72,34 @@ public sealed class Product : Entity
         return new Product(id, name, category, size.Unit, size.Amount);
     }
 
+    /// <summary>Fuel moves a household's prices more than anything else, so inflation is shown with and without it.</summary>
+    public bool IsFuel => Category.Contains("горив", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
-    /// What one comparable unit (piece, kg or l) cost on this line, after the line's discount.
-    /// Weighed lines (quantity in kg) are already per kg; packaged lines are divided by the package size.
+    /// What one unit (piece, kg or l) cost on this line. Lines measured in kg or l are already per unit; packaged ones
+    /// are divided by the package size. The unit is the line's own, because the same product may be weighed in one shop
+    /// and sold by the piece in another.
     /// </summary>
-    public decimal PricePerUnit(ReceiptLine line)
+    /// <param name="paid">What the line cost after its discounts.</param>
+    public ComparablePrice PriceOf(ReceiptLine line, decimal paid)
     {
         ArgumentNullException.ThrowIfNull(line);
-        var perItem = line.LineTotal.Amount / line.Quantity;
-        return line.Unit == QuantityUnit.Kilogram || ComparableUnit == QuantityUnit.Piece
-            ? decimal.Round(perItem, 4)
-            : decimal.Round(perItem / UnitsPerPackage, 4);
+        var perItem = paid / line.Quantity;
+        return (line.Unit, ComparableUnit) switch
+        {
+            (QuantityUnit.Kilogram or QuantityUnit.Litre, _) => Price(perItem, line.Unit),
+            // Imported receipts know only kg and pieces, so the litres of fuel come as pieces.
+            (_, QuantityUnit.Piece) => Price(perItem, IsFuel ? QuantityUnit.Litre : QuantityUnit.Piece),
+            _ when IsSoldLoose => Price(perItem, QuantityUnit.Piece),
+            _ => Price(perItem / UnitsPerPackage, ComparableUnit),
+        };
     }
+
+    /// <summary>Weighed goods with no package size ("Краставици"): a line in pieces says nothing about the price per kg.</summary>
+    private bool IsSoldLoose =>
+        ComparableUnit == QuantityUnit.Kilogram && UnitsPerPackage == 1m && ProductSize.Parse(Name) == ProductSize.OnePiece;
+
+    private static ComparablePrice Price(decimal amount, QuantityUnit unit) => new(decimal.Round(amount, 4), unit);
 
     /// <summary>The package size prices are compared by: 0.24 kg for a 240 g pack, 0.5 l for a can, or one piece.</summary>
     public void ChangeSize(ProductSize size)

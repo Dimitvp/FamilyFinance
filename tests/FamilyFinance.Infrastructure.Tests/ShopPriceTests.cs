@@ -71,7 +71,7 @@ public sealed class ShopPriceTests : IAsyncLifetime
     }
 
     private ShopPriceService Service(IShopPriceSource source) =>
-        new(source, new ProductRepository(_db), new EfReceiptQueries(_db, TimeZoneInfo.Utc, new PersonalInflationCalculator(), new FamilyFinance.Application.Currencies.BaseCurrency()), _db);
+        new(source, new ProductRepository(_db), new EfReceiptQueries(_db, TimeZoneInfo.Utc, new PersonalInflationCalculator(), new StorePriceComparer(), new FamilyFinance.Application.Currencies.BaseCurrency()), _db);
 
     [Fact]
     public async Task Source_FallsBackToTheNewestPublishedDay_AndCachesIt()

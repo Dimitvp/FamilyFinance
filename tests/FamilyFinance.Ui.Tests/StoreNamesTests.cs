@@ -54,7 +54,7 @@ public sealed class StoreNamesTests
         await app.ClickAsync("Поправи име на магазин");
         await TickAsync(app, "Билла");
 
-        var list = app.Window.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Name == "StoreList");
+        var list = app.Window.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Name == "StoreNamesList");
         Assert.True(list.Extent.Height > list.Viewport.Height, "списъкът трябва да се скролва");
         Assert.InRange(app.TopOf("Преименувай"), 0, app.Window.Height - 40);
         app.Snap($"{(isPhone ? "phone" : "computer")}-store-names-long");

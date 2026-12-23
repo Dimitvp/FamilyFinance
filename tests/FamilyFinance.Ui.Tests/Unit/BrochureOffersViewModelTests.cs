@@ -156,8 +156,8 @@ public sealed class BrochureOffersViewModelTests
         var chicken = Guid.NewGuid();
         _receipts.Histories[chicken] = new ProductHistory(chicken, "Пиле печено", QuantityUnit.Piece,
             [
-                new PricePoint(new DateOnly(2026, 11, 2), "Фантастико", 5.99m, 1m, 5.99m, Guid.NewGuid(), Guid.NewGuid(), "ПИЛЕ ПЕЧЕНО"),
-                new PricePoint(new DateOnly(2026, 12, 5), "Lidl", 6.49m, 2m, 12.98m, Guid.NewGuid(), Guid.NewGuid(), "Пиле печено"),
+                new PricePoint(new DateOnly(2026, 11, 2), "Фантастико", 5.99m, QuantityUnit.Piece, 1m, 5.99m, Guid.NewGuid(), Guid.NewGuid(), "ПИЛЕ ПЕЧЕНО"),
+                new PricePoint(new DateOnly(2026, 12, 5), "Lidl", 6.49m, QuantityUnit.Piece, 2m, 12.98m, Guid.NewGuid(), Guid.NewGuid(), "Пиле печено"),
             ],
             [
                 new MerchantPrice("Фантастико", 1, 5.99m, 5.99m, 5.99m, new DateOnly(2026, 11, 2)),

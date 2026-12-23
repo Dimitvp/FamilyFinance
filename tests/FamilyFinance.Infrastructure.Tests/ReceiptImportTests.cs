@@ -37,7 +37,7 @@ public sealed class ReceiptImportTests : IAsyncLifetime
         new ReceiptRepository(_db), new ProductRepository(_db), new MerchantRepository(_db), new TransactionRepository(_db),
         new AccountRepository(_db), new MemberRepository(_db), Utc, _db);
 
-    private EfReceiptQueries Queries() => new(_db, Utc, new PersonalInflationCalculator(), new FamilyFinance.Application.Currencies.BaseCurrency());
+    private EfReceiptQueries Queries() => new(_db, Utc, new PersonalInflationCalculator(), new StorePriceComparer(), new FamilyFinance.Application.Currencies.BaseCurrency());
 
     private static ReceiptData Receipt(string file, string shop, int month, decimal milk, decimal bread, decimal water, DateTime? paidAt = null) => new(
         file, shop.ToLowerInvariant(), shop, new DateOnly(2026, month, 10), "12:00:00", "EUR", (milk + bread + water) * 2, false,
@@ -90,11 +90,12 @@ public sealed class ReceiptImportTests : IAsyncLifetime
         Assert.Equal(stores[0].ComparedProducts, stores[0].Products.Count);
         Assert.All(stores[0].Products, p => Assert.True(p.DifferencePercent < 0m));
         var breadAtLidl = stores[0].Products.Single(p => p.ProductId == bread.Id);
-        Assert.Equal((2.10m, 2.31m, -9.1m), (breadAtLidl.Here, breadAtLidl.Everywhere, breadAtLidl.DifferencePercent)); // (2.00+2.20)/2 against (2.00+2.40+2.20+2.64)/4
+        Assert.Equal((2.10m, 2.52m, -16.7m), (breadAtLidl.Here, breadAtLidl.Elsewhere, breadAtLidl.DifferencePercent)); // (2.00+2.20)/2 against the other store's (2.40+2.64)/2
 
         var index = await Queries().PersonalInflationAsync(OwnerFilter.Everyone, default);
-        Assert.Equal(2, index.Count);
-        Assert.Equal(10.00m, index[1].MonthOverMonthChangePercent); // every price +10 %
+        Assert.Equal(2, index.All.Count);
+        Assert.Equal(10.00m, index.All[1].MonthOverMonthChangePercent); // every price +10 %
+        Assert.Empty(index.WithoutFuel); // no fuel was bought
 
         var receipts = await Queries().ListAsync(2026, 5, OwnerFilter.Everyone, default);
         Assert.Equal(2, receipts.Count);
@@ -109,6 +110,76 @@ public sealed class ReceiptImportTests : IAsyncLifetime
         var detail = await Queries().GetAsync(receipts.Single(r => r.IsLinked).Id, default);
         Assert.Single(detail!.Payments);
         Assert.Equal(5, detail.Lines.Count);
+    }
+
+    private static ReceiptData Bought(string shop, DateOnly date, params ReceiptLineData[] lines) =>
+        new($"{shop}-{date:MMdd}.jpg", shop, shop, date, "12:00:00", "EUR", lines.Sum(l => l.Total), false, [], [.. lines]);
+
+    [Fact]
+    public async Task Inflation_IsAlsoShownWithoutFuel_AndFuelIsPricedPerLitre()
+    {
+        ReceiptLineData Fuel(decimal price) => new("A95", "Бензин 95", "гориво", 40, "бр", price, 40 * price);
+        ReceiptLineData Bread(decimal price) => new("ХЛЯБ", "Хляб", "хляб", 1, "бр", price, price);
+        await Importer().ImportAsync(new ReceiptsData([],
+            [Bought("OMV", new(2026, 5, 1), Fuel(1.50m), Bread(1.00m)), Bought("OMV", new(2026, 6, 1), Fuel(1.20m), Bread(1.10m))]), default);
+
+        var inflation = await Queries().PersonalInflationAsync(OwnerFilter.Everyone, default);
+        var petrol = (await Queries().ProductsAsync(OwnerFilter.Everyone, default)).Single(p => p.Name == "Бензин 95");
+
+        Assert.True(inflation.All[1].MonthOverMonthChangePercent < 0m);
+        Assert.Equal(10.00m, inflation.WithoutFuel[1].MonthOverMonthChangePercent);
+        Assert.Equal((QuantityUnit.Litre, 1.20m), (petrol.Unit, petrol.LastPrice));
+    }
+
+    [Fact]
+    public async Task Prices_AreAfterADiscountOnItsOwnLine()
+    {
+        await Importer().ImportAsync(new ReceiptsData([],
+            [Bought("Lidl", new(2026, 5, 1), new("КАФЕ", "Кафе", "кафе", 1, "бр", 10m, 10m), new("ОТСТЪПКА", "Отстъпка", "друго", 1, "бр", -3m, -3m))]), default);
+
+        var coffee = Assert.Single(await Queries().ProductsAsync(OwnerFilter.Everyone, default));
+
+        Assert.Equal((7m, 7m), (coffee.LastPrice, coffee.Spent));
+    }
+
+    [Fact]
+    public async Task OfTwoPurchasesOnOneDay_TheLaterIsTheLast()
+    {
+        ReceiptData Beer(string shop, string time, decimal price) =>
+            Bought(shop, new(2026, 5, 1), new ReceiptLineData("БИРА", "Бира", "бира", 1, "бр", price, price)) with { Time = time };
+        await Importer().ImportAsync(new ReceiptsData([], [Beer("CBA", "20:24:00", 1.50m), Beer("Lidl", "20:22:00", 1.26m)]), default);
+
+        var beer = Assert.Single(await Queries().ProductsAsync(OwnerFilter.Everyone, default));
+
+        Assert.Equal((1.50m, "CBA"), (beer.LastPrice, beer.LastMerchant));
+    }
+
+    [Fact]
+    public async Task ProductBoughtByWeightAndByPiece_ShowsThePricesOfTheUsualUnit()
+    {
+        ReceiptLineData Cucumbers(string unit, decimal quantity, decimal total) => new("КРАСТАВИЦИ", "Краставици", "зеленчуци", quantity, unit, total / quantity, total);
+        await Importer().ImportAsync(new ReceiptsData([],
+            [Bought("Lidl", new(2026, 5, 1), Cucumbers("кг", 0.5m, 1.50m)), Bought("Lidl", new(2026, 5, 9), Cucumbers("кг", 1m, 2.80m)),
+             Bought("CBA", new(2026, 5, 20), Cucumbers("бр", 2m, 1.20m))]), default);
+
+        var summary = Assert.Single(await Queries().ProductsAsync(OwnerFilter.Everyone, default));
+        var history = await Queries().ProductHistoryAsync(summary.Id, OwnerFilter.Everyone, default);
+
+        Assert.Equal((QuantityUnit.Kilogram, 3, 2.80m, 2.80m), (summary.Unit, summary.Purchases, summary.LastPrice, summary.MinPrice));
+        Assert.Equal((0.60m, QuantityUnit.Piece), (history!.Points[0].PricePerUnit, history.Points[0].Unit));
+        Assert.Equal("Lidl", Assert.Single(history.ByMerchant).Merchant);
+    }
+
+    [Fact]
+    public async Task AStoreWithFewPurchases_IsListedLast_AsNotEnoughData()
+    {
+        ReceiptLineData[] Basket(decimal price) => [.. Enumerable.Range(1, 5).Select(i => new ReceiptLineData($"П{i}", $"Продукт {(char)('А' + i)}", "храна", 1, "бр", price, price))];
+        await Importer().ImportAsync(new ReceiptsData([],
+            [Bought("Lidl", new(2026, 5, 1), Basket(1.10m)), Bought("Lidl", new(2026, 5, 2), Basket(1.10m)), Bought("Billa", new(2026, 5, 3), Basket(1.00m))]), default);
+
+        var stores = await Queries().MerchantIndexAsync(OwnerFilter.Everyone, default);
+
+        Assert.Equal([("Lidl", 110m, 10, true), ("Billa", 90.9m, 5, false)], stores.Select(s => (s.Merchant, s.Index, s.Purchases, s.HasEnoughData)));
     }
 
     [Fact]

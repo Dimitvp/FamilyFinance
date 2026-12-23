@@ -9,7 +9,7 @@ public static class ReceiptPrompt
           "store": "the shop or chain as a person would name it, e.g. Lidl, Билла, аптека Субра",
           "date": "YYYY-MM-DD",
           "time": "HH:MM",
-          "currency": "the currency of the amounts you give, e.g. {{baseCurrency}}",
+          "currency": "ISO 4217 code of the amounts you give, e.g. {{baseCurrency}}, or RON for Romanian lei",
           "total": 12.34,
           "lines": [
             { "name": "product", "quantity": 1, "unit": "pcs", "unit_price": 1.23, "total": 1.23 }
@@ -20,6 +20,7 @@ public static class ReceiptPrompt
         - "unit" is "kg" for weighed goods (the quantity is then the weight in kg), "l" for goods sold by the litre, otherwise "pcs".
         - "total" of a line is what was paid for it. A discount printed under a product is a line with a negative total.
         - If amounts are printed in both {{baseCurrency}} and another currency, give the {{baseCurrency}} amounts.
+        - A receipt from abroad stays in its own currency: give the printed amounts and never convert them. If no currency is printed, tell it from the country of the shop and the language.
         - Numbers use a dot for decimals. Leave out anything you cannot read rather than guessing; use null for an unreadable field.
         """;
 }

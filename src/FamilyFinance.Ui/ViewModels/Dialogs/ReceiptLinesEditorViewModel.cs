@@ -21,6 +21,11 @@ public sealed partial class ReceiptLinesEditorViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(TotalHint))]
     private string _total = string.Empty;
 
+    /// <summary>The currency printed on the receipt; every amount in the form is in it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsForeign))]
+    private string _currency = Formats.BaseCurrency;
+
     [ObservableProperty]
     private string _summary = string.Empty;
 
@@ -28,6 +33,12 @@ public sealed partial class ReceiptLinesEditorViewModel : ObservableObject
     private bool _totalDiffers;
 
     public ObservableCollection<ReceiptLineEditRow> Rows { get; } = [];
+
+    /// <summary>The currencies to choose from.</summary>
+    public ObservableCollection<string> Currencies { get; } = [Formats.BaseCurrency];
+
+    /// <summary>True for a receipt from abroad, whose prices are not compared with the ones at home.</summary>
+    public bool IsForeign => Currency != Formats.BaseCurrency;
 
     /// <summary>The sum of the lines, shown in "Обща сума" until a different printed total is typed.</summary>
     public string TotalHint => Numbers.Text(LinesTotal);
@@ -42,6 +53,23 @@ public sealed partial class ReceiptLinesEditorViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(groupHints);
         _products = products;
         _groupHints = groupHints;
+    }
+
+    /// <summary>Offers these currencies too, after the ones already offered.</summary>
+    public void Offer(IEnumerable<string> currencies)
+    {
+        ArgumentNullException.ThrowIfNull(currencies);
+        foreach (var code in currencies.Where(c => !Currencies.Contains(c)))
+        {
+            Currencies.Add(code);
+        }
+    }
+
+    /// <summary>Chooses the receipt's currency, offering it when it is not among the usual ones.</summary>
+    public void Choose(string currency)
+    {
+        Offer([currency]);
+        Currency = currency;
     }
 
     [RelayCommand]
@@ -96,6 +124,8 @@ public sealed partial class ReceiptLinesEditorViewModel : ObservableObject
 
     partial void OnTotalChanged(string value) => Recalculate();
 
+    partial void OnCurrencyChanged(string value) => Recalculate();
+
     private void AddRow(ReceiptLineEditRow row)
     {
         row.UseHints(_groupHints);
@@ -116,7 +146,7 @@ public sealed partial class ReceiptLinesEditorViewModel : ObservableObject
     private void Recalculate()
     {
         var filled = Rows.Count(l => !l.IsBlank);
-        Summary = filled == 0 ? "Още няма продукти." : $"{filled} продукта · сбор {Formats.Money(LinesTotal)}";
+        Summary = filled == 0 ? "Още няма продукти." : $"{filled} продукта · сбор {Formats.Money(LinesTotal, Currency)}";
         TotalDiffers = Numbers.Parse(Total) is { } printed && filled > 0 && printed != LinesTotal;
         OnPropertyChanged(nameof(TotalHint));
     }

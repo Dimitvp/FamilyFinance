@@ -89,7 +89,7 @@ public sealed class IndexChart : Control
         context.DrawLine(new Pen(labelBrush, 1, new DashStyle([4, 4], 0)), new Point(side, Y(Baseline)), new Point(side + width, Y(Baseline)));
 
         var line = new Pen(LineBrush ?? Brushes.SteelBlue, 2.5);
-        var reach = side + (width * _reveal.Progress) + 5;
+        var reach = Bounds.Width * _reveal.Progress; // the full width at the end, so the last value is not cut off
         using (context.PushClip(new Rect(0, 0, reach, Bounds.Height)))
         {
             for (var i = 1; i < points.Count; i++)

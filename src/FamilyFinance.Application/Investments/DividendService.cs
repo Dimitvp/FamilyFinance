@@ -156,7 +156,7 @@ public sealed class DividendService(
         return new DividendImportResult(added, skipped);
     }
 
-    public string ExtensionOf(ExportFormat format) => Writer(format).Extension;
+    public string ExtensionOf(ExportFormat format) => writers.For(format).Extension;
 
     /// <returns>How many dividends were written.</returns>
     public async Task<int> ExportAsync(int year, OwnerFilter filter, ExportFormat format, Stream destination, CancellationToken cancellationToken)
@@ -167,9 +167,7 @@ public sealed class DividendService(
             r.PaidOn, r.Symbol, r.Isin, r.Country, r.Account, r.Currency, r.Gross, r.WithheldAbroad,
             r.Tax.BulgarianTax, r.Tax.Credit, r.Tax.DueInBulgaria, r.GrossInBase, r.DueInBase, r.Note,
         ])];
-        await Writer(format).WriteAsync(new ExportTable($"Дивиденти {year}", Columns, rows), destination, cancellationToken).ConfigureAwait(false);
+        await writers.For(format).WriteAsync(new ExportTable($"Дивиденти {year}", Columns, rows), destination, cancellationToken).ConfigureAwait(false);
         return rows.Count;
     }
-
-    private ITableWriter Writer(ExportFormat format) => writers.First(w => w.Format == format);
 }

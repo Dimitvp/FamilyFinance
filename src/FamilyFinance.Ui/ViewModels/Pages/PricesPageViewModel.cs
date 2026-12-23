@@ -25,6 +25,7 @@ public sealed partial class PricesPageViewModel(
     [ObservableProperty] private bool _hasData;
     [ObservableProperty] private string _inflationHeadline = string.Empty;
     [ObservableProperty] private string _inflationNote = string.Empty;
+    [ObservableProperty] private string _withoutFuelNote = string.Empty;
     [ObservableProperty] private string _searchText = string.Empty;
     [ObservableProperty] private ProductRow? _selected;
     [ObservableProperty] private string _detailTitle = string.Empty;
@@ -54,28 +55,10 @@ public sealed partial class PricesPageViewModel(
         });
 
         HasData = products.Count > 0;
-        Inflation.Clear();
-        foreach (var p in inflation)
-        {
-            Inflation.Add(new IndexPointRow(p));
-        }
-
-        if (inflation.Count >= 2)
-        {
-            var last = inflation[^1];
-            var change = last.Index - 100m;
-            InflationHeadline = $"{(change >= 0 ? "+" : "−")}{Math.Abs(change).ToString("0.0", Formats.Bulgarian)} % от {Formats.MonthTitle(inflation[0].Month).ToLower(Formats.Bulgarian)}";
-            InflationNote = $"Цените на нещата, които купуваш повторно, сравнени месец с месец (претеглени с похарченото). "
-                + $"Последно: {Formats.MonthTitle(last.Month).ToLower(Formats.Bulgarian)} {(last.MonthOverMonthChangePercent >= 0 ? "+" : "−")}{Math.Abs(last.MonthOverMonthChangePercent).ToString("0.0", Formats.Bulgarian)} % спрямо предходния месец, по {last.ComparedProducts} продукта.";
-        }
-        else
-        {
-            InflationHeadline = "-";
-            InflationNote = "Трябват бележки от поне два месеца.";
-        }
+        ShowInflation(inflation);
 
         Stores.Clear();
-        var maxDeviation = stores.Count == 0 ? 1m : Math.Max(stores.Max(s => Math.Abs(s.Index - 100m)), 1m);
+        var maxDeviation = stores.Where(s => s.HasEnoughData).Select(s => Math.Abs(s.Index - 100m)).Append(1m).Max();
         foreach (var s in stores)
         {
             Stores.Add(new StoreIndexRow(s, maxDeviation, ShowProduct) { IsOpen = _openStores.Contains(s.Merchant), Toggled = StoreToggled });
@@ -87,6 +70,38 @@ public sealed partial class PricesPageViewModel(
         _selectAfterLoad = null;
         Selected = keep is { } id ? Products.FirstOrDefault(p => p.Id == id) : null;
     }
+
+    private void ShowInflation(PersonalInflation inflation)
+    {
+        Inflation.Clear();
+        foreach (var p in inflation.All)
+        {
+            Inflation.Add(new IndexPointRow(p));
+        }
+
+        WithoutFuelNote = string.Empty;
+        if (inflation.All.Count < 2)
+        {
+            InflationHeadline = "-";
+            InflationNote = "Трябват бележки от поне два месеца.";
+            return;
+        }
+
+        var last = inflation.All[^1];
+        InflationHeadline = SinceStart(inflation.All);
+        InflationNote = "Всеки продукт е сравнен с последната цена, на която си го купил, след отстъпките. Продуктите, за които харчиш повече, тежат повече. "
+            + $"Последно: {MonthName(last.Month)} {SignedPercent(last.MonthOverMonthChangePercent)} спрямо предходния месец, по {last.ComparedProducts} продукта.";
+        if (inflation.WithoutFuel.Count >= 2)
+        {
+            WithoutFuelNote = $"Без горивото: {SinceStart(inflation.WithoutFuel)}, последно {SignedPercent(inflation.WithoutFuel[^1].MonthOverMonthChangePercent)}.";
+        }
+    }
+
+    private static string SinceStart(IReadOnlyList<MonthlyIndexPoint> points) => $"{SignedPercent(points[^1].Index - 100m)} от {MonthName(points[0].Month)}";
+
+    private static string MonthName(DateOnly month) => Formats.MonthTitle(month).ToLower(Formats.Bulgarian);
+
+    private static string SignedPercent(decimal percent) => $"{(percent >= 0m ? "+" : "−")}{Math.Abs(percent).ToString("0.0", Formats.Bulgarian)} %";
 
     /// <summary>Look-alike products ("Лук пресен" / "Пресен лук") offered for merging.</summary>
     [RelayCommand]
@@ -204,7 +219,7 @@ public sealed partial class PricesPageViewModel(
 
         foreach (var p in history.Points)
         {
-            DetailPurchases.Add(new PurchaseRow(p, history.Unit));
+            DetailPurchases.Add(new PurchaseRow(p));
         }
     }
 }
@@ -235,24 +250,29 @@ public sealed partial class StoreIndexRow(MerchantPriceIndex s, decimal maxDevia
         Toggled?.Invoke(this);
     }
 
-    public string Index { get; } = s.Index < 100m
-        ? $"−{(100m - s.Index).ToString("0.0", Formats.Bulgarian)} %"
-        : $"+{(s.Index - 100m).ToString("0.0", Formats.Bulgarian)} %";
+    public string Index { get; } = !s.HasEnoughData ? "-" : (s.Index - 100m) switch
+    {
+        0m => "0 %",
+        < 0m and var below => $"−{(-below).ToString("0.0", Formats.Bulgarian)} %",
+        var above => $"+{above.ToString("0.0", Formats.Bulgarian)} %",
+    };
 
-    public bool IsCheaper { get; } = s.Index < 100m;
+    public bool IsCheaper { get; } = s.HasEnoughData && s.Index < 100m;
 
-    public string Detail { get; } = $"{s.ComparedProducts} общи продукта";
+    public bool IsDearer { get; } = s.HasEnoughData && s.Index > 100m;
 
-    /// <summary>Bar length 0..1 for the deviation from average.</summary>
-    public double Bar { get; } = (double)(Math.Abs(s.Index - 100m) / maxDeviation) * 120;
+    public string Detail { get; } = (s.HasEnoughData ? string.Empty : "малко данни · ") + $"{s.ComparedProducts} общи продукта · {s.Purchases} покупки";
+
+    /// <summary>Bar length for the deviation from the other stores; none when there is too little data.</summary>
+    public double Bar { get; } = !s.HasEnoughData ? 0 : (double)(Math.Abs(s.Index - 100m) / maxDeviation) * 120;
 }
 
-/// <summary>A product in a store's list: its price there against its average everywhere.</summary>
+/// <summary>A product in a store's list: its price there against the other stores'.</summary>
 public sealed partial class StoreProductRow(MerchantProductPrice p, Action<Guid> show)
 {
     public string Name { get; } = p.Name;
 
-    public string Prices { get; } = $"{Formats.UnitPrice(p.Here, p.Unit)} тук · средно {Formats.UnitPrice(p.Everywhere, p.Unit)}";
+    public string Prices { get; } = $"{Formats.UnitPrice(p.Here, p.Unit)} тук · другаде {Formats.UnitPrice(p.Elsewhere, p.Unit)}";
 
     public string Difference { get; } = p.DifferencePercent switch
     {
@@ -300,13 +320,13 @@ public sealed class MerchantPriceRow(MerchantPrice m, QuantityUnit unit, decimal
     public bool IsCheapest { get; } = m.AveragePrice <= cheapest + 0.00005m;
 }
 
-public sealed class PurchaseRow(PricePoint p, QuantityUnit unit)
+public sealed class PurchaseRow(PricePoint p)
 {
     public string Date { get; } = p.Date.ToString("dd.MM.yyyy", Formats.Bulgarian);
 
     public string Merchant { get; } = p.Merchant;
 
-    public string Price { get; } = Formats.UnitPrice(p.PricePerUnit, unit);
+    public string Price { get; } = Formats.UnitPrice(p.PricePerUnit, p.Unit);
 
     public string Paid { get; } = $"кол. {p.Quantity.ToString("0.###", Formats.Bulgarian)} · платено {Formats.Money(p.Total)}";
 

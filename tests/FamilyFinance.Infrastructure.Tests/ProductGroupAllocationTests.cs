@@ -65,7 +65,7 @@ public sealed class ProductGroupAllocationTests : IAsyncLifetime
 
     private ProductGroupService Groups() => new(
         new ProductRepository(_db), new ProductGroupRepository(_db),
-        new EfReceiptQueries(_db, TimeZoneInfo.Utc, new PersonalInflationCalculator(), new BaseCurrency()), _db);
+        new EfReceiptQueries(_db, TimeZoneInfo.Utc, new PersonalInflationCalculator(), new StorePriceComparer(), new BaseCurrency()), _db);
 
     private EfTransactionQueries Transactions() => new(_db, TimeZoneInfo.Utc, new BaseCurrency());
 

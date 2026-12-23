@@ -1,4 +1,5 @@
 using FamilyFinance.Application.Queries;
+using FamilyFinance.Application.Export;
 using FamilyFinance.Application.Receipts;
 using FamilyFinance.Domain.Common;
 using FamilyFinance.Domain.Inflation;
@@ -8,10 +9,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FamilyFinance.Infrastructure.Queries;
 
-internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZone, IPersonalInflationCalculator inflation, Application.Currencies.BaseCurrency baseCurrency) : IReceiptQueries
+internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZone, IPersonalInflationCalculator inflation, IStorePriceComparer stores, Application.Currencies.BaseCurrency baseCurrency)
+    : IReceiptQueries, IReceiptExportQueries
 {
-    /// <summary>A store is ranked only when this many of its products were also bought elsewhere.</summary>
+    /// <summary>A store is listed only when this many of its products were also bought elsewhere.</summary>
     private const int MinComparedProducts = 5;
+
+    /// <summary>With fewer purchases than this, one promotion decides the result, so no percentage is shown.</summary>
+    private const int MinComparedPurchases = 10;
 
     public Task<IReadOnlyList<ReceiptSummary>> ListAsync(int year, int month, OwnerFilter filter, CancellationToken cancellationToken) =>
         SummariesAsync(filter, (local, _) => local.Year == year && local.Month == month, cancellationToken);
@@ -34,6 +39,19 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
             .ToList();
     }
 
+    public async Task<IReadOnlyList<ReceiptForExport>> ReceiptsAsync(ExportPeriod period, OwnerFilter filter, CancellationToken cancellationToken)
+    {
+        var data = await LoadAsync(filter, cancellationToken).ConfigureAwait(false);
+        var linked = await LinkedReceiptsAsync(cancellationToken).ConfigureAwait(false);
+        return data.Receipts
+            .Select(r => (Receipt: r, Local: TimeZoneInfo.ConvertTime(r.IssuedAt, timeZone)))
+            .Where(x => period.Contains(DateOnly.FromDateTime(x.Local.DateTime)))
+            .OrderBy(x => x.Local)
+            .Select(x => new ReceiptForExport(x.Local, data.MerchantName(x.Receipt), x.Receipt.StoreName, x.Receipt.Total.Amount, x.Receipt.Total.Currency.Code,
+                linked.Contains(x.Receipt.Id), data.LinesForExport(x.Receipt)))
+            .ToList();
+    }
+
     public async Task<ReceiptDetail?> GetAsync(Guid id, CancellationToken cancellationToken)
     {
         var receipt = await db.Receipts.AsNoTracking().Include(r => r.Lines).FirstOrDefaultAsync(r => r.Id == id, cancellationToken).ConfigureAwait(false);
@@ -47,7 +65,7 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
         var products = await db.Products.AsNoTracking().Where(p => productIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.Name, cancellationToken).ConfigureAwait(false);
         var accounts = await db.Accounts.AsNoTracking().ToDictionaryAsync(a => a.Id, a => a.Name, cancellationToken).ConfigureAwait(false);
         var payments = (await db.Transactions.AsNoTracking().Where(t => t.ReceiptId == id).ToListAsync(cancellationToken).ConfigureAwait(false))
-            .Select(t => new ReceiptPaymentView(TimeZoneInfo.ConvertTime(t.OccurredAt, timeZone), accounts.GetValueOrDefault(t.AccountId, "?"), t.Amount.Amount, t.Note))
+            .Select(t => new ReceiptPaymentView(TimeZoneInfo.ConvertTime(t.OccurredAt, timeZone), accounts.GetValueOrDefault(t.AccountId, "?"), t.Amount.Amount, t.Amount.Currency.Code, t.Note))
             .ToList();
 
         return new ReceiptDetail(
@@ -90,6 +108,7 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
                 x.Local,
                 accounts.GetValueOrDefault(x.Transaction.AccountId, "?"),
                 x.Transaction.Amount.Amount,
+                x.Transaction.Amount.Currency.Code,
                 x.Transaction.CategoryId is { } c ? categories.GetValueOrDefault(c, string.Empty) : string.Empty,
                 x.Transaction.Note,
                 receiptId is not null && x.Transaction.ReceiptId == receiptId,
@@ -143,11 +162,11 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
             .GroupBy(p => p.Product)
             .Select(g =>
             {
-                var ordered = g.OrderBy(p => p.Date).ToList();
-                var last = ordered[^1];
-                var min = ordered.MinBy(p => p.PricePerUnit)!;
-                return new ProductSummary(g.Key.Id, g.Key.Name, g.Key.Category, g.Key.ComparableUnit, ordered.Count, ordered.Sum(p => p.Total),
-                    last.PricePerUnit, last.Date, last.Merchant, min.PricePerUnit, min.Merchant, ordered.Max(p => p.PricePerUnit));
+                var comparable = InMainUnit(g);
+                var last = comparable.MaxBy(p => p.At)!;
+                var min = comparable.MinBy(p => p.PricePerUnit)!;
+                return new ProductSummary(g.Key.Id, g.Key.Name, g.Key.Category, last.Unit, g.Count(), g.Sum(p => p.Total),
+                    last.PricePerUnit, last.Date, last.Merchant, min.PricePerUnit, min.Merchant, comparable.Max(p => p.PricePerUnit));
             })
             .OrderByDescending(p => p.Spent)
             .ToList();
@@ -161,62 +180,45 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
             return null;
         }
 
-        var points = data.Purchases().Where(p => p.Product.Id == productId).OrderByDescending(p => p.Date).ToList();
-        var byMerchant = points
+        var points = data.Purchases().Where(p => p.Product.Id == productId).OrderByDescending(p => p.At).ToList();
+        var comparable = points.Count == 0 ? [] : InMainUnit(points);
+        var byMerchant = comparable
             .GroupBy(p => p.Merchant)
             .Select(g => new MerchantPrice(g.Key, g.Count(), g.Min(p => p.PricePerUnit), decimal.Round(g.Average(p => p.PricePerUnit), 4),
-                g.MaxBy(p => p.Date)!.PricePerUnit, g.Max(p => p.Date)))
+                g.MaxBy(p => p.At)!.PricePerUnit, g.Max(p => p.Date)))
             .OrderBy(m => m.AveragePrice)
             .ToList();
-        return new ProductHistory(product.Id, product.Name, product.ComparableUnit,
-            points.Select(p => new PricePoint(p.Date, p.Merchant, p.PricePerUnit, p.Quantity, p.Total, p.ReceiptId, p.Line.Id, p.Line.RawName)).ToList(), byMerchant);
+        return new ProductHistory(product.Id, product.Name, comparable.Count == 0 ? product.ComparableUnit : comparable[0].Unit,
+            points.Select(p => new PricePoint(p.Date, p.Merchant, p.PricePerUnit, p.Unit, p.Quantity, p.Total, p.ReceiptId, p.Line.Id, p.Line.RawName)).ToList(), byMerchant);
     }
 
     public async Task<IReadOnlyList<MerchantPriceIndex>> MerchantIndexAsync(OwnerFilter filter, CancellationToken cancellationToken)
     {
-        var purchases = (await LoadAsync(filter, cancellationToken).ConfigureAwait(false)).Purchases();
-        var comparable = purchases.GroupBy(p => p.Product.Id).Where(g => g.Select(p => p.Merchant).Distinct().Count() >= 2).ToList();
-        var relatives = comparable.SelectMany(g =>
-        {
-            var average = g.Average(p => p.PricePerUnit);
-            return g.Select(p => (p.Merchant, p.Product.Id, Relative: p.PricePerUnit / average, p.Total));
-        });
-
-        return relatives
-            .GroupBy(r => r.Merchant)
-            .Select(g =>
+        var data = await LoadAsync(filter, cancellationToken).ConfigureAwait(false);
+        return stores.Compare(data.Purchases().Select(p => new StorePurchase(p.Merchant, p.Priced, p.Date, p.PricePerUnit, p.Total)))
+            .Where(s => s.Products.Count >= MinComparedProducts)
+            .Select(s => new MerchantPriceIndex(s.Store, decimal.Round(s.Index, 1), s.Products.Count, s.Purchases, s.Purchases >= MinComparedPurchases)
             {
-                var weight = g.Sum(r => Math.Abs(r.Total));
-                var index = weight == 0m ? 1m : g.Sum(r => r.Relative * Math.Abs(r.Total)) / weight;
-                return new MerchantPriceIndex(g.Key, decimal.Round(index * 100m, 1), g.Select(r => r.Id).Distinct().Count(), g.Sum(r => r.Total))
-                {
-                    Products = ProductsAt(g.Key, comparable),
-                };
+                Products = [.. s.Products
+                    .Select(p => new MerchantProductPrice(p.Product.ProductId, data.Products[p.Product.ProductId].Name, p.Product.Unit,
+                        decimal.Round(p.Here, 4), decimal.Round(p.Elsewhere, 4)))
+                    .OrderBy(p => p.DifferencePercent)
+                    .ThenBy(p => p.Name, StringComparer.CurrentCulture)],
             })
-            .Where(m => m.ComparedProducts >= MinComparedProducts)
-            .OrderBy(m => m.Index)
+            .OrderByDescending(m => m.HasEnoughData)
+            .ThenBy(m => m.Index)
             .ToList();
     }
 
-    /// <summary>Each compared product's average price in the store against its average everywhere.</summary>
-    private static List<MerchantProductPrice> ProductsAt(string merchant, IEnumerable<IGrouping<Guid, Purchase>> comparable) =>
-        comparable
-            .Where(g => g.Any(p => p.Merchant == merchant))
-            .Select(g => new MerchantProductPrice(
-                g.Key,
-                g.First().Product.Name,
-                g.First().Product.ComparableUnit,
-                decimal.Round(g.Where(p => p.Merchant == merchant).Average(p => p.PricePerUnit), 4),
-                decimal.Round(g.Average(p => p.PricePerUnit), 4)))
-            .OrderBy(p => p.DifferencePercent)
-            .ThenBy(p => p.Name, StringComparer.CurrentCulture)
-            .ToList();
-
-    public async Task<IReadOnlyList<MonthlyIndexPoint>> PersonalInflationAsync(OwnerFilter filter, CancellationToken cancellationToken)
+    public async Task<PersonalInflation> PersonalInflationAsync(OwnerFilter filter, CancellationToken cancellationToken)
     {
         var purchases = (await LoadAsync(filter, cancellationToken).ConfigureAwait(false)).Purchases();
-        return inflation.Calculate(purchases.Select(p => new PriceObservation(p.Product.Id, p.Date, p.PricePerUnit, p.Total)));
+        var withoutFuel = purchases.Where(p => !p.Product.IsFuel).ToList();
+        return new PersonalInflation(Index(purchases), withoutFuel.Count == purchases.Count ? [] : Index(withoutFuel));
     }
+
+    private IReadOnlyList<MonthlyIndexPoint> Index(IEnumerable<Purchase> purchases) =>
+        inflation.Calculate(purchases.Select(p => new PriceObservation(p.Priced, p.Date, p.PricePerUnit, p.Total)));
 
     private async Task<HashSet<Guid>> LinkedReceiptsAsync(CancellationToken cancellationToken) =>
         (await db.Transactions.AsNoTracking().Where(t => t.ReceiptId != null).Select(t => t.ReceiptId!.Value).ToListAsync(cancellationToken).ConfigureAwait(false)).ToHashSet();
@@ -260,24 +262,56 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
         return new Snapshot(receipts, products, merchants, timeZone, baseCurrency.Value);
     }
 
-    private sealed record Purchase(Product Product, DateOnly Date, string Merchant, decimal PricePerUnit, decimal Quantity, decimal Total, Guid ReceiptId, ReceiptLine Line);
+    /// <summary>The purchases priced in the unit most of them are in; a price per kg and one per piece can't stand side by side.</summary>
+    private static List<Purchase> InMainUnit(IEnumerable<Purchase> purchases) =>
+        [.. purchases.GroupBy(p => p.Unit).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Max(p => p.At)).First()];
+
+    /// <param name="At">Local time: of two purchases on one day, the later one is the last.</param>
+    /// <param name="Total">What was paid, after the discounts.</param>
+    private sealed record Purchase(
+        Product Product, DateTime At, string Merchant, decimal PricePerUnit, QuantityUnit Unit, decimal Quantity, decimal Total, Guid ReceiptId, ReceiptLine Line)
+    {
+        public DateOnly Date => DateOnly.FromDateTime(At);
+
+        public PricedProduct Priced => new(Product.Id, Unit);
+    }
 
     private sealed record Snapshot(List<Receipt> Receipts, Dictionary<Guid, Product> Products, Dictionary<Guid, string> Merchants, TimeZoneInfo TimeZone, Currency BaseCurrency)
     {
         public string MerchantName(Receipt r) => r.MerchantId is { } id && Merchants.TryGetValue(id, out var name) ? name : r.StoreName;
 
-        /// <summary>Every line in the base currency with a product and a positive amount, priced per comparable unit.</summary>
+        /// <summary>Every compared line, priced per unit after its discounts.</summary>
         public List<Purchase> Purchases() =>
             Receipts
-                .Where(r => r.Total.Currency == BaseCurrency)
-                .SelectMany(r => r.Lines.Select(l => (Receipt: r, Line: l)))
-                .Where(x => x.Line.ProductId is { } id && Products.ContainsKey(id) && x.Line.LineTotal.Amount > 0m)
+                .SelectMany(r => ComparedLines(r).Select(l => (Receipt: r, l.Line, l.Paid)))
                 .Select(x =>
                 {
-                    var product = Products[x.Line.ProductId!.Value];
-                    var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(x.Receipt.IssuedAt, TimeZone).DateTime);
-                    return new Purchase(product, date, MerchantName(x.Receipt), product.PricePerUnit(x.Line), x.Line.Quantity, x.Line.LineTotal.Amount, x.Receipt.Id, x.Line);
+                    var product = ProductOf(x.Line)!;
+                    var at = TimeZoneInfo.ConvertTime(x.Receipt.IssuedAt, TimeZone).DateTime;
+                    var price = product.PriceOf(x.Line, x.Paid);
+                    return new Purchase(product, at, MerchantName(x.Receipt), price.Amount, price.Unit, x.Line.Quantity, x.Paid, x.Receipt.Id, x.Line);
                 })
                 .ToList();
+
+        /// <summary>The receipt's lines with their products; the price per unit only where the price comparison uses it.</summary>
+        public IReadOnlyList<ReceiptLineForExport> LinesForExport(Receipt receipt)
+        {
+            var prices = ComparedLines(receipt).ToDictionary(l => l.Line.Id, l => ProductOf(l.Line)!.PriceOf(l.Line, l.Paid));
+            return
+            [
+                .. receipt.Lines.OrderBy(l => l.Position).Select(line => new ReceiptLineForExport(
+                    line.RawName, line.Quantity, line.Unit, line.UnitPrice.Amount, line.LineTotal.Amount,
+                    ProductOf(line) is { } product
+                        ? new ProductForExport(product.Name, product.Category, product.UnitsPerPackage, product.ComparableUnit)
+                        : null,
+                    prices.TryGetValue(line.Id, out var price) ? price : null)),
+            ];
+        }
+
+        /// <summary>Prices are compared in the base currency only, for lines with a product that cost something.</summary>
+        private IEnumerable<PaidLine> ComparedLines(Receipt receipt) =>
+            receipt.Total.Currency == BaseCurrency ? receipt.PaidLines().Where(l => ProductOf(l.Line) is not null) : [];
+
+        private Product? ProductOf(ReceiptLine line) => line.ProductId is { } id ? Products.GetValueOrDefault(id) : null;
     }
 }

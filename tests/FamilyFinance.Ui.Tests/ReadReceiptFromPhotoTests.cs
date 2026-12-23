@@ -46,6 +46,20 @@ public sealed class ReadReceiptFromPhotoTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task AReceiptInLei_IsFilledInLei()
+    {
+        var vision = new FakeVision(_ => Task.FromResult(Answer.Replace("EUR", "RON", StringComparison.Ordinal)));
+        await using var app = await StartAsync(AppUnderTest.Computer, vision, picker: new OnePhotoPicker(_photo));
+        var editor = await OpenNewReceiptAsync(app);
+
+        await app.ClickAsync("Прочети от снимка");
+        await AppUnderTest.WaitForAsync(() => editor.Lines.Rows.Count == 2, "прочетените продукти");
+
+        Assert.Equal("RON", editor.Lines.Currency);
+        Assert.Contains("RON", editor.ReadNotes, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
     public async Task OnAPhone_TheCameraOpens_AndTheGalleryIsOneTapAway()
     {
         var vision = new FakeVision(_ => Task.FromResult(Answer));

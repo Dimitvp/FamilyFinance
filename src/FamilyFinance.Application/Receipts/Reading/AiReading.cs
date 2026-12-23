@@ -79,11 +79,13 @@ public interface IVisionModelClient
 public sealed class AiReadingException(string message, Exception? inner = null) : Exception(message, inner);
 
 /// <summary>What was read from a photo, to be checked by the user in the receipt editor before saving.</summary>
+/// <param name="Currency">The ISO code of the currency the amounts are in; null when it could not be told.</param>
 /// <param name="Notes">Anything the user should check: another currency, a total that does not add up.</param>
 public sealed record ReceiptDraft(
     string? Store,
     DateOnly? Date,
     TimeOnly? Time,
     decimal? Total,
+    string? Currency,
     IReadOnlyList<ReceiptLineInput> Lines,
     IReadOnlyList<string> Notes);
