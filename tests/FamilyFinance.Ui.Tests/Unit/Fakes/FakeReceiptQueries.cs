@@ -31,7 +31,7 @@ internal sealed class FakeReceiptQueries : IReceiptQueries
 
     public Task<IReadOnlyList<MerchantPriceIndex>> MerchantIndexAsync(OwnerFilter filter, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-    public Task<IReadOnlyList<MonthlyIndexPoint>> PersonalInflationAsync(OwnerFilter filter, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<PersonalInflation> PersonalInflationAsync(OwnerFilter filter, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public Task<IReadOnlyList<ProductGroupSpending>> GroupSpendingAsync(int year, int month, OwnerFilter filter, CancellationToken cancellationToken) =>
         throw new NotSupportedException();

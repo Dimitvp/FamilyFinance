@@ -12,20 +12,20 @@ public sealed class PricesAndStatisticsTests
     {
         await using var app = await AppUnderTest.StartAsync(AppUnderTest.Computer);
         await app.OpenPageAsync("Цени");
-        Assert.False(app.Shows("тук · средно"));
+        Assert.False(app.Shows("тук · другаде"));
 
         var page = Assert.IsType<PricesPageViewModel>(app.Shell.CurrentPage);
         var store = page.Stores[0].Merchant;
         await app.ClickTextAsync(store);
 
-        await AppUnderTest.WaitForAsync(() => app.Shows("тук · средно"), "продуктите на магазина");
+        await AppUnderTest.WaitForAsync(() => app.Shows("тук · другаде"), "продуктите на магазина");
         app.Snap("computer-prices-store-open");
 
         await app.ClickAsync("Виж цените на продукта");
         await AppUnderTest.WaitForAsync(() => page.HasSelection && page.DetailPurchases.Count > 0, "цените на продукта");
 
         await app.ClickTextAsync(store);
-        Assert.False(app.Shows("тук · средно"));
+        Assert.False(app.Shows("тук · другаде"));
     }
 
     [AvaloniaFact]

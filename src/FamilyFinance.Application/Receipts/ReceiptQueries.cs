@@ -35,7 +35,7 @@ public sealed record ReceiptDetail(
     IReadOnlyList<ReceiptPaymentView> Payments,
     bool PaymentsChecked = false);
 
-/// <param name="Unit">The unit prices are compared in (per kg, per l or per piece).</param>
+/// <param name="Unit">The unit most purchases are priced in (per kg, per l or per piece); the prices are in it.</param>
 public sealed record ProductSummary(
     Guid Id,
     string Name,
@@ -51,29 +51,35 @@ public sealed record ProductSummary(
     decimal MaxPrice);
 
 /// <summary>One purchase of a product: the receipt line, its name as printed, and the price per comparable unit.</summary>
-public sealed record PricePoint(DateOnly Date, string Merchant, decimal PricePerUnit, decimal Quantity, decimal Total, Guid ReceiptId, Guid LineId, string RawName);
+public sealed record PricePoint(DateOnly Date, string Merchant, decimal PricePerUnit, QuantityUnit Unit, decimal Quantity, decimal Total, Guid ReceiptId, Guid LineId, string RawName);
 
 public sealed record MerchantPrice(string Merchant, int Count, decimal MinPrice, decimal AveragePrice, decimal LastPrice, DateOnly LastDate);
 
 public sealed record ProductHistory(Guid Id, string Name, QuantityUnit Unit, IReadOnlyList<PricePoint> Points, IReadOnlyList<MerchantPrice> ByMerchant);
 
 /// <summary>
-/// How a store's prices compare with the average for the same products: 100 = average, 92 = 8 % cheaper.
-/// Only products bought in at least two stores count.
+/// How a store's prices compare with the other stores' for the same products around the same days: 100 = the same,
+/// 92 = 8 % cheaper.
 /// </summary>
-public sealed record MerchantPriceIndex(string Merchant, decimal Index, int ComparedProducts, decimal Spent)
+/// <param name="Purchases">How many purchases in the store could be compared.</param>
+/// <param name="HasEnoughData">False when the purchases are too few for the index to mean anything.</param>
+public sealed record MerchantPriceIndex(string Merchant, decimal Index, int ComparedProducts, int Purchases, bool HasEnoughData)
 {
-    /// <summary>The compared products, cheapest here (against their average) first.</summary>
+    /// <summary>The compared products, cheapest here (against the other stores) first.</summary>
     public IReadOnlyList<MerchantProductPrice> Products { get; init; } = [];
 }
 
 /// <param name="Here">Average price per unit in this store.</param>
-/// <param name="Everywhere">Average price per unit across all stores.</param>
-public sealed record MerchantProductPrice(Guid ProductId, string Name, QuantityUnit Unit, decimal Here, decimal Everywhere)
+/// <param name="Elsewhere">Average price per unit in the other stores around the same days.</param>
+public sealed record MerchantProductPrice(Guid ProductId, string Name, QuantityUnit Unit, decimal Here, decimal Elsewhere)
 {
-    /// <summary>How much more (+) or less (−) the product costs here than on average, in percent.</summary>
-    public decimal DifferencePercent => Everywhere == 0m ? 0m : decimal.Round((Here / Everywhere - 1m) * 100m, 1);
+    /// <summary>How much more (+) or less (−) the product costs here than elsewhere, in percent.</summary>
+    public decimal DifferencePercent => Elsewhere == 0m ? 0m : decimal.Round((Here / Elsewhere - 1m) * 100m, 1);
 }
+
+/// <summary>The personal price index over everything bought, and over everything but fuel.</summary>
+/// <param name="WithoutFuel">Empty when no fuel was bought, as it would only repeat <paramref name="All"/>.</param>
+public sealed record PersonalInflation(IReadOnlyList<MonthlyIndexPoint> All, IReadOnlyList<MonthlyIndexPoint> WithoutFuel);
 
 /// <summary>Receipts, prices per product and personal inflation. Prices are compared in EUR only.</summary>
 public interface IReceiptQueries
@@ -91,7 +97,7 @@ public interface IReceiptQueries
 
     Task<IReadOnlyList<MerchantPriceIndex>> MerchantIndexAsync(OwnerFilter filter, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<MonthlyIndexPoint>> PersonalInflationAsync(OwnerFilter filter, CancellationToken cancellationToken);
+    Task<PersonalInflation> PersonalInflationAsync(OwnerFilter filter, CancellationToken cancellationToken);
 
     /// <summary>What was bought in the month, by the products' groups from the receipts (Статистика → „По продукти“).</summary>
     Task<IReadOnlyList<ProductGroupSpending>> GroupSpendingAsync(int year, int month, OwnerFilter filter, CancellationToken cancellationToken);

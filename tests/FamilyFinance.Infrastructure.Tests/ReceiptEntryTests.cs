@@ -46,7 +46,7 @@ public sealed class ReceiptEntryTests : IAsyncLifetime
     private ReceiptEntryService Service() => new(
         new ReceiptRepository(_db), new ProductRepository(_db), new MerchantRepository(_db), new TransactionRepository(_db), new BaseCurrency(), _photos, _db);
 
-    private EfReceiptQueries Queries() => new(_db, Utc, new PersonalInflationCalculator(), new BaseCurrency());
+    private EfReceiptQueries Queries() => new(_db, Utc, new PersonalInflationCalculator(), new StorePriceComparer(), new BaseCurrency());
 
     private async Task<Transaction> ExpenseAsync(DateTimeOffset at, decimal amount, Ownership owner)
     {

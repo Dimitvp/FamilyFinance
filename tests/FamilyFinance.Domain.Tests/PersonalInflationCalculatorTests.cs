@@ -1,12 +1,13 @@
 using FamilyFinance.Domain.Inflation;
+using FamilyFinance.Domain.Receipts;
 
 namespace FamilyFinance.Domain.Tests;
 
 public sealed class PersonalInflationCalculatorTests
 {
-    private static readonly Guid Bread = Guid.NewGuid();
-    private static readonly Guid Milk = Guid.NewGuid();
-    private static readonly Guid OneOff = Guid.NewGuid();
+    private static readonly PricedProduct Bread = new(Guid.NewGuid(), QuantityUnit.Piece);
+    private static readonly PricedProduct Milk = new(Guid.NewGuid(), QuantityUnit.Litre);
+    private static readonly PricedProduct OneOff = new(Guid.NewGuid(), QuantityUnit.Piece);
 
     private readonly PersonalInflationCalculator _calculator = new();
 
@@ -17,7 +18,7 @@ public sealed class PersonalInflationCalculatorTests
     }
 
     [Fact]
-    public void WeightsPriceChangeBySpendInPreviousMonth()
+    public void WeightsPriceChangeBySpendInBothMonths()
     {
         // April: 30 € on bread at 1.00, 10 € on milk at 2.00. May: bread +10 %, milk unchanged.
         PriceObservation[] observations =
@@ -31,7 +32,7 @@ public sealed class PersonalInflationCalculatorTests
         var result = _calculator.Calculate(observations);
 
         Assert.Equal(100m, result[0].Index);
-        Assert.Equal(107.50m, result[1].Index); // 0.75 × 1.10 + 0.25 × 1.00 = 1.075
+        Assert.Equal(107.50m, result[1].Index); // bread is 75 % of the spending before and 77 % after: 1.10 ^ 0.759
         Assert.Equal(7.50m, result[1].MonthOverMonthChangePercent);
         Assert.Equal(2, result[1].ComparedProducts);
     }
@@ -63,5 +64,51 @@ public sealed class PersonalInflationCalculatorTests
 
         Assert.Equal(120m, result[2].Index);
         Assert.Equal(0, result[2].ComparedProducts);
+    }
+
+    [Fact]
+    public void StockingUpDuringAPromotion_LeavesNoTrace_OnceThePriceIsBack()
+    {
+        PriceObservation[] observations =
+        [
+            new(Milk, new DateOnly(2026, 4, 3), 10m, 10m),
+            new(Bread, new DateOnly(2026, 4, 3), 1m, 10m),
+            new(Milk, new DateOnly(2026, 5, 3), 7m, 28m), // four at the lower price
+            new(Bread, new DateOnly(2026, 5, 3), 1m, 10m),
+            new(Milk, new DateOnly(2026, 6, 3), 10m, 10m),
+            new(Bread, new DateOnly(2026, 6, 3), 1m, 10m),
+        ];
+
+        var result = _calculator.Calculate(observations);
+
+        Assert.True(result[1].Index < 100m);
+        Assert.Equal(100m, result[2].Index);
+    }
+
+    [Fact]
+    public void ProductBoughtEveryOtherMonth_IsComparedWithItsLastKnownPrice()
+    {
+        PriceObservation[] observations =
+        [
+            new(Milk, new DateOnly(2026, 4, 3), 8m, 8m),
+            new(Bread, new DateOnly(2026, 5, 3), 1m, 1m),
+            new(Milk, new DateOnly(2026, 6, 3), 10m, 10m),
+        ];
+
+        var june = _calculator.Calculate(observations)[2];
+
+        Assert.Equal((125m, 25m, 1), (june.Index, june.MonthOverMonthChangePercent, june.ComparedProducts));
+    }
+
+    [Fact]
+    public void PricesOfOneProductInDifferentUnits_AreNotCompared()
+    {
+        PriceObservation[] observations =
+        [
+            new(Bread with { Unit = QuantityUnit.Kilogram }, new DateOnly(2026, 4, 3), 3m, 3m),
+            new(Bread, new DateOnly(2026, 5, 3), 0.60m, 1.20m),
+        ];
+
+        Assert.Equal(100m, _calculator.Calculate(observations)[1].Index);
     }
 }

@@ -54,7 +54,7 @@ public sealed class ReceiptExportTests : IAsyncLifetime
     }
 
     private ReceiptExportService Service() => new(
-        new EfReceiptQueries(_db, TwoHoursAhead, new PersonalInflationCalculator(), new BaseCurrency()),
+        new EfReceiptQueries(_db, TwoHoursAhead, new PersonalInflationCalculator(), new StorePriceComparer(), new BaseCurrency()),
         [new CsvTableWriter(), new XlsxTableWriter()]);
 
     private async Task<(int Count, string[] Rows)> CsvAsync(ExportPeriod? period = null, OwnerFilter? filter = null)

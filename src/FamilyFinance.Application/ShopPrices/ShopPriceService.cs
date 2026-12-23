@@ -97,7 +97,8 @@ public sealed class ShopPriceService(IShopPriceSource source, IProductRepository
                 continue;
             }
 
-            bought.TryGetValue(product.Id, out var summary);
+            // A price paid per piece can't be set against a shop's price per kg.
+            var summary = bought.GetValueOrDefault(product.Id) is { } s && s.Unit == product.ComparableUnit ? s : null;
             result.Add(new CheapestToday(product.Id, product.Name, product.ComparableUnit, summary?.LastPrice, summary?.LastMerchant, chains));
         }
 
