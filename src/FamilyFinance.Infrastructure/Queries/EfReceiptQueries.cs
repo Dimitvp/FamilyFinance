@@ -1,4 +1,5 @@
 using FamilyFinance.Application.Queries;
+using FamilyFinance.Application.Export;
 using FamilyFinance.Application.Receipts;
 using FamilyFinance.Domain.Common;
 using FamilyFinance.Domain.Inflation;
@@ -8,7 +9,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FamilyFinance.Infrastructure.Queries;
 
-internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZone, IPersonalInflationCalculator inflation, Application.Currencies.BaseCurrency baseCurrency) : IReceiptQueries
+internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZone, IPersonalInflationCalculator inflation, Application.Currencies.BaseCurrency baseCurrency)
+    : IReceiptQueries, IReceiptExportQueries
 {
     /// <summary>A store is ranked only when this many of its products were also bought elsewhere.</summary>
     private const int MinComparedProducts = 5;
@@ -31,6 +33,19 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
             .OrderByDescending(x => x.Local)
             .Select(x => new ReceiptSummary(x.Receipt.Id, x.Local, data.MerchantName(x.Receipt), x.Receipt.StoreName, x.Receipt.Total.Amount,
                 x.Receipt.Total.Currency.Code, x.Receipt.Lines.Count, x.IsLinked))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<ReceiptForExport>> ReceiptsAsync(ExportPeriod period, OwnerFilter filter, CancellationToken cancellationToken)
+    {
+        var data = await LoadAsync(filter, cancellationToken).ConfigureAwait(false);
+        var linked = await LinkedReceiptsAsync(cancellationToken).ConfigureAwait(false);
+        return data.Receipts
+            .Select(r => (Receipt: r, Local: TimeZoneInfo.ConvertTime(r.IssuedAt, timeZone)))
+            .Where(x => period.Contains(DateOnly.FromDateTime(x.Local.DateTime)))
+            .OrderBy(x => x.Local)
+            .Select(x => new ReceiptForExport(x.Local, data.MerchantName(x.Receipt), x.Receipt.StoreName, x.Receipt.Total.Amount, x.Receipt.Total.Currency.Code,
+                linked.Contains(x.Receipt.Id), [.. x.Receipt.Lines.OrderBy(l => l.Position).Select(l => data.ForExport(x.Receipt, l))]))
             .ToList();
     }
 
@@ -269,9 +284,8 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
         /// <summary>Every line in the base currency with a product and a positive amount, priced per comparable unit.</summary>
         public List<Purchase> Purchases() =>
             Receipts
-                .Where(r => r.Total.Currency == BaseCurrency)
                 .SelectMany(r => r.Lines.Select(l => (Receipt: r, Line: l)))
-                .Where(x => x.Line.ProductId is { } id && Products.ContainsKey(id) && x.Line.LineTotal.Amount > 0m)
+                .Where(x => IsCompared(x.Receipt, x.Line))
                 .Select(x =>
                 {
                     var product = Products[x.Line.ProductId!.Value];
@@ -279,5 +293,21 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
                     return new Purchase(product, date, MerchantName(x.Receipt), product.PricePerUnit(x.Line), x.Line.Quantity, x.Line.LineTotal.Amount, x.Receipt.Id, x.Line);
                 })
                 .ToList();
+
+        /// <summary>The line with its product; the price per unit only where the price comparison uses it.</summary>
+        public ReceiptLineForExport ForExport(Receipt receipt, ReceiptLine line)
+        {
+            var product = ProductOf(line);
+            return new ReceiptLineForExport(
+                line.RawName, line.Quantity, line.Unit, line.UnitPrice.Amount, line.LineTotal.Amount,
+                product is null ? null : new ProductForExport(product.Name, product.Category, product.UnitsPerPackage, product.ComparableUnit),
+                IsCompared(receipt, line) ? product!.PricePerUnit(line) : null);
+        }
+
+        /// <summary>Prices are compared in the base currency only, for lines with a product and a positive amount.</summary>
+        private bool IsCompared(Receipt receipt, ReceiptLine line) =>
+            receipt.Total.Currency == BaseCurrency && ProductOf(line) is not null && line.LineTotal.Amount > 0m;
+
+        private Product? ProductOf(ReceiptLine line) => line.ProductId is { } id ? Products.GetValueOrDefault(id) : null;
     }
 }

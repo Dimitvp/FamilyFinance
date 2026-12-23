@@ -1,6 +1,8 @@
+using FamilyFinance.Application.Export;
 using FamilyFinance.Application.Receipts;
 using FamilyFinance.Ui.Tests.Unit.Fakes;
 using FamilyFinance.Ui.ViewModels;
+using FamilyFinance.Ui.ViewModels.Dialogs;
 using FamilyFinance.Ui.ViewModels.Pages;
 
 namespace FamilyFinance.Ui.Tests.Unit;
@@ -13,6 +15,7 @@ public sealed class ReceiptsPageViewModelTests
     private readonly AppState _state = new() { Month = November };
     private readonly FakeReceiptQueries _queries = new();
     private readonly FakeReceiptLinkAudit _audit = new();
+    private readonly FakeDialogHost _dialogs = new();
     private readonly ReceiptsPageViewModel _page;
 
     public ReceiptsPageViewModelTests()
@@ -21,9 +24,20 @@ public sealed class ReceiptsPageViewModelTests
             _state,
             new InlineScoped<IReceiptQueries>(_queries),
             new InlineScoped<IReceiptLinkAudit>(_audit),
-            new FakeDialogHost(),
+            _dialogs,
             () => throw new NotSupportedException("No receipt is opened here."),
-            () => throw new NotSupportedException("No receipt is typed in here."));
+            () => throw new NotSupportedException("No receipt is typed in here."),
+            () => new ReceiptExportViewModel(new InlineScoped<IReceiptExportService>(new FakeReceiptExportService()), new FakeFilePicker(), _state));
+    }
+
+    [Fact]
+    public void Export_OpensTheDialog_ForTheMonthShown()
+    {
+        _page.ExportCommand.Execute(null);
+
+        var export = Assert.IsType<ReceiptExportViewModel>(Assert.Single(_dialogs.Shown));
+        Assert.Equal(new DateTime(2026, 11, 1), export.From);
+        Assert.Equal(new DateTime(2026, 11, 30), export.To);
     }
 
     private static ReceiptSummary Receipt(string store, int month, int day, bool isLinked) =>

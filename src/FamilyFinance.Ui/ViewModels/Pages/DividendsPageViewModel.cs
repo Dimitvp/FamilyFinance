@@ -114,7 +114,7 @@ public sealed partial class DividendsPageViewModel(AppState state, IScoped<IDivi
     private async Task ExportAsync(ExportFormat format)
     {
         var year = Year ?? DateTime.Today.Year;
-        var extension = format == ExportFormat.Excel ? "xlsx" : "csv";
+        var extension = format.FileExtension();
         await using var file = await filePicker.SaveAsync("Износ на дивидентите", $"Дивиденти {year}.{extension}", extension);
         if (file is null)
         {
