@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using FamilyFinance.Ui.Services;
@@ -25,6 +27,32 @@ public sealed class PhoneKeyboardLayoutTests
         Assert.True(body.Extent.Height > body.Viewport.Height + 1, "the dialog should scroll as a whole");
         Assert.All(InnerScrolls(body), inner => Assert.True(inner.Extent.Height <= inner.Viewport.Height + 1,
             $"a scroll inside the dialog is squeezed: {inner.Viewport.Height:0} of {inner.Extent.Height:0} px shown"));
+    }
+
+    /// <summary>The dialog's scrollbar lay over the date and the calendar button of a new receipt (23.12.2026).</summary>
+    [AvaloniaTheory]
+    [InlineData("Транзакции", "Нов запис")]
+    [InlineData("Бележки", "Нова бележка")]
+    public async Task OnAPhone_NoFieldLiesUnderTheDialogsScrollbar(string page, string button)
+    {
+        await using var app = await AppUnderTest.StartAsync(PhoneWithKeyboard);
+        await app.OpenPageAsync(page);
+        await app.ClickAsync(button);
+        await AppUnderTest.WaitForAsync(() => app.Shell.Dialogs.IsOpen, button);
+        await AppUnderTest.SettleAsync();
+        app.Snap($"phone-keyboard-{button}");
+
+        var body = DialogBody(app);
+        var scrollbar = body.GetVisualDescendants().OfType<ScrollBar>().Single(b => b.Orientation == Orientation.Vertical && b.IsEffectivelyVisible);
+        var scrollbarLeft = scrollbar.TranslatePoint(default, app.Window)!.Value.X;
+        var under = body.GetVisualDescendants().OfType<Control>()
+            .Where(c => c is TextBox or ComboBox or CalendarDatePicker or Button && c.IsEffectivelyVisible && c.Bounds.Width > 0)
+            .Where(c => !c.GetVisualAncestors().OfType<ScrollBar>().Any())
+            .Select(c => (Control: c, Right: c.TranslatePoint(new Point(c.Bounds.Width, 0), app.Window)!.Value.X))
+            .Where(c => c.Right > scrollbarLeft + 0.5)
+            .Select(c => $"{c.Control.GetType().Name} {c.Control.Name} до {c.Right:0} (лентата от {scrollbarLeft:0})")
+            .ToList();
+        Assert.Empty(under);
     }
 
     [AvaloniaFact]

@@ -78,7 +78,14 @@
     <!-- A dialog's body: on a wide window the dialog keeps its title and buttons in place and scrolls only its form;
          on a phone the whole dialog scrolls as one, so the keyboard does not squeeze the form between them -->
     <Style Selector="ScrollViewer.dialogbody"><Setter Property="VerticalScrollBarVisibility" Value="Disabled" /></Style>
-    <Style Selector="Grid.compact ScrollViewer.dialogbody"><Setter Property="VerticalScrollBarVisibility" Value="Auto" /></Style>
+    <Style Selector="Grid.compact ScrollViewer.dialogbody">
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+      <Setter Property="Padding" Value="0,0,16,0" />
+    </Style>
+    <!-- A dialog's form scroll ("dialogform") keeps a gutter for its scrollbar on a wide window; on a phone it does not
+         scroll itself, the dialog's own scroll keeps the gutter, so fields line up and no scrollbar lies over them -->
+    <Style Selector="ScrollViewer.dialogform"><Setter Property="Padding" Value="0,0,8,0" /></Style>
+    <Style Selector="Grid.compact ScrollViewer.dialogform"><Setter Property="Padding" Value="0" /></Style>
     <!-- While the phone's keyboard is open the bottom bar steps aside: the room goes to what is being typed -->
     <Style Selector=".keyboard Panel#BottomBar"><Setter Property="IsVisible" Value="False" /></Style>
     <!-- Dialog titles wrap instead of losing their end; field labels end in "…" rather than being cut mid-letter -->

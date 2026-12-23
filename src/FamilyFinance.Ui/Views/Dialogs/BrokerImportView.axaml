@@ -20,7 +20,7 @@
         <Button Classes="primary" Content="Внеси" Command="{Binding ImportCommand}" />
       </StackPanel>
     </StackPanel>
-    <ScrollViewer Padding="0,0,8,0">
+    <ScrollViewer Classes="dialogform">
       <ItemsControl ItemsSource="{Binding Rows}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="d:BrokerRow">

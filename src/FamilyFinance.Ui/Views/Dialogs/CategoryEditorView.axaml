@@ -60,7 +60,7 @@
       </Grid>
     </StackPanel>
 
-    <ScrollViewer Padding="0,0,8,0">
+    <ScrollViewer Classes="dialogform">
       <StackPanel>
         <Border Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="4" HorizontalAlignment="Left" Margin="0,4,0,0" IsVisible="{Binding IsNew}">
           <StackPanel Orientation="Horizontal">

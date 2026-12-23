@@ -5,7 +5,7 @@
              x:Class="FamilyFinance.Ui.Views.Dialogs.AccountDeleteView"
              x:DataType="d:AccountDeleteViewModel">
   <!-- Scrolls when taller than the screen (a phone); otherwise just its content -->
-  <ScrollViewer Padding="0,0,8,0">
+  <ScrollViewer Classes="dialogform">
     <StackPanel Spacing="12">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <Border Width="44" Height="44" CornerRadius="12" Background="{DynamicResource ExpenseSoftBrush}">
