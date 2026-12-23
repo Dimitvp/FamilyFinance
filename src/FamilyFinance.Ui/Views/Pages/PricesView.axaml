@@ -30,13 +30,21 @@
         <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
         <TextBlock Text="Личната ти инфлация, къде пазаруваш най-изгодно и как се движи цената на всеки продукт." Classes="muted" TextWrapping="Wrap" />
       </StackPanel>
-      <Button Grid.Column="1" Classes="ghost" Command="{Binding FindDuplicatesCommand}" VerticalAlignment="Center" IsVisible="{Binding HasData}"
-              ToolTip.Tip="Продукти, записани различно в бележките („Лук пресен“ / „Пресен лук“)">
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <mi:MaterialIcon Kind="SetMerge" Width="18" Height="18" />
-          <TextBlock Classes="wideonly" Text="Еднакви продукти" />
-        </StackPanel>
-      </Button>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" IsVisible="{Binding HasData}">
+        <Button Classes="ghost" Command="{Binding EditStoreNamesCommand}" ToolTip.Tip="Поправи име на магазин или слей имената на един и същ магазин">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="StoreEditOutline" Width="18" Height="18" />
+            <TextBlock Classes="wideonly" Text="Имена на магазини" />
+          </StackPanel>
+        </Button>
+        <Button Classes="ghost" Command="{Binding FindDuplicatesCommand}"
+                ToolTip.Tip="Продукти, записани различно в бележките („Лук пресен“ / „Пресен лук“)">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <mi:MaterialIcon Kind="SetMerge" Width="18" Height="18" />
+            <TextBlock Classes="wideonly" Text="Еднакви продукти" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
     </Grid>
 
     <StackPanel Grid.Row="2" IsVisible="{Binding !HasData}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">

@@ -148,7 +148,7 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
     public async Task<ReceiptSuggestions> SuggestionsAsync(CancellationToken cancellationToken)
     {
         var merchantNames = await db.Merchants.AsNoTracking().Select(m => m.DisplayName).ToListAsync(cancellationToken).ConfigureAwait(false);
-        var storeNames = await db.Receipts.AsNoTracking().Select(r => r.StoreName).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
+        var storeNames = await db.Receipts.AsNoTracking().Where(r => r.MerchantId == null).Select(r => r.StoreName).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
         var productNames = await db.Products.AsNoTracking().Select(p => p.Name).ToListAsync(cancellationToken).ConfigureAwait(false);
         return new ReceiptSuggestions(
             [.. merchantNames.Concat(storeNames).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase)],

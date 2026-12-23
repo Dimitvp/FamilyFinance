@@ -315,6 +315,8 @@ public sealed partial class App : Avalonia.Application
         services.AddSingleton<Func<PolicyStatementEditorViewModel>>(sp => sp.GetRequiredService<PolicyStatementEditorViewModel>);
         services.AddTransient<ProductDuplicatesViewModel>();
         services.AddSingleton<Func<ProductDuplicatesViewModel>>(sp => sp.GetRequiredService<ProductDuplicatesViewModel>);
+        services.AddTransient<StoreNamesViewModel>();
+        services.AddSingleton<Func<StoreNamesViewModel>>(sp => sp.GetRequiredService<StoreNamesViewModel>);
         services.AddSingleton<Func<ProductEditorViewModel>>(sp => sp.GetRequiredService<ProductEditorViewModel>);
         services.AddSingleton<Func<AssetEditorViewModel>>(sp => sp.GetRequiredService<AssetEditorViewModel>);
         services.AddSingleton<Func<BrokerImportViewModel>>(sp => sp.GetRequiredService<BrokerImportViewModel>);

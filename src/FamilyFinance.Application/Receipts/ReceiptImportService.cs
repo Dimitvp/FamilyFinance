@@ -68,7 +68,7 @@ public sealed class ReceiptImportService(
         var merchantByKey = new Dictionary<string, Merchant>(StringComparer.OrdinalIgnoreCase);
         foreach (var m in data.Merchants)
         {
-            var merchant = merchantList.Find(x => (m.Eik is not null && x.Eik == m.Eik) || x.IsKnownAs(m.LegalName ?? m.Name));
+            var merchant = (m.Eik is null ? null : merchantList.Find(x => x.Eik == m.Eik)) ?? merchantList.FindKnownAs(m.LegalName ?? m.Name);
             if (merchant is null)
             {
                 merchant = new Merchant(Guid.NewGuid(), m.Name, m.LegalName, ValidEik(m.Eik));
