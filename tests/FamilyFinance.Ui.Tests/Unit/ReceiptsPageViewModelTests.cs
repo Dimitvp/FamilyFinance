@@ -16,6 +16,7 @@ public sealed class ReceiptsPageViewModelTests
     private readonly FakeReceiptQueries _queries = new();
     private readonly FakeReceiptLinkAudit _audit = new();
     private readonly FakeDialogHost _dialogs = new();
+    private readonly ManualClock _clock = new();
     private readonly ReceiptsPageViewModel _page;
 
     public ReceiptsPageViewModelTests()
@@ -27,7 +28,8 @@ public sealed class ReceiptsPageViewModelTests
             _dialogs,
             () => throw new NotSupportedException("No receipt is opened here."),
             () => throw new NotSupportedException("No receipt is typed in here."),
-            () => new ReceiptExportViewModel(new InlineScoped<IReceiptExportService>(new FakeReceiptExportService()), new FakeFilePicker(), _state));
+            () => new ReceiptExportViewModel(new InlineScoped<IReceiptExportService>(new FakeReceiptExportService()), new FakeFilePicker(), _state),
+            _clock);
     }
 
     [Fact]
@@ -137,6 +139,86 @@ public sealed class ReceiptsPageViewModelTests
         Assert.False(_page.ShowUnlinkedOnly);
         Assert.True(_page.IsEmpty);
         Assert.Equal("Няма съмнителни връзки", _page.EmptyTitle);
+    }
+
+    [Fact]
+    public async Task Search_ListsWhatItFinds_FromAllMonths_WithTheDateAndTheProducts()
+    {
+        var july = Receipt("Ябълка", 7, 26, isLinked: true);
+        _queries.Receipts.AddRange([july, Receipt("Круша", 11, 12, isLinked: true)]);
+        _queries.FoundProducts[july.Id] = ["Мляко", "Хляб"];
+
+        _page.SearchText = "ябълка";
+        await _page.LoadAsync();
+
+        var row = Assert.Single(_page.Receipts);
+        Assert.StartsWith("26.07.2026", row.When, StringComparison.Ordinal);
+        Assert.Equal("Мляко, Хляб", row.FoundProducts);
+        Assert.True(_page.SpansMonths);
+        Assert.StartsWith("Намерени: 1 бележка", _page.Summary, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Search_WithAFilterOn_LooksOnlyAmongItsReceipts()
+    {
+        _queries.Receipts.AddRange(
+        [
+            Receipt("Ябълка", 7, 26, isLinked: true),
+            Receipt("Ябълка", 8, 2, isLinked: false),
+            Receipt("Круша", 11, 12, isLinked: false),
+        ]);
+
+        _page.ShowUnlinkedOnly = true;
+        _page.SearchText = "ябълка";
+        await _page.LoadAsync();
+
+        Assert.StartsWith("02.08.2026", Assert.Single(_page.Receipts).When, StringComparison.Ordinal);
+        Assert.Equal(2, _page.UnlinkedCount);
+    }
+
+    [Fact]
+    public async Task Search_NothingFound_SaysSo_AndClearingShowsTheMonthAgain()
+    {
+        _queries.Receipts.Add(Receipt("Ябълка", 11, 10, isLinked: true));
+        _page.SearchText = "слива";
+        await _page.LoadAsync();
+        Assert.Equal("Няма намерени бележки", _page.EmptyTitle);
+        Assert.True(_page.IsEmpty);
+
+        _page.ClearSearchCommand.Execute(null);
+        await _page.LoadAsync();
+
+        Assert.Single(_page.Receipts);
+        Assert.False(_page.SpansMonths);
+    }
+
+    [Fact]
+    public void Typing_SearchesOnce_AfterAPause()
+    {
+        _queries.Receipts.Add(Receipt("Ябълка", 7, 10, isLinked: true));
+
+        _page.SearchText = "я";
+        _page.SearchText = "яб";
+        Assert.Empty(_page.Receipts);
+        _clock.LetThePausePass();
+
+        Assert.Single(_page.Receipts);
+    }
+
+    [Fact]
+    public async Task ALongList_IsDrawnAPageAtATime_AndStaysDrawnWhenLoadedAgain()
+    {
+        const int more = 5;
+        _queries.Receipts.AddRange(Enumerable.Range(0, ReceiptsPageViewModel.PageSize + more).Select(i => Receipt("Ябълка", 11, 1 + (i % 28), isLinked: true)));
+        await _page.LoadAsync();
+        Assert.Equal(ReceiptsPageViewModel.PageSize, _page.Receipts.Count);
+        Assert.Equal($"Покажи още ({more})", _page.MoreText);
+
+        _page.ShowMoreCommand.Execute(null);
+        await _page.LoadAsync();
+
+        Assert.Equal(ReceiptsPageViewModel.PageSize + more, _page.Receipts.Count);
+        Assert.False(_page.HasMore);
     }
 
     [Fact]

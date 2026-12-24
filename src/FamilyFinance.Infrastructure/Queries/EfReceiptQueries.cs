@@ -19,23 +19,33 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
     private const int MinComparedPurchases = 10;
 
     public Task<IReadOnlyList<ReceiptSummary>> ListAsync(int year, int month, OwnerFilter filter, CancellationToken cancellationToken) =>
-        SummariesAsync(filter, (local, _) => local.Year == year && local.Month == month, cancellationToken);
+        SummariesAsync(filter, r => r.IssuedAt.Year == year && r.IssuedAt.Month == month, cancellationToken);
 
     public Task<IReadOnlyList<ReceiptSummary>> UnlinkedAsync(OwnerFilter filter, CancellationToken cancellationToken) =>
-        SummariesAsync(filter, (_, isLinked) => !isLinked, cancellationToken);
+        SummariesAsync(filter, r => !r.IsLinked, cancellationToken);
 
-    /// <summary>The receipts the filter keeps (by local issue time and whether a transaction pays them), newest first.</summary>
-    private async Task<IReadOnlyList<ReceiptSummary>> SummariesAsync(
-        OwnerFilter filter, Func<DateTimeOffset, bool, bool> keep, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<FoundReceipt>> SearchAsync(string text, OwnerFilter filter, CancellationToken cancellationToken)
+    {
+        var search = new ReceiptSearch(text);
+        var data = await LoadAsync(filter, cancellationToken).ConfigureAwait(false);
+        var linked = await LinkedReceiptsAsync(cancellationToken).ConfigureAwait(false);
+        return data.Receipts
+            .Select(r => (Receipt: r, Products: search.Match(data.Searchable(r))))
+            .Where(x => x.Products is not null)
+            .Select(x => new FoundReceipt(data.Summary(x.Receipt, linked), x.Products!))
+            .OrderByDescending(f => f.Receipt.IssuedAt)
+            .ToList();
+    }
+
+    /// <summary>The receipts to keep, newest first.</summary>
+    private async Task<IReadOnlyList<ReceiptSummary>> SummariesAsync(OwnerFilter filter, Func<ReceiptSummary, bool> keep, CancellationToken cancellationToken)
     {
         var data = await LoadAsync(filter, cancellationToken).ConfigureAwait(false);
         var linked = await LinkedReceiptsAsync(cancellationToken).ConfigureAwait(false);
         return data.Receipts
-            .Select(r => (Receipt: r, Local: TimeZoneInfo.ConvertTime(r.IssuedAt, timeZone), IsLinked: linked.Contains(r.Id)))
-            .Where(x => keep(x.Local, x.IsLinked))
-            .OrderByDescending(x => x.Local)
-            .Select(x => new ReceiptSummary(x.Receipt.Id, x.Local, data.MerchantName(x.Receipt), x.Receipt.StoreName, x.Receipt.Total.Amount,
-                x.Receipt.Total.Currency.Code, x.Receipt.Lines.Count, x.IsLinked))
+            .Select(r => data.Summary(r, linked))
+            .Where(keep)
+            .OrderByDescending(r => r.IssuedAt)
             .ToList();
     }
 
@@ -279,6 +289,13 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
     private sealed record Snapshot(List<Receipt> Receipts, Dictionary<Guid, Product> Products, Dictionary<Guid, string> Merchants, TimeZoneInfo TimeZone, Currency BaseCurrency)
     {
         public string MerchantName(Receipt r) => r.MerchantId is { } id && Merchants.TryGetValue(id, out var name) ? name : r.StoreName;
+
+        /// <summary>The receipt as listed, at its local time.</summary>
+        public ReceiptSummary Summary(Receipt r, HashSet<Guid> linked) =>
+            new(r.Id, TimeZoneInfo.ConvertTime(r.IssuedAt, TimeZone), MerchantName(r), r.StoreName, r.Total.Amount, r.Total.Currency.Code, r.Lines.Count, linked.Contains(r.Id));
+
+        public SearchableReceipt Searchable(Receipt r) =>
+            new(MerchantName(r), r.StoreName, r.Total.Amount, [.. r.Lines.OrderBy(l => l.Position).Select(l => new SearchableLine(l.RawName, ProductOf(l)?.Name))]);
 
         /// <summary>Every compared line, priced per unit after its discounts.</summary>
         public List<Purchase> Purchases() =>

@@ -4,7 +4,9 @@
              xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
              x:Class="FamilyFinance.Ui.Views.Pages.ReceiptsView"
              x:DataType="p:ReceiptsPageViewModel">
-  <Grid RowDefinitions="Auto,*">
+  <!-- On a phone the title and the search box scroll away with the list, so it is not squeezed above the keyboard -->
+  <ScrollViewer Classes="pagebody">
+  <Grid RowDefinitions="Auto,Auto,*">
     <Grid Classes="pagehead" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,0,0,16">
       <StackPanel>
         <TextBlock Text="{Binding Title}" Classes="h1 pagetitle" />
@@ -46,7 +48,20 @@
       </StackPanel>
     </Grid>
 
-    <ScrollViewer Grid.Row="1" Padding="0,0,8,0">
+    <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="12,0,4,0" Margin="0,0,0,12">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <mi:MaterialIcon Kind="Magnify" Width="20" Height="20" Foreground="{DynamicResource MutedBrush}" />
+        <TextBox Grid.Column="1" Text="{Binding SearchText}" Classes="search" BorderThickness="0" Background="Transparent"
+                 PlaceholderText="Търси магазин, продукт или сума" />
+        <Button Grid.Column="2" Classes="ghost" Command="{Binding ClearSearchCommand}" Padding="6"
+                IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="Изчисти търсенето">
+          <mi:MaterialIcon Kind="Close" Width="18" Height="18" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <ScrollViewer Grid.Row="2" Classes="pagelist" Padding="0,0,8,0">
+      <StackPanel Spacing="8">
       <Border Classes="card" Padding="8" IsVisible="{Binding !IsEmpty}" VerticalAlignment="Top">
         <ItemsControl ItemsSource="{Binding Receipts}">
           <ItemsControl.ItemTemplate>
@@ -68,6 +83,7 @@
                       <mi:MaterialIcon Kind="LinkVariant" Width="14" Height="14" Foreground="{DynamicResource IncomeBrush}" IsVisible="{Binding IsLinked}"
                                        ToolTip.Tip="Свързана с транзакция" />
                     </StackPanel>
+                    <TextBlock Text="{Binding FoundProducts}" IsVisible="{Binding HasFoundProducts}" TextWrapping="Wrap" FontSize="12" />
                     <TextBlock Text="{Binding Problems}" IsVisible="{Binding HasProblems}" Foreground="{DynamicResource ExpenseBrush}"
                                TextWrapping="Wrap" FontSize="12" />
                   </StackPanel>
@@ -78,12 +94,15 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </Border>
+      <Button Classes="ghost" Content="{Binding MoreText}" Command="{Binding ShowMoreCommand}" IsVisible="{Binding HasMore}" HorizontalAlignment="Center" />
+      </StackPanel>
     </ScrollViewer>
 
-    <StackPanel Grid.Row="1" IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+    <StackPanel Grid.Row="2" IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
       <mi:MaterialIcon Kind="ReceiptTextOutline" Width="56" Height="56" Foreground="{DynamicResource MutedBrush}" />
       <TextBlock Text="{Binding EmptyTitle}" HorizontalAlignment="Center" Classes="h2" />
       <TextBlock Text="{Binding EmptyHint}" Classes="muted" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
     </StackPanel>
   </Grid>
+  </ScrollViewer>
 </UserControl>
