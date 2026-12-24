@@ -1,4 +1,5 @@
 using FamilyFinance.Application.Search;
+using FamilyFinance.Application.Text;
 
 namespace FamilyFinance.Application.Receipts;
 
@@ -14,7 +15,7 @@ public sealed record FoundReceipt(ReceiptSummary Receipt, IReadOnlyList<string> 
 /// <summary>
 /// The search box of „Бележки“. Every word must be in the store's name or in one and the same product, so „лидл мляко“
 /// finds the milk bought there, and „прясно мляко“ skips a receipt with „прясно сирене“ and „кисело мляко“.
-/// A number is the receipt's total (12,50, &gt;50, 10-20) or part of a name („кола 500“), whichever fits.
+/// The store may be typed in either alphabet („лидл“ finds "Lidl"). A number is the receipt's total (12,50, &gt;50, 10-20) or part of a name („кола 500“), whichever fits.
 /// </summary>
 public sealed class ReceiptSearch
 {
@@ -39,13 +40,14 @@ public sealed class ReceiptSearch
 
     private static List<string>? MatchNames(SearchableReceipt receipt, IReadOnlyList<string> words)
     {
-        if (TextMatch.ContainsAll(words, receipt.Merchant, receipt.Store))
+        var wordsBesideStore = words.Where(w => !NameSound.ContainsAll([w], receipt.Merchant, receipt.Store)).ToList();
+        if (wordsBesideStore.Count == 0)
         {
             return [];
         }
 
         var products = receipt.Lines
-            .Where(l => TextMatch.ContainsAll(words, receipt.Merchant, receipt.Store, l.ProductName, l.RawName))
+            .Where(l => TextMatch.ContainsAll(wordsBesideStore, l.ProductName, l.RawName))
             .Select(l => NameToShow(l, words))
             .Distinct(StringComparer.CurrentCultureIgnoreCase)
             .ToList();

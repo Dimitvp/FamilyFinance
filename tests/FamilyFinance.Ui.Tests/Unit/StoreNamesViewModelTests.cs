@@ -102,6 +102,42 @@ public sealed class StoreNamesViewModelTests
     }
 
     [Fact]
+    public async Task OneSearch_FindsBothSpellings_AndMergesOnlyWhatIsTicked()
+    {
+        var latin = _stores.Add("Kaufland", 9);
+        var cyrillic = _stores.Add("Кауфланд", 2);
+        _stores.Add("Аптека (Кауфланд)", 1);
+        await _dialog.InitializeAsync();
+
+        _dialog.Search = "кауф";
+        Assert.Equal(3, _dialog.Stores.Count);
+        Assert.False(_dialog.HasChosen);
+
+        Row("Kaufland").IsChosen = true;
+        Row("Кауфланд").IsChosen = true;
+        await _dialog.ApplyCommand.ExecuteAsync(null);
+
+        var (ids, name) = Assert.Single(_stores.Named);
+        Assert.Equal([latin, cyrillic], ids);
+        Assert.Equal("Kaufland", name);
+    }
+
+    [Fact]
+    public async Task StoresFoundByDifferentSearches_CanBeMerged()
+    {
+        _stores.Add("Ябълка", 9);
+        _stores.Add("При Мими", 1);
+        await _dialog.InitializeAsync();
+
+        _dialog.Search = "ябъ";
+        Row("Ябълка").IsChosen = true;
+        _dialog.Search = "мими";
+        Row("При Мими").IsChosen = true;
+
+        Assert.Equal("Слей 2 магазина", _dialog.ApplyText);
+    }
+
+    [Fact]
     public async Task ALongList_IsDrawnAPageAtATime()
     {
         for (var i = 0; i < StoreNamesViewModel.PageSize + 5; i++)

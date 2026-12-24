@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FamilyFinance.Application.Abstractions;
 using FamilyFinance.Application.Receipts;
+using FamilyFinance.Application.Text;
 using FamilyFinance.Domain.Common;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.Visuals;
@@ -132,8 +133,8 @@ public sealed partial class StoreNamesViewModel(
 
     private void Show()
     {
-        var search = Search.Trim();
-        _matching = search.Length == 0 ? _all : [.. _all.Where(s => s.Matches(search))];
+        var words = Search.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        _matching = [.. _all.Where(s => s.Matches(words))];
         Stores.Clear();
         ShowMore();
     }
@@ -192,9 +193,8 @@ public sealed partial class StoreNameRow(StoreSummary store, Action chosenChange
 
     public bool HasOtherNames { get; } = store.OtherNames.Count > 0;
 
-    public bool Matches(string search) =>
-        Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
-        || store.OtherNames.Any(n => n.Contains(search, StringComparison.CurrentCultureIgnoreCase));
+    /// <summary>Every word is in its name or in one of the others, typed in either alphabet.</summary>
+    public bool Matches(IReadOnlyList<string> words) => NameSound.ContainsAll(words, [Name, .. store.OtherNames]);
 
     partial void OnIsChosenChanged(bool value) => chosenChanged();
 }
