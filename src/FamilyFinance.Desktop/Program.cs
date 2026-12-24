@@ -33,8 +33,7 @@ internal static class Program
 
         App.Platform = new AppPlatform(
             OperatingSystem.IsWindows() ? new DpapiKeyProtector() : null,
-            services => services.AddSingleton<IUpdateService>(sp => new VelopackUpdateService(
-                sp.GetRequiredService<IAppSettingsStore>(), includeTestBuilds: TestEdition.IsThisBuild)),
+            services => services.AddSingleton<IUpdateService>(_ => new VelopackUpdateService(includeTestBuilds: TestEdition.IsThisBuild)),
             window =>
             {
                 window.Icon = new WindowIcon(AssetLoader.Open(TestEdition.Icon));

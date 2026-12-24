@@ -5,7 +5,7 @@ using FamilyFinance.Ui.Services;
 namespace FamilyFinance.Ui.ViewModels;
 
 /// <summary>Version, update check and "Обнови" - shared by the banner in the shell and the settings page.</summary>
-public sealed partial class UpdatesViewModel(IUpdateService updates, IAppSettingsStore settings, IUiThread screen) : ViewModelBase
+public sealed partial class UpdatesViewModel(IUpdateService updates, IUiThread screen) : ViewModelBase
 {
     [ObservableProperty]
     private string? _status;
@@ -25,27 +25,14 @@ public sealed partial class UpdatesViewModel(IUpdateService updates, IAppSetting
     [ObservableProperty]
     private int _progress;
 
-    [ObservableProperty]
-    private string _token = string.Empty;
-
     public string CurrentVersion => updates.IsInstalled ? $"Версия {updates.CurrentVersion}" : "Стартирано от кода (dotnet run) - обновява се с git pull";
 
-    public bool HasToken => !string.IsNullOrEmpty(settings.GitHubToken);
-
-    /// <summary>The check failed without a token: the releases may be in a private repository.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowToken))]
-    private bool _needsToken;
-
-    /// <summary>The token field is for a private repository only, so it is shown just when it is or may be needed.</summary>
-    public bool ShowToken => UpdatesItself && updates.FromGitHub && (HasToken || NeedsToken);
-
-    /// <summary>False on Android: a new version comes as an APK, so there is no check and no token.</summary>
+    /// <summary>False on Android: a new version comes as an APK, so there is no check.</summary>
     public bool UpdatesItself => updates.HowToUpdate is null;
 
     public string? HowToUpdate => updates.HowToUpdate;
 
-    /// <summary>Called on startup; stays quiet on errors (no network, no token).</summary>
+    /// <summary>Called on startup; stays quiet on errors (no network).</summary>
     public async Task CheckSilentlyAsync()
     {
         if (!UpdatesItself)
@@ -60,7 +47,6 @@ public sealed partial class UpdatesViewModel(IUpdateService updates, IAppSetting
         catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException or TaskCanceledException)
         {
             Status = null;
-            NeedsToken = updates.FromGitHub && !HasToken;
         }
     }
 
@@ -74,10 +60,7 @@ public sealed partial class UpdatesViewModel(IUpdateService updates, IAppSetting
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException or TaskCanceledException)
         {
-            NeedsToken = updates.FromGitHub && !HasToken;
-            Status = HasToken || !updates.FromGitHub
-                ? $"Проверката не успя: {ex.Message}"
-                : "Проверката не успя. Провери връзката. Ако обновленията са в частно хранилище в GitHub, въведи токен по-долу.";
+            Status = $"Проверката не успя. Провери връзката и опитай пак. ({ex.Message})";
         }
     }
 
@@ -98,16 +81,6 @@ public sealed partial class UpdatesViewModel(IUpdateService updates, IAppSetting
         {
             IsBusy = false;
         }
-    }
-
-    [RelayCommand]
-    private async Task SaveTokenAsync()
-    {
-        settings.SaveGitHubToken(Token);
-        Token = string.Empty;
-        OnPropertyChanged(nameof(HasToken));
-        OnPropertyChanged(nameof(ShowToken));
-        await CheckAsync();
     }
 
     private async Task CheckCoreAsync()

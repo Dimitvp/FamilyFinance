@@ -354,15 +354,6 @@
                        IsVisible="{Binding Updates.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <TextBlock Text="{Binding Updates.HowToUpdate}" Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !Updates.UpdatesItself}" />
             <TextBlock Text="Приложението проверява за нова версия при всяко стартиране." Classes="muted" TextWrapping="Wrap" IsVisible="{Binding Updates.UpdatesItself}" />
-            <StackPanel Spacing="8" IsVisible="{Binding Updates.ShowToken}">
-              <TextBlock Text="Ако обновленията са в частно хранилище в GitHub, проверката иска токен само за четене (fine-grained token → Repository access: хранилището → Contents: Read-only)."
-                         Classes="muted" TextWrapping="Wrap" />
-              <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
-                <TextBox Text="{Binding Updates.Token}" PasswordChar="•" Classes="revealPasswordButton" PlaceholderText="github_pat_… (пази се криптиран на този компютър)" />
-                <Button Grid.Column="1" Content="Запази токена" Command="{Binding Updates.SaveTokenCommand}" Margin="8,0,0,0" />
-              </Grid>
-              <TextBlock Text="✓ Токенът е запазен." Classes="muted" IsVisible="{Binding Updates.HasToken}" />
-            </StackPanel>
           </StackPanel>
         </Border>
 
