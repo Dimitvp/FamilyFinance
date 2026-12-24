@@ -24,8 +24,6 @@ internal sealed class PlayUpdateService(IAppUpdateManager manager, string curren
 
     public string? HowToUpdate => null;
 
-    public bool FromGitHub => false;
-
     /// <summary>Play's updates for an app installed from Play; otherwise how to install a new APK by hand.</summary>
     public static IUpdateService For(global::Android.App.Application app, string version)
     {

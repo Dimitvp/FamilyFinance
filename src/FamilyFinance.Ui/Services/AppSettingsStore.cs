@@ -7,11 +7,6 @@ namespace FamilyFinance.Ui.Services;
 /// <summary>Per-machine settings kept next to the database (never in the repo).</summary>
 public interface IAppSettingsStore
 {
-    /// <summary>GitHub token with read access to the releases, needed while the repository is private.</summary>
-    string? GitHubToken { get; }
-
-    void SaveGitHubToken(string? token);
-
     /// <summary>Twelve Data API key for crypto prices (BTC/EUR); free at twelvedata.com.</summary>
     string? TwelveDataApiKey { get; }
 
@@ -82,7 +77,7 @@ public interface IThemeStore
 }
 
 /// <summary>
-/// settings.json in the data folder. On Windows the token is encrypted with DPAPI for the current Windows user,
+/// settings.json in the data folder. On Windows the keys are encrypted with DPAPI for the current Windows user,
 /// so a copied settings file is useless elsewhere.
 /// </summary>
 internal sealed class JsonAppSettingsStore : IAppSettingsStore, IShopFilterStore, IBrochureChainsStore, ISidebarStore, IThemeStore, IShoppingListViewStore, Application.Receipts.Reading.IAiReaderSettingsStore
@@ -90,11 +85,7 @@ internal sealed class JsonAppSettingsStore : IAppSettingsStore, IShopFilterStore
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("FamilyFinance.Settings");
     private readonly string _file = Path.Combine(AppPaths.DataFolder, "settings.json");
 
-    public string? GitHubToken => Unprotect(Load().GitHubToken);
-
     public string? TwelveDataApiKey => Unprotect(Load().TwelveDataApiKey);
-
-    public void SaveGitHubToken(string? token) => Save(Load() with { GitHubToken = ProtectOrNull(token) });
 
     public void SaveTwelveDataApiKey(string? key) => Save(Load() with { TwelveDataApiKey = ProtectOrNull(key) });
 
@@ -259,7 +250,6 @@ internal sealed class JsonAppSettingsStore : IAppSettingsStore, IShopFilterStore
 
     /// <summary>ShopExcludedChains is null until the user changes the filter, so the defaults apply.</summary>
     private sealed record Settings(
-        string? GitHubToken = null,
         string? TwelveDataApiKey = null,
         List<string>? ShopExcludedChains = null,
         List<string>? ShopStoreWords = null,
