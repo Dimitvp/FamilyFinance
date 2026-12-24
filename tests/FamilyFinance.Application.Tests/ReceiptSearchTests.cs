@@ -17,6 +17,7 @@ public sealed class ReceiptSearchTests
     [Theory]
     [InlineData("ябълка")]
     [InlineData("пловдив")] // only in the receipt's own text
+    [InlineData("yabalka")] // the store in the other alphabet
     [InlineData("12,50")]
     [InlineData(">10")]
     [InlineData("ябълка 10-20")]
@@ -25,6 +26,7 @@ public sealed class ReceiptSearchTests
     [Theory]
     [InlineData("мляко", "Прясно мляко")]
     [InlineData("прясно ябълка", "Прясно мляко")] // the store and a product together
+    [InlineData("yabalka мляко", "Прясно мляко")]
     [InlineData("3,6%", "ПР.МЛЯКО 3,6%")] // only the printed name has it
     [InlineData("кола 500", "КОЛА 500 МЛ")] // the number is part of the name, not a total
     [InlineData("сирене >10", "Краве сирене")]
