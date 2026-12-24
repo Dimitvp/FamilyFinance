@@ -585,7 +585,7 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
 
         /// <summary>
         /// Each field's latest value; a key to a deleted parent that only lets go of its rows is emptied, as deleting
-        /// the parent did on the device where it was deleted.
+        /// the parent did on the device where it was deleted. A column added after the row was logged has its default.
         /// </summary>
         private async Task<Dictionary<string, (object? Value, HlcTimestamp Clock)>> WinnersAsync(SyncTable table, string rowKey, CancellationToken cancellationToken)
         {
@@ -602,6 +602,11 @@ public sealed class EfSyncStore(FinanceDbContext db, SyncClock clocks) : ISyncSt
                         winners[column] = (null, winners[column].Clock);
                     }
                 }
+            }
+
+            foreach (var (column, value) in LateColumns.Of(table.Name).Where(c => !winners.ContainsKey(c.Column)))
+            {
+                winners[column] = (value, default); // the oldest clock: any logged value is later
             }
 
             return winners;
