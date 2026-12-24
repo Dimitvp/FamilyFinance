@@ -78,6 +78,57 @@ public sealed class SyncNewDeviceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task DefaultsFilledInHere_NeverOverwriteTheOtherDevicesValues()
+    {
+        await AddReceiptWithPaymentAndGoalAsync();
+        Guid account;
+        // The other device has real values which the new one has not heard of.
+        await using (var db = Context(_old, _oldClock))
+        {
+            account = (await db.Accounts.SingleAsync()).Id;
+            (await db.Receipts.SingleAsync()).MarkPaymentsChecked();
+            (await db.Goals.SingleAsync()).SetAsideFrom([new GoalSetAside(Guid.Empty, new DateOnly(2026, 12, 1), account, 75.5m)]);
+            await db.SaveChangesAsync();
+        }
+
+        var old = (await UnpublishedAsync()).Where(e => e.Column is not ("PaymentsChecked" or "SetAsides")).ToList();
+        await using (var db = Context(_new, _newClock))
+        {
+            await new EfSyncStore(db, _newClock).ApplyAsync(old, default);
+            (await db.Goals.SingleAsync()).ExpectReturn(2.5m);
+            db.Entry(await db.Receipts.SingleAsync()).Property("StoreName").CurrentValue = "Друг";
+            await db.SaveChangesAsync();
+            Assert.Equal(0, await new SyncSnapshot(db, _newClock).LogNeverLoggedAsync(default));
+        }
+
+        IReadOnlyList<ChangeEvent> back;
+        await using (var db = Context(_new, _newClock))
+        {
+            back = await new EfSyncStore(db, _newClock).UnpublishedAsync(default);
+        }
+
+        Assert.DoesNotContain(back, e => e.Column is "PaymentsChecked" or "SetAsides" or "IsPrivate" or ChangeEvent.Deleted);
+        await using (var db = Context(_old, _oldClock))
+        {
+            await new EfSyncStore(db, _oldClock).ApplyAsync(back, default);
+        }
+
+        await using var check = Context(_old, _oldClock);
+        var receipt = await check.Receipts.SingleAsync();
+        var goal = await check.Goals.SingleAsync();
+        Assert.Equal(("Друг", true), (receipt.StoreName, receipt.PaymentsChecked));
+        Assert.Equal((75.5m, 2.5m), (goal.SetAsides.Single().Amount, goal.ExpectedReturnPercent));
+        Assert.Equal(1, await check.Transactions.CountAsync());
+
+        // And when the real values do arrive, they replace the defaults.
+        await using var late = Context(_new, _newClock);
+        await new EfSyncStore(late, _newClock).ApplyAsync(await UnpublishedAsync(), default);
+        late.ChangeTracker.Clear();
+        Assert.True((await late.Receipts.SingleAsync()).PaymentsChecked);
+        Assert.Single((await late.Goals.SingleAsync()).SetAsides);
+    }
+
+    [Fact]
     public async Task AnEditArrivingBeforeTheCreation_StillWaits()
     {
         await AddReceiptWithPaymentAndGoalAsync();
