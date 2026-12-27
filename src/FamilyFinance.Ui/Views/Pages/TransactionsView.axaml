@@ -4,7 +4,6 @@
              xmlns:c="using:FamilyFinance.Ui.Controls"
              xmlns:p="using:FamilyFinance.Ui.ViewModels.Pages"
              xmlns:q="using:FamilyFinance.Application.Queries"
-             xmlns:ex="using:FamilyFinance.Application.Export"
              x:Class="FamilyFinance.Ui.Views.Pages.TransactionsView"
              x:DataType="p:TransactionsPageViewModel">
   <UserControl.Styles>
@@ -75,13 +74,7 @@
           </Grid>
         </Border>
         <StackPanel Grid.Column="2" Orientation="Horizontal">
-        <Button Classes="ghost" Margin="8,0,0,0" Padding="12,9" ToolTip.Tip="Износ в Excel или CSV">
-          <Button.Flyout>
-            <MenuFlyout>
-              <MenuItem Header="Excel (.xlsx)" Command="{Binding ExportCommand}" CommandParameter="{x:Static ex:ExportFormat.Excel}" />
-              <MenuItem Header="CSV (за всяка таблица)" Command="{Binding ExportCommand}" CommandParameter="{x:Static ex:ExportFormat.Csv}" />
-            </MenuFlyout>
-          </Button.Flyout>
+        <Button Classes="ghost" Command="{Binding ExportCommand}" Margin="8,0,0,0" Padding="12,9" ToolTip.Tip="Свали транзакциите в Excel или CSV">
           <mi:MaterialIcon Kind="TrayArrowDown" Width="20" Height="20" />
         </Button>
         <Button Classes="ghost" Command="{Binding Search.TogglePanelCommand}" Margin="8,0,0,0" Padding="12,9" ToolTip.Tip="Филтри">

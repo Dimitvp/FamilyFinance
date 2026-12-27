@@ -4,14 +4,6 @@ using FamilyFinance.Domain.Receipts;
 
 namespace FamilyFinance.Application.Export;
 
-/// <summary>Whole days, both ends included; a null end means no limit there.</summary>
-public sealed record ExportPeriod(DateOnly? From, DateOnly? To)
-{
-    public static ExportPeriod All { get; } = new(null, null);
-
-    public bool Contains(DateOnly day) => (From is null || day >= From) && (To is null || day <= To);
-}
-
 /// <summary>A receipt with its lines as they go to the file.</summary>
 /// <param name="IssuedAt">Local time.</param>
 /// <param name="IsLinked">A transaction pays it.</param>

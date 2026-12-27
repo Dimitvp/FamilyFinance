@@ -180,7 +180,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Investments.CakeService>();
         services.AddSingleton<Application.Export.ITableWriter, Export.CsvTableWriter>();
         services.AddSingleton<Application.Export.ITableWriter, Export.XlsxTableWriter>();
-        services.AddScoped<Application.Export.TransactionExportService>();
+        services.AddScoped<Application.Export.ITransactionExportService, Application.Export.TransactionExportService>();
         services.AddScoped<Application.Export.IReceiptExportService, Application.Export.ReceiptExportService>();
         return services;
     }

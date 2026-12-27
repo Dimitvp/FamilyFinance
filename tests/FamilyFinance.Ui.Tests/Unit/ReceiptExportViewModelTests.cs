@@ -43,7 +43,7 @@ public sealed class ReceiptExportViewModelTests
         await _dialog.ExportCommand.ExecuteAsync(ExportFormat.Excel);
 
         Assert.Equal((ExportPeriod.All, ExportFormat.Excel), Assert.Single(_service.Asked));
-        Assert.Equal("Бележки - всички.xlsx", Assert.Single(_files.SavedNames));
+        Assert.Equal("Бележки за целия период.xlsx", Assert.Single(_files.SavedNames));
     }
 
     [Fact]
