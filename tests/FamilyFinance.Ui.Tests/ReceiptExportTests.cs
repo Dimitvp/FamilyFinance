@@ -19,7 +19,7 @@ public sealed class ReceiptExportTests
         Assert.True(app.Shows("Свали бележките"));
         Assert.Empty(Layout.Problems(app.Window));
 
-        await app.ClickAsync("Всички");
+        await app.ClickAsync("Целият период");
         Assert.Empty(Layout.Problems(app.Window));
     }
 }

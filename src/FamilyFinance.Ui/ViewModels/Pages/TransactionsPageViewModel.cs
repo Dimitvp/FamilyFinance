@@ -17,9 +17,9 @@ public sealed partial class TransactionsPageViewModel : PageViewModel
     private readonly IScopeRunner scopes;
     private readonly IDialogHost dialogs;
     private readonly Func<TransactionEditorViewModel> newEditor;
-    private readonly IFilePicker filePicker;
+    private readonly Func<TransactionExportViewModel> newExport;
 
-    public TransactionsPageViewModel(AppState state, IScopeRunner scopes, IDialogHost dialogs, Func<TransactionEditorViewModel> newEditor, TransactionSearchViewModel search, QuickEntryViewModel quick, IFilePicker filePicker)
+    public TransactionsPageViewModel(AppState state, IScopeRunner scopes, IDialogHost dialogs, Func<TransactionEditorViewModel> newEditor, TransactionSearchViewModel search, QuickEntryViewModel quick, Func<TransactionExportViewModel> newExport)
         : base(state)
     {
         this.scopes = scopes;
@@ -28,7 +28,7 @@ public sealed partial class TransactionsPageViewModel : PageViewModel
         Search = search;
         Search.Changed += async (_, _) => await LoadAsync();
         Quick = quick;
-        this.filePicker = filePicker;
+        this.newExport = newExport;
         Quick.Added += async (_, _) => await LoadAsync();
     }
 
@@ -228,23 +228,18 @@ public sealed partial class TransactionsPageViewModel : PageViewModel
         OnPropertyChanged(nameof(MoreText));
     }
 
-    /// <summary>What is on screen - the search, or the month - with every row, to Excel or CSV.</summary>
+    /// <summary>Opens „Свали транзакциите“ for the month shown, or for what the search finds.</summary>
     [RelayCommand]
-    private async Task ExportAsync(Application.Export.ExportFormat format)
+    private void Export()
     {
-        var criteria = Search.IsActive
-            ? Search.Build(State.Filter, DateOnly.FromDateTime(DateTime.Today))
-            : new Application.Search.TransactionSearch(State.Filter, [], From: State.Month, To: State.Month.AddMonths(1).AddDays(-1));
-        var name = Search.IsActive ? "Транзакции - търсене" : $"Транзакции {State.Month:yyyy-MM}";
-        var extension = Application.Export.ExportFormatExtensions.FileExtension(format);
-        await using var file = await filePicker.SaveAsync("Износ на транзакциите", $"{name}.{extension}", extension);
-        if (file is null)
+        var export = newExport();
+        export.InitializeFor(State.Month);
+        if (Search.IsActive)
         {
-            return;
+            export.LimitTo(Search.Build(State.Filter, DateOnly.FromDateTime(DateTime.Today)));
         }
 
-        var count = await scopes.RunAsync(sp => sp.GetRequiredService<Application.Export.TransactionExportService>().ExportAsync(criteria, format, file, CancellationToken.None));
-        ResultInfo = $"Изнесени {count} транзакции.";
+        dialogs.Show(export);
     }
 
     private async Task LoadSearchAsync()

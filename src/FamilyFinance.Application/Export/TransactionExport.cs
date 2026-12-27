@@ -44,18 +44,21 @@ public static class TableWriterExtensions
         writers.FirstOrDefault(w => w.Format == format) ?? throw new InvalidOperationException($"No writer for {format}.");
 }
 
+public interface ITransactionExportService
+{
+    /// <returns>How many transactions were written.</returns>
+    Task<int> ExportAsync(TransactionSearch search, ExportFormat format, Stream destination, CancellationToken cancellationToken);
+}
+
 /// <summary>
-/// Transactions to a file anyone can open (LibreOffice, Google Sheets, Excel): the ones on screen - a month or a
-/// search - with every row, not only the first 500 shown.
+/// Transactions to a file anyone can open (LibreOffice, Google Sheets, Excel): those of a period or a search, with
+/// every row, not only the first 500 shown.
 /// </summary>
-public sealed class TransactionExportService(ITransactionQueries queries, IEnumerable<ITableWriter> writers)
+public sealed class TransactionExportService(ITransactionQueries queries, IEnumerable<ITableWriter> writers) : ITransactionExportService
 {
     public static readonly IReadOnlyList<string> Columns =
         ["Дата", "Час", "Вид", "Категория", "Описание", "Сума", "Валута", "Сума в основна валута", "Сметка", "Към сметка", "Бележка"];
 
-    public string ExtensionOf(ExportFormat format) => writers.For(format).Extension;
-
-    /// <returns>How many transactions were written.</returns>
     public async Task<int> ExportAsync(TransactionSearch search, ExportFormat format, Stream destination, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(search);

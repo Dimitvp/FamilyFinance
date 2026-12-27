@@ -4,8 +4,8 @@
              xmlns:d="using:FamilyFinance.Ui.ViewModels.Dialogs"
              xmlns:ex="using:FamilyFinance.Application.Export"
              xmlns:sys="using:System"
-             x:Class="FamilyFinance.Ui.Views.Dialogs.ReceiptExportView"
-             x:DataType="d:ReceiptExportViewModel">
+             x:Class="FamilyFinance.Ui.Views.Dialogs.PeriodExportView"
+             x:DataType="d:PeriodExportViewModel">
   <UserControl.Styles>
     <Style Selector="TextBlock.label">
       <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
@@ -19,7 +19,7 @@
         <TextBlock Text="{Binding Title}" Classes="h1" />
         <Button Grid.Column="1" Classes="ghost" Command="{Binding CancelCommand}"><mi:MaterialIcon Kind="Close" Width="20" Height="20" /></Button>
       </Grid>
-      <TextBlock Classes="muted" TextWrapping="Wrap" Text="Всеки продукт от бележките е на отделен ред, с магазина, датата и цената си." />
+      <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding Hint}" />
 
       <Grid ColumnDefinitions="*,12,*">
         <StackPanel>
@@ -42,7 +42,9 @@
         <Button Content="12 месеца" Command="{Binding ChooseMonthsCommand}" Margin="0,0,8,8">
           <Button.CommandParameter><sys:Int32>12</sys:Int32></Button.CommandParameter>
         </Button>
-        <Button Content="Всички" Command="{Binding ChooseAllCommand}" Margin="0,0,0,8" />
+        <Button Content="{Binding YearText}" Command="{Binding ChooseYearCommand}" Margin="0,0,8,8" />
+        <Button Content="{Binding PreviousYearText}" Command="{Binding ChoosePreviousYearCommand}" Margin="0,0,8,8" />
+        <Button Content="Целият период" Command="{Binding ChooseAllCommand}" Margin="0,0,0,8" />
       </WrapPanel>
 
       <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap" Margin="0,10,0,0"
