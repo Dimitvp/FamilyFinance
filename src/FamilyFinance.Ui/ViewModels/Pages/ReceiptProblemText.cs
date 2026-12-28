@@ -15,16 +15,17 @@ public static class ReceiptProblemText
         PaymentsDoNotAddUp p =>
             $"{p.Payments} плащания за общо {Formats.Money(p.Paid, p.Currency)}, а бележката е {Formats.Money(p.Total, p.Currency)}",
         PaymentOnAnotherDay p =>
-            $"Плащане от {p.PaidAt.ToString("dd.MM.yyyy HH:mm", Formats.Bulgarian)}, а бележката е от {p.IssuedAt.ToString("dd.MM.yyyy HH:mm", Formats.Bulgarian)}",
-        PaymentAtAnotherTime p =>
-            $"Плащане в {p.PaidAt.ToString("HH:mm", Formats.Bulgarian)}, а бележката е от {p.IssuedAt.ToString("HH:mm", Formats.Bulgarian)}",
+            $"Плащане от {p.PaidAt.ToString("dd.MM.yyyy", Formats.Bulgarian)}, а бележката е от {p.IssuedAt.ToString("dd.MM.yyyy", Formats.Bulgarian)}",
         BetterPaymentExists p =>
             $"Вероятно закачена за грешно плащане: {Payment(p.Linked)}. Без бележка е {Payment(p.Better)}",
+        PaymentsSwapped p =>
+            $"Вероятно разменена с бележка „{p.Theirs.ReceiptStore}“ от {p.Theirs.ReceiptIssuedAt.ToString("dd.MM", Formats.Bulgarian)}: "
+            + $"тази е на {Payment(p.Mine)}, онази на {Payment(p.Theirs.Payment)}",
         _ => throw new ArgumentOutOfRangeException(nameof(problem), problem, "Unknown receipt link problem."),
     };
 
-    /// <summary>"01.08 22:13 Revolut 3,30 € „бира“": enough to find the payment among the transactions.</summary>
+    /// <summary>"01.08 Revolut 3,30 € „бира“": enough to find the payment among the transactions.</summary>
     public static string Payment(LinkedPayment p) =>
-        $"{p.PaidAt.ToString("dd.MM HH:mm", Formats.Bulgarian)} {p.Account} {Formats.Money(p.Amount ?? 0m)}"
+        $"{p.PaidAt.ToString("dd.MM", Formats.Bulgarian)} {p.Account} {Formats.Money(p.Amount ?? 0m)}"
         + (string.IsNullOrWhiteSpace(p.Note) ? string.Empty : $" „{p.Note}“");
 }

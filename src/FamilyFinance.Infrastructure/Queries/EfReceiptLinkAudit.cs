@@ -10,10 +10,10 @@ namespace FamilyFinance.Infrastructure.Queries;
 /// <summary>Checks linked receipts with <see cref="ReceiptLinkCheck"/>. Read only: it never changes a link.</summary>
 internal sealed class EfReceiptLinkAudit(FinanceDbContext db, TimeZoneInfo timeZone) : IReceiptLinkAudit
 {
-    /// <summary>Free payments this many days either side of a receipt are weighed as its possible real payment.</summary>
+    /// <summary>Payments this many days either side of a receipt are weighed as its possible real payment.</summary>
     private const int CandidateDays = 1;
 
-    /// <summary>Newest first, except that a receipt with a likelier payment comes before the rest: that is most likely a wrong link.</summary>
+    /// <summary>Newest first, except that a receipt with a likelier or a swapped payment comes before the rest: that is most likely a wrong link.</summary>
     public async Task<IReadOnlyList<SuspiciousReceipt>> FindSuspiciousAsync(OwnerFilter filter, CancellationToken cancellationToken)
     {
         var payments = await PaymentsAsync(cancellationToken).ConfigureAwait(false);
@@ -26,7 +26,7 @@ internal sealed class EfReceiptLinkAudit(FinanceDbContext db, TimeZoneInfo timeZ
         return receipts
             .Select(r => (Receipt: r, IssuedAt: Local(r.IssuedAt), Problems: Problems(r, payments)))
             .Where(x => x.Problems.Count > 0)
-            .OrderByDescending(x => x.Problems.Any(p => p is BetterPaymentExists))
+            .OrderByDescending(x => x.Problems.Any(ReceiptLinkCheck.IsLikelyWrong))
             .ThenByDescending(x => x.IssuedAt)
             .Select(x => new SuspiciousReceipt(Summary(x.Receipt, x.IssuedAt, merchants), x.Problems))
             .ToList();
@@ -39,8 +39,9 @@ internal sealed class EfReceiptLinkAudit(FinanceDbContext db, TimeZoneInfo timeZ
     }
 
     /// <summary>
-    /// Every expense: by the receipt it pays, by split, and the free ones (no receipt, not part of a paying split) by local
-    /// day. Split parts carry no receipt id, only the part that keeps it does, so they are needed to add up the whole payment.
+    /// Every expense: by the receipt it pays, by split, the free ones (no receipt, not part of a paying split) and the
+    /// ones paying a receipt, both by local day. Split parts carry no receipt id, only the part that keeps it does, so
+    /// they are needed to add up the whole payment.
     /// </summary>
     private async Task<Payments> PaymentsAsync(CancellationToken cancellationToken)
     {
@@ -48,24 +49,29 @@ internal sealed class EfReceiptLinkAudit(FinanceDbContext db, TimeZoneInfo timeZ
             .Where(t => t.Kind == TransactionKind.Expense)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         var accounts = await db.Accounts.AsNoTracking().ToDictionaryAsync(a => a.Id, a => a.Name, cancellationToken).ConfigureAwait(false);
+        var receipts = (await db.Receipts.AsNoTracking().Select(r => new { r.Id, r.IssuedAt, r.StoreName }).ToListAsync(cancellationToken).ConfigureAwait(false))
+            .ToDictionary(r => r.Id, r => (IssuedAt: Local(r.IssuedAt), r.StoreName));
         var payingGroups = expenses.Where(t => t.ReceiptId is not null && t.SplitGroupId is not null).Select(t => t.SplitGroupId!.Value).ToHashSet();
         return new Payments(
             expenses.Where(t => t.ReceiptId is not null).ToLookup(t => t.ReceiptId!.Value),
             expenses.Where(t => t.SplitGroupId is not null).ToLookup(t => t.SplitGroupId!.Value),
-            expenses.Where(t => t.ReceiptId is null && (t.SplitGroupId is not { } g || !payingGroups.Contains(g)))
-                .ToLookup(t => DateOnly.FromDateTime(Local(t.OccurredAt).DateTime)),
+            expenses.Where(t => t.ReceiptId is null && (t.SplitGroupId is not { } g || !payingGroups.Contains(g))).ToLookup(Day),
+            expenses.Where(t => t.ReceiptId is { } id && receipts.ContainsKey(id)).ToLookup(Day),
+            receipts,
             accounts);
     }
 
     private IReadOnlyList<ReceiptLinkProblem> Problems(Receipt receipt, Payments payments)
     {
-        var day = DateOnly.FromDateTime(Local(receipt.IssuedAt).DateTime);
-        var free = Enumerable.Range(-CandidateDays, 2 * CandidateDays + 1)
-            .SelectMany(offset => payments.FreeByDay[day.AddDays(offset)])
-            .Select(t => Payment(receipt, t, payments))
+        var nearby = Enumerable.Range(-CandidateDays, 2 * CandidateDays + 1).Select(DateOnly.FromDateTime(Local(receipt.IssuedAt).DateTime).AddDays).ToList();
+        var free = nearby.SelectMany(d => payments.FreeByDay[d]).Select(t => Payment(receipt, t, payments)).ToList();
+        var taken = nearby.SelectMany(d => payments.TakenByDay[d])
+            .Where(t => t.ReceiptId != receipt.Id)
+            .Select(t => (Payment: t, Other: payments.Receipts[t.ReceiptId!.Value]))
+            .Select(x => new TakenPayment(Payment(receipt, x.Payment, payments), x.Payment.ReceiptId!.Value, x.Other.IssuedAt, x.Other.StoreName))
             .ToList();
         return ReceiptLinkCheck.Problems(
-            Local(receipt.IssuedAt), receipt.Total, [.. payments.ByReceipt[receipt.Id].Select(t => Payment(receipt, t, payments))], free);
+            Local(receipt.IssuedAt), receipt.Total, [.. payments.ByReceipt[receipt.Id].Select(t => Payment(receipt, t, payments))], free, taken);
     }
 
     private LinkedPayment Payment(Receipt receipt, Transaction payment, Payments payments)
@@ -81,6 +87,8 @@ internal sealed class EfReceiptLinkAudit(FinanceDbContext db, TimeZoneInfo timeZ
 
     private DateTimeOffset Local(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, timeZone);
 
+    private DateOnly Day(Transaction t) => DateOnly.FromDateTime(Local(t.OccurredAt).DateTime);
+
     private static ReceiptSummary Summary(Receipt r, DateTimeOffset issuedAt, Dictionary<Guid, string> merchants) =>
         new(r.Id, issuedAt, r.MerchantId is { } m && merchants.TryGetValue(m, out var name) ? name : r.StoreName, r.StoreName,
             r.Total.Amount, r.Total.Currency.Code, r.Lines.Count, IsLinked: true);
@@ -89,5 +97,7 @@ internal sealed class EfReceiptLinkAudit(FinanceDbContext db, TimeZoneInfo timeZ
         ILookup<Guid, Transaction> ByReceipt,
         ILookup<Guid, Transaction> SplitParts,
         ILookup<DateOnly, Transaction> FreeByDay,
+        ILookup<DateOnly, Transaction> TakenByDay,
+        Dictionary<Guid, (DateTimeOffset IssuedAt, string StoreName)> Receipts,
         Dictionary<Guid, string> Accounts);
 }

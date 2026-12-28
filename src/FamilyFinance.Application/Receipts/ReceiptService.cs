@@ -73,6 +73,28 @@ public sealed class ReceiptService(IReceiptRepository receipts, IProductReposito
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// The user chose to swap the payments the check found crosswise (<see cref="PaymentsSwapped"/>): each receipt
+    /// takes the other one's payment. Done only on the user's click.
+    /// </summary>
+    public async Task SwapPaymentsAsync(Guid receiptId, Guid mineId, Guid otherReceiptId, Guid theirsId, CancellationToken cancellationToken)
+    {
+        var receipt = await receipts.GetAsync(receiptId, cancellationToken).ConfigureAwait(false) ?? throw new NotFoundException("Receipt", receiptId);
+        var other = await receipts.GetAsync(otherReceiptId, cancellationToken).ConfigureAwait(false) ?? throw new NotFoundException("Receipt", otherReceiptId);
+        var mine = await transactions.GetAsync(mineId, cancellationToken).ConfigureAwait(false) ?? throw new NotFoundException("Transaction", mineId);
+        var theirs = await transactions.GetAsync(theirsId, cancellationToken).ConfigureAwait(false) ?? throw new NotFoundException("Transaction", theirsId);
+        if (mine.ReceiptId != receipt.Id || theirs.ReceiptId != other.Id)
+        {
+            throw new DomainException("Плащанията междувременно са сменени.");
+        }
+
+        mine.AttachReceipt(other.Id);
+        theirs.AttachReceipt(receipt.Id);
+        receipt.UnmarkPaymentsChecked();
+        other.UnmarkPaymentsChecked();
+        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task DeleteAsync(Guid receiptId, CancellationToken cancellationToken)
     {
         var receipt = await receipts.GetAsync(receiptId, cancellationToken).ConfigureAwait(false)

@@ -136,13 +136,13 @@ public sealed class ReceiptsPageViewModelTests
         var fee = new LinkedPayment(new DateTimeOffset(2026, 7, 31, 15, 51, 0, TimeSpan.Zero), 3.30m, Guid.NewGuid(), "Allianz Card", "такса");
         var beer = new LinkedPayment(new DateTimeOffset(2026, 8, 1, 22, 13, 0, TimeSpan.Zero), 3.30m, Guid.NewGuid(), "Revolut", "бира");
         _audit.Suspicious.Add(new SuspiciousReceipt(shop, [new BetterPaymentExists(fee, beer)]));
-        _audit.Suspicious.Add(new SuspiciousReceipt(late, [new PaymentAtAnotherTime(late.IssuedAt.AddHours(5), late.IssuedAt)]));
+        _audit.Suspicious.Add(new SuspiciousReceipt(late, [new PaymentOnAnotherDay(late.IssuedAt.AddDays(2), late.IssuedAt)]));
 
         _page.ShowSuspiciousOnly = true;
         await _page.LoadAsync();
 
         Assert.Equal(
-            "Вероятно закачена за грешно плащане: 31.07 15:51 Allianz Card 3,30 € „такса“. Без бележка е 01.08 22:13 Revolut 3,30 € „бира“",
+            "Вероятно закачена за грешно плащане: 31.07 Allianz Card 3,30 € „такса“. Без бележка е 01.08 Revolut 3,30 € „бира“",
             _page.Receipts[0].Problems);
         Assert.Contains("1 вероятно грешни", _page.Summary, StringComparison.Ordinal);
     }
