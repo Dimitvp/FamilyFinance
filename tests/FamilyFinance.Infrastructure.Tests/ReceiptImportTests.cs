@@ -189,7 +189,7 @@ public sealed class ReceiptImportTests : IAsyncLifetime
         var receipt = await _db.Receipts.Include(r => r.Lines).SingleAsync();
         var milkLine = receipt.Lines.Single(l => l.RawName == "МЛЯКО 1Л");
 
-        await new ReceiptService(new ReceiptRepository(_db), new ProductRepository(_db), _db)
+        await new ReceiptService(new ReceiptRepository(_db), new ProductRepository(_db), new TransactionRepository(_db), _db)
             .RenameProductsAsync(receipt.Id, new Dictionary<Guid, string> { [milkLine.Id] = "Прясно мляко Верея 3% 1 л" }, default);
 
         var detail = await Queries().GetAsync(receipt.Id, default);

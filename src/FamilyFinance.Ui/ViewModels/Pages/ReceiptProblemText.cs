@@ -18,6 +18,13 @@ public static class ReceiptProblemText
             $"Плащане от {p.PaidAt.ToString("dd.MM.yyyy HH:mm", Formats.Bulgarian)}, а бележката е от {p.IssuedAt.ToString("dd.MM.yyyy HH:mm", Formats.Bulgarian)}",
         PaymentAtAnotherTime p =>
             $"Плащане в {p.PaidAt.ToString("HH:mm", Formats.Bulgarian)}, а бележката е от {p.IssuedAt.ToString("HH:mm", Formats.Bulgarian)}",
+        BetterPaymentExists p =>
+            $"Вероятно закачена за грешно плащане: {Payment(p.Linked)}. Без бележка е {Payment(p.Better)}",
         _ => throw new ArgumentOutOfRangeException(nameof(problem), problem, "Unknown receipt link problem."),
     };
+
+    /// <summary>"01.08 22:13 Revolut 3,30 € „бира“": enough to find the payment among the transactions.</summary>
+    public static string Payment(LinkedPayment p) =>
+        $"{p.PaidAt.ToString("dd.MM HH:mm", Formats.Bulgarian)} {p.Account} {Formats.Money(p.Amount ?? 0m)}"
+        + (string.IsNullOrWhiteSpace(p.Note) ? string.Empty : $" „{p.Note}“");
 }

@@ -86,6 +86,38 @@ public sealed class ReceiptLinkCheckTests
     public void ValueIn_IsNull_WhenTheCurrenciesCantBeMatched() =>
         Assert.Null(ReceiptLinkCheck.ValueIn(new Currency("USD"), [Expense(Money.Eur(10m))]));
 
+    [Fact]
+    public void AFreePaymentOfTheSameAmount_NearTheReceipt_IsNamedAsTheLikelierOne()
+    {
+        var linked = new LinkedPayment(Issued.AddHours(-27), 21.35m, Guid.NewGuid(), "Card", "такса");
+        var right = new LinkedPayment(Issued.AddMinutes(64), 21.35m, Guid.NewGuid(), "Revolut", "аптека");
+        var tooFar = new LinkedPayment(Issued.AddDays(1), 21.35m, Guid.NewGuid(), "Cash");
+        var otherSum = new LinkedPayment(Issued.AddMinutes(5), 9.99m, Guid.NewGuid(), "Cash");
+
+        var problems = ReceiptLinkCheck.Problems(Issued, Total, [linked], [tooFar, otherSum, right]);
+
+        Assert.Equal(new BetterPaymentExists(linked, right), problems[0]);
+        Assert.IsType<PaymentOnAnotherDay>(Assert.Single(problems.Skip(1)));
+    }
+
+    [Fact]
+    public void ALinkedPaymentNearTheReceipt_IsKept_EvenIfAnEqualOneIsNearer()
+    {
+        var linked = new LinkedPayment(Issued.AddHours(2), 21.35m, Guid.NewGuid());
+        var nearer = new LinkedPayment(Issued.AddMinutes(1), 21.35m, Guid.NewGuid());
+
+        Assert.Empty(ReceiptLinkCheck.Problems(Issued, Total, [linked], [nearer]));
+    }
+
+    [Fact]
+    public void AFreePaymentFartherThanTheLinkedOne_IsNotLikelier()
+    {
+        var linked = new LinkedPayment(Issued.AddHours(-5), 21.35m, Guid.NewGuid());
+        var farther = new LinkedPayment(Issued.AddHours(-6), 21.35m, Guid.NewGuid());
+
+        Assert.DoesNotContain(ReceiptLinkCheck.Problems(Issued, Total, [linked], [farther]), p => p is BetterPaymentExists);
+    }
+
     private static Transaction Expense(Money amount) =>
         Transaction.Expense(Guid.NewGuid(), Issued, amount, Guid.NewGuid(), Guid.NewGuid(), Ownership.Shared);
 }

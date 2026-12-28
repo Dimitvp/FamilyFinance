@@ -16,6 +16,7 @@ public sealed partial class ReceiptDetailViewModel(
     IScopeRunner scopes, AppState state, IAttachmentStore attachments, IFileLauncher launcher, Func<ReceiptEditorViewModel> newEditor) : DialogViewModel
 {
     private Guid _id;
+    private BetterPaymentExists? _better;
     private string _title = "Бележка";
 
     [ObservableProperty] private string _subtitle = string.Empty;
@@ -25,6 +26,8 @@ public sealed partial class ReceiptDetailViewModel(
     [ObservableProperty] private string _photo = string.Empty;
     [ObservableProperty] private bool _hasPhoto;
     [ObservableProperty] private string _linkProblems = string.Empty;
+    [ObservableProperty] private string _betterPayment = string.Empty;
+    [ObservableProperty] private bool _hasBetterPayment;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanMarkPaymentsChecked), nameof(IsMarkedChecked))]
@@ -65,6 +68,9 @@ public sealed partial class ReceiptDetailViewModel(
         var problems = await scopes.RunAsync(sp => sp.GetRequiredService<IReceiptLinkAudit>().ProblemsAsync(id, CancellationToken.None));
         LinkProblems = ReceiptProblemText.Describe(problems);
         HasLinkProblems = problems.Count > 0;
+        _better = problems.OfType<BetterPaymentExists>().FirstOrDefault();
+        HasBetterPayment = _better is not null;
+        BetterPayment = _better is null ? string.Empty : $"Смени с {ReceiptProblemText.Payment(_better.Better)}";
         PaymentsChecked = d.PaymentsChecked;
         ShowPhoto(d.Images);
         if (!HasPhoto && d.Images.Count > 0)
@@ -170,6 +176,36 @@ public sealed partial class ReceiptDetailViewModel(
 
         PaymentsChecked = isChecked;
         state.NotifyDataChanged();
+    }
+
+    /// <summary>
+    /// Moves the receipt from the payment it is on to the likelier free one the check found. Only on this click: the
+    /// check itself never changes a link.
+    /// </summary>
+    [RelayCommand]
+    private async Task ReplacePaymentAsync()
+    {
+        if (_better is not { } better)
+        {
+            return;
+        }
+
+        try
+        {
+            await scopes.RunAsync(async sp =>
+            {
+                await sp.GetRequiredService<ReceiptService>().ReplacePaymentAsync(_id, better.Linked.Id, better.Better.Id, CancellationToken.None);
+                return true;
+            });
+        }
+        catch (Exception ex) when (ex is DomainException or NotFoundException)
+        {
+            Error = ex.Message;
+            return;
+        }
+
+        state.NotifyDataChanged();
+        await InitializeAsync(_id);
     }
 
     /// <summary>Opens the receipt in the editor: store, date, every line and the payment can be corrected there.</summary>

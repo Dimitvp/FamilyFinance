@@ -17,8 +17,17 @@ public sealed record PaymentOnAnotherDay(DateTimeOffset PaidAt, DateTimeOffset I
 /// <summary>A linked payment was made the same day, but hours away from the receipt (both local times).</summary>
 public sealed record PaymentAtAnotherTime(DateTimeOffset PaidAt, DateTimeOffset IssuedAt) : ReceiptLinkProblem;
 
-/// <summary>A payment as the check sees it: local time, and its value in the receipt's currency (null when it can't be told).</summary>
-public sealed record LinkedPayment(DateTimeOffset PaidAt, decimal? Amount);
+/// <summary>
+/// A payment that is not linked to any receipt, has the same amount as a linked one and is much nearer the receipt's
+/// time: most likely the real payment, while the linked one is another purchase of the same price.
+/// </summary>
+public sealed record BetterPaymentExists(LinkedPayment Linked, LinkedPayment Better) : ReceiptLinkProblem;
+
+/// <summary>
+/// A payment as the check sees it: local time, and its value in the receipt's currency (null when it can't be told).
+/// Id, account and note name it to the user and are left out where only the time and amount matter.
+/// </summary>
+public sealed record LinkedPayment(DateTimeOffset PaidAt, decimal? Amount, Guid Id = default, string Account = "", string? Note = null);
 
 /// <summary>A receipt whose linked payments look wrong, with every reason found.</summary>
 public sealed record SuspiciousReceipt(ReceiptSummary Receipt, IReadOnlyList<ReceiptLinkProblem> Problems);
@@ -57,13 +66,23 @@ public static class ReceiptLinkCheck
 
     /// <summary>What is wrong with a receipt's payments; empty when they look right or none is linked.</summary>
     /// <param name="issuedAt">The receipt's local issue time.</param>
-    public static IReadOnlyList<ReceiptLinkProblem> Problems(DateTimeOffset issuedAt, Money total, IReadOnlyList<LinkedPayment> payments)
+    /// <param name="freePayments">Expenses linked to no receipt, near the receipt's day: one may be the real payment.</param>
+    public static IReadOnlyList<ReceiptLinkProblem> Problems(
+        DateTimeOffset issuedAt, Money total, IReadOnlyList<LinkedPayment> payments, IReadOnlyList<LinkedPayment>? freePayments = null)
     {
         ArgumentNullException.ThrowIfNull(payments);
         var problems = new List<ReceiptLinkProblem>();
         if (payments.Count == 0)
         {
             return problems;
+        }
+
+        foreach (var payment in payments)
+        {
+            if (BetterThan(payment, issuedAt, freePayments ?? []) is { } better)
+            {
+                problems.Add(new BetterPaymentExists(payment, better));
+            }
         }
 
         if (payments.All(p => p.Amount is not null))
@@ -83,6 +102,28 @@ public static class ReceiptLinkCheck
         }
 
         return problems;
+    }
+
+    /// <summary>
+    /// The free payment of the same amount that fits the receipt clearly better than <paramref name="linked"/>: the
+    /// linked one is hours away, this one is nearer and the same day (or within the time tolerance). Nearest first.
+    /// Two equal purchases close together can't be told apart this way, so a linked payment near the receipt is kept.
+    /// </summary>
+    private static LinkedPayment? BetterThan(LinkedPayment linked, DateTimeOffset issuedAt, IReadOnlyList<LinkedPayment> freePayments)
+    {
+        var linkedGap = (linked.PaidAt - issuedAt).Duration();
+        if (linked.Amount is not { } amount || linkedGap <= TimeTolerance)
+        {
+            return null;
+        }
+
+        return freePayments
+            .Where(f => f.Amount is { } a && Math.Abs(a - amount) <= AmountTolerance)
+            .Select(f => (Payment: f, Gap: (f.PaidAt - issuedAt).Duration()))
+            .Where(x => x.Gap < linkedGap && (x.Gap <= TimeTolerance || x.Payment.PaidAt.Date == issuedAt.Date))
+            .OrderBy(x => x.Gap)
+            .Select(x => x.Payment)
+            .FirstOrDefault();
     }
 
     /// <summary>

@@ -346,13 +346,40 @@ public sealed class ReceiptEntryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AReceiptOnAnEqualPaymentFromAnotherDay_NamesTheFreeOneNearIt_FirstInTheList_AndMovesOnlyWhenAsked()
+    {
+        var service = Service();
+        var fee = await ExpenseAsync(Noon.AddHours(-27), 6.00m, Ownership.Shared); // a bank fee of the same amount the day before
+        var receipt = await service.SaveAsync(null, Input([fee.Id]), CancellationToken.None);
+        var shop = await ExpenseAsync(Noon.AddMinutes(64), 6.00m, Ownership.Shared); // the real payment, with no receipt
+        var older = await service.SaveAsync(
+            null, Input([(await ExpenseAsync(Noon.AddDays(-20), 6.00m, Ownership.Shared)).Id]) with { IssuedAt = Noon.AddDays(-19) }, CancellationToken.None);
+        var audit = new EfReceiptLinkAudit(_db, Utc);
+
+        var suspicious = await audit.FindSuspiciousAsync(OwnerFilter.Everyone, CancellationToken.None);
+
+        Assert.Equal([receipt, older], suspicious.Select(s => s.Receipt.Id));
+        var better = Assert.IsType<BetterPaymentExists>(suspicious[0].Problems[0]);
+        Assert.Equal((fee.Id, shop.Id, "Card"), (better.Linked.Id, better.Better.Id, better.Better.Account));
+        Assert.DoesNotContain(suspicious[1].Problems, p => p is BetterPaymentExists);
+        Assert.Equal(receipt, (await _db.Transactions.AsNoTracking().SingleAsync(t => t.Id == fee.Id)).ReceiptId);
+
+        await new ReceiptService(new ReceiptRepository(_db), new ProductRepository(_db), new TransactionRepository(_db), _db)
+            .ReplacePaymentAsync(receipt, fee.Id, shop.Id, CancellationToken.None);
+
+        Assert.Null((await _db.Transactions.AsNoTracking().SingleAsync(t => t.Id == fee.Id)).ReceiptId);
+        Assert.Equal(receipt, (await _db.Transactions.AsNoTracking().SingleAsync(t => t.Id == shop.Id)).ReceiptId);
+        Assert.Empty(await audit.ProblemsAsync(receipt, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task AReceiptMarkedAsRight_LeavesSuspicious_UntilOtherPaymentsAreChosen()
     {
         var service = Service();
         var tickets = await ExpenseAsync(Noon, 12.00m, Ownership.Shared); // paid for friends too, half of it is theirs
         var id = await service.SaveAsync(null, Input([tickets.Id]), CancellationToken.None);
         var audit = new EfReceiptLinkAudit(_db, Utc);
-        var receipts = new ReceiptService(new ReceiptRepository(_db), new ProductRepository(_db), _db);
+        var receipts = new ReceiptService(new ReceiptRepository(_db), new ProductRepository(_db), new TransactionRepository(_db), _db);
 
         await receipts.MarkPaymentsCheckedAsync(id, true, CancellationToken.None);
 
