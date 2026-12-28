@@ -29,8 +29,15 @@
           <StackPanel Spacing="6" IsVisible="{Binding HasLinkProblems}">
             <TextBlock Text="{Binding LinkProblems}" Foreground="{DynamicResource ExpenseBrush}" TextWrapping="Wrap"
                        IsVisible="{Binding !PaymentsChecked}" />
+            <Button Classes="primary" Command="{Binding FixPaymentsCommand}" IsVisible="{Binding HasLinkFix}"
+                    ToolTip.Tip="Бележката минава към посоченото плащане; при размяна и другата бележка взима нейното">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <mi:MaterialIcon Kind="SwapHorizontal" Width="16" Height="16" />
+                <TextBlock Text="{Binding LinkFix}" TextWrapping="Wrap" />
+              </StackPanel>
+            </Button>
             <Button Classes="ghost" Command="{Binding MarkPaymentsCheckedCommand}" IsVisible="{Binding CanMarkPaymentsChecked}"
-                    ToolTip.Tip="Плащанията са верни, въпреки че не съвпадат (разделена сметка, час, въведен по-късно). Бележката няма да е в „Съмнителни“.">
+                    ToolTip.Tip="Плащанията са верни, въпреки че не съвпадат (разделена сметка, плащане в друг ден). Бележката няма да е в „Съмнителни“.">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <mi:MaterialIcon Kind="CheckCircleOutline" Width="16" Height="16" />
                 <TextBlock Text="Наред е, не я маркирай" />

@@ -34,6 +34,9 @@ public sealed partial class ReceiptsPageViewModel : PageViewModel
     /// <summary>Counts the loads, so a slower earlier one never overwrites a later one.</summary>
     private int _loads;
 
+    /// <summary>How many suspicious receipts have a likelier free or a swapped payment: most likely wrong links, listed first.</summary>
+    private int _likelyWrong;
+
     public ReceiptsPageViewModel(
         AppState state,
         IScoped<IReceiptQueries> queries,
@@ -108,7 +111,7 @@ public sealed partial class ReceiptsPageViewModel : PageViewModel
         : "Няма бележки за този месец";
 
     public string EmptyHint => IsSearching ? "Опитай с по-малко думи, част от името на магазина или продукта, или друга сума."
-        : ShowSuspiciousOnly ? "Сумата и часът на плащанията съвпадат с бележките им."
+        : ShowSuspiciousOnly ? "Сумата и датата на плащанията съвпадат с бележките им."
         : ShowUnlinkedOnly ? "Няма бележка без плащане."
         : "Добави я с „Нова бележка“ или внеси „Касови бележки.json“ от Настройки.";
 
@@ -136,6 +139,7 @@ public sealed partial class ReceiptsPageViewModel : PageViewModel
 
         UnlinkedCount = unlinked.Count;
         SuspiciousCount = suspicious.Count;
+        _likelyWrong = suspicious.Count(s => s.Problems.Any(ReceiptLinkCheck.IsLikelyWrong));
         Summary = SummaryOf([.. shown.Select(f => f.Receipt)]);
         IsEmpty = shown.Count == 0;
     }
@@ -217,6 +221,7 @@ public sealed partial class ReceiptsPageViewModel : PageViewModel
         var receipts = $"{list.Count} {(list.Count == 1 ? "бележка" : "бележки")}";
         return IsSearching ? $"Намерени: {receipts} · {Formats.Money(eur)}"
             : ShowSuspiciousOnly ? $"{receipts} с плащания, които може да са на друга бележка"
+                + (_likelyWrong > 0 ? $" · {_likelyWrong} вероятно грешни (има по-подходящо или разменено плащане), те са най-отгоре" : string.Empty)
             : ShowUnlinkedOnly ? $"{receipts} без транзакция · {Formats.Money(eur)}"
             : $"{receipts} · {Formats.Money(eur)} · {lines} {(lines == 1 ? "артикул" : "артикула")}";
     }

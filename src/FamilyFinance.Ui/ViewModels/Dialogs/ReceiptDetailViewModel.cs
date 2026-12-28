@@ -16,6 +16,7 @@ public sealed partial class ReceiptDetailViewModel(
     IScopeRunner scopes, AppState state, IAttachmentStore attachments, IFileLauncher launcher, Func<ReceiptEditorViewModel> newEditor) : DialogViewModel
 {
     private Guid _id;
+    private ReceiptLinkProblem? _fix;
     private string _title = "Бележка";
 
     [ObservableProperty] private string _subtitle = string.Empty;
@@ -25,6 +26,8 @@ public sealed partial class ReceiptDetailViewModel(
     [ObservableProperty] private string _photo = string.Empty;
     [ObservableProperty] private bool _hasPhoto;
     [ObservableProperty] private string _linkProblems = string.Empty;
+    [ObservableProperty] private string _linkFix = string.Empty;
+    [ObservableProperty] private bool _hasLinkFix;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanMarkPaymentsChecked), nameof(IsMarkedChecked))]
@@ -65,6 +68,14 @@ public sealed partial class ReceiptDetailViewModel(
         var problems = await scopes.RunAsync(sp => sp.GetRequiredService<IReceiptLinkAudit>().ProblemsAsync(id, CancellationToken.None));
         LinkProblems = ReceiptProblemText.Describe(problems);
         HasLinkProblems = problems.Count > 0;
+        _fix = problems.FirstOrDefault(ReceiptLinkCheck.IsLikelyWrong);
+        HasLinkFix = _fix is not null;
+        LinkFix = _fix switch
+        {
+            BetterPaymentExists b => $"Смени с {ReceiptProblemText.Payment(b.Better)}",
+            PaymentsSwapped w => $"Размени плащанията с „{w.Theirs.ReceiptStore}“ от {w.Theirs.ReceiptIssuedAt.ToString("dd.MM", Formats.Bulgarian)}",
+            _ => string.Empty,
+        };
         PaymentsChecked = d.PaymentsChecked;
         ShowPhoto(d.Images);
         if (!HasPhoto && d.Images.Count > 0)
@@ -170,6 +181,42 @@ public sealed partial class ReceiptDetailViewModel(
 
         PaymentsChecked = isChecked;
         state.NotifyDataChanged();
+    }
+
+    /// <summary>
+    /// Moves the receipt to the likelier free payment, or swaps the payments with the other receipt, as the check found.
+    /// Only on this click: the check itself never changes a link.
+    /// </summary>
+    [RelayCommand]
+    private async Task FixPaymentsAsync()
+    {
+        if (_fix is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await scopes.RunAsync(async sp =>
+            {
+                var receipts = sp.GetRequiredService<ReceiptService>();
+                await (_fix switch
+                {
+                    BetterPaymentExists b => receipts.ReplacePaymentAsync(_id, b.Linked.Id, b.Better.Id, CancellationToken.None),
+                    PaymentsSwapped w => receipts.SwapPaymentsAsync(_id, w.Mine.Id, w.Theirs.ReceiptId, w.Theirs.Payment.Id, CancellationToken.None),
+                    _ => Task.CompletedTask,
+                });
+                return true;
+            });
+        }
+        catch (Exception ex) when (ex is DomainException or NotFoundException)
+        {
+            Error = ex.Message;
+            return;
+        }
+
+        state.NotifyDataChanged();
+        await InitializeAsync(_id);
     }
 
     /// <summary>Opens the receipt in the editor: store, date, every line and the payment can be corrected there.</summary>

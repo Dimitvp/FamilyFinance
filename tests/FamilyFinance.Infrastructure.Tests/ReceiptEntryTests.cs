@@ -339,10 +339,61 @@ public sealed class ReceiptEntryTests : IAsyncLifetime
         var found = Assert.Single(suspicious);
         Assert.Equal(tooMany, found.Receipt.Id);
         Assert.Equal(
-            [new PaymentsDoNotAddUp(2, 27.35m, 6.00m, "EUR"), new PaymentOnAnotherDay(Noon.AddDays(-2), Noon)],
+            [new PaymentOnAnotherDay(Noon.AddDays(-2), Noon), new PaymentsDoNotAddUp(2, 27.35m, 6.00m, "EUR")],
             found.Problems);
         Assert.Equal(tooMany, (await _db.Transactions.AsNoTracking().SingleAsync(t => t.Id == cream.Id)).ReceiptId);
         Assert.DoesNotContain(suspicious, s => s.Receipt.Id == right || s.Receipt.Id == splitPaid);
+    }
+
+    [Fact]
+    public async Task AReceiptOnAnEqualPaymentFromAnotherDay_NamesTheFreeOneNearIt_FirstInTheList_AndMovesOnlyWhenAsked()
+    {
+        var service = Service();
+        var fee = await ExpenseAsync(Noon.AddHours(-27), 6.00m, Ownership.Shared); // a bank fee of the same amount the day before
+        var receipt = await service.SaveAsync(null, Input([fee.Id]), CancellationToken.None);
+        var shop = await ExpenseAsync(Noon.AddMinutes(64), 6.00m, Ownership.Shared); // the real payment, with no receipt
+        var older = await service.SaveAsync(
+            null, Input([(await ExpenseAsync(Noon.AddDays(-20), 6.00m, Ownership.Shared)).Id]) with { IssuedAt = Noon.AddDays(-19) }, CancellationToken.None);
+        var audit = new EfReceiptLinkAudit(_db, Utc);
+
+        var suspicious = await audit.FindSuspiciousAsync(OwnerFilter.Everyone, CancellationToken.None);
+
+        Assert.Equal([receipt, older], suspicious.Select(s => s.Receipt.Id));
+        var better = Assert.IsType<BetterPaymentExists>(suspicious[0].Problems[0]);
+        Assert.Equal((fee.Id, shop.Id, "Card"), (better.Linked.Id, better.Better.Id, better.Better.Account));
+        Assert.DoesNotContain(suspicious[1].Problems, p => p is BetterPaymentExists);
+        Assert.Equal(receipt, (await _db.Transactions.AsNoTracking().SingleAsync(t => t.Id == fee.Id)).ReceiptId);
+
+        await new ReceiptService(new ReceiptRepository(_db), new ProductRepository(_db), new TransactionRepository(_db), _db)
+            .ReplacePaymentAsync(receipt, fee.Id, shop.Id, CancellationToken.None);
+
+        Assert.Null((await _db.Transactions.AsNoTracking().SingleAsync(t => t.Id == fee.Id)).ReceiptId);
+        Assert.Equal(receipt, (await _db.Transactions.AsNoTracking().SingleAsync(t => t.Id == shop.Id)).ReceiptId);
+        Assert.Empty(await audit.ProblemsAsync(receipt, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task TwoReceiptsOfTheSameAmount_PaidCrosswise_AreSwapped_OnlyWhenAsked()
+    {
+        var service = Service();
+        var paidToday = await ExpenseAsync(Noon.AddHours(5), 6.00m, Ownership.Shared);
+        var paidEarlier = await ExpenseAsync(Noon.AddDays(-1).AddHours(-3), 6.00m, Ownership.Shared);
+        var today = await service.SaveAsync(null, Input([paidEarlier.Id]), CancellationToken.None);
+        var earlier = await service.SaveAsync(null, Input([paidToday.Id], store: "Друг магазин") with { IssuedAt = Noon.AddDays(-1) }, CancellationToken.None);
+        var audit = new EfReceiptLinkAudit(_db, Utc);
+
+        var suspicious = await audit.FindSuspiciousAsync(OwnerFilter.Everyone, CancellationToken.None);
+
+        Assert.Equal([today, earlier], suspicious.Select(s => s.Receipt.Id));
+        var swap = Assert.IsType<PaymentsSwapped>(Assert.Single(suspicious[0].Problems));
+        Assert.Equal((paidEarlier.Id, paidToday.Id, earlier), (swap.Mine.Id, swap.Theirs.Payment.Id, swap.Theirs.ReceiptId));
+        Assert.Equal(today, (await _db.Transactions.AsNoTracking().SingleAsync(t => t.Id == paidEarlier.Id)).ReceiptId);
+
+        await new ReceiptService(new ReceiptRepository(_db), new ProductRepository(_db), new TransactionRepository(_db), _db)
+            .SwapPaymentsAsync(today, paidEarlier.Id, earlier, paidToday.Id, CancellationToken.None);
+
+        Assert.Empty(await audit.FindSuspiciousAsync(OwnerFilter.Everyone, CancellationToken.None));
+        Assert.Equal(today, (await _db.Transactions.AsNoTracking().SingleAsync(t => t.Id == paidToday.Id)).ReceiptId);
     }
 
     [Fact]
@@ -352,7 +403,7 @@ public sealed class ReceiptEntryTests : IAsyncLifetime
         var tickets = await ExpenseAsync(Noon, 12.00m, Ownership.Shared); // paid for friends too, half of it is theirs
         var id = await service.SaveAsync(null, Input([tickets.Id]), CancellationToken.None);
         var audit = new EfReceiptLinkAudit(_db, Utc);
-        var receipts = new ReceiptService(new ReceiptRepository(_db), new ProductRepository(_db), _db);
+        var receipts = new ReceiptService(new ReceiptRepository(_db), new ProductRepository(_db), new TransactionRepository(_db), _db);
 
         await receipts.MarkPaymentsCheckedAsync(id, true, CancellationToken.None);
 

@@ -20,7 +20,7 @@
             </StackPanel>
           </ToggleButton>
           <ToggleButton Classes="chip" IsChecked="{Binding ShowSuspiciousOnly}" IsVisible="{Binding CanFilterSuspicious}"
-                        ToolTip.Tip="Бележки от всички месеци, чиито плащания не съвпадат по сума или час и може да са на друга бележка">
+                        ToolTip.Tip="Бележки от всички месеци, чиито плащания не съвпадат по сума или дата и може да са на друга бележка">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <mi:MaterialIcon Kind="AlertOutline" Width="16" Height="16" Foreground="{DynamicResource ExpenseBrush}" />
               <TextBlock Text="{Binding SuspiciousFilterText}" />
