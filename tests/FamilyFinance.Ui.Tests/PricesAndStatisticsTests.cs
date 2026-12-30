@@ -3,8 +3,15 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
+using FamilyFinance.Application.Categories;
+using FamilyFinance.Application.Queries;
+using FamilyFinance.Application.Receipts;
+using FamilyFinance.Application.Transactions;
+using FamilyFinance.Domain.Receipts;
+using FamilyFinance.Domain.Transactions;
 using FamilyFinance.Ui.ViewModels.Dialogs;
 using FamilyFinance.Ui.ViewModels.Pages;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyFinance.Ui.Tests;
 
@@ -120,6 +127,54 @@ public sealed class PricesAndStatisticsTests
 
         await app.ClickTextAsync(first.Name);
         await AppUnderTest.WaitForAsync(() => !first.IsHighlighted, "затворената категория");
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task APaymentSpreadByItsReceipt_SaysOfHowMuch_AndWhereTheRestIs(bool computer)
+    {
+        await using var app = await AppUnderTest.StartAsync(computer ? AppUnderTest.Computer : AppUnderTest.Phone);
+        var (own, shoes, sport) = await PayWithReceiptAsync(app);
+        await app.OpenPageAsync("Статистика");
+        var page = Assert.IsType<StatisticsPageViewModel>(app.Shell.CurrentPage);
+        await AppUnderTest.WaitForAsync(() => page.Slices.Any(s => s.Name == shoes), "категориите");
+
+        page.Selected = page.Slices.Single(s => s.Name == own);
+        await AppUnderTest.SettleAsync();
+
+        Assert.True(app.Shows("от 100,00 €"));
+        Assert.True(app.Shows($"Останалото: 50,00 € в {shoes}, 20,00 € в {sport}"));
+        Assert.Empty(Layout.Problems(app.Window));
+        app.Snap($"{(computer ? "computer" : "phone")}-statistics-payment-part");
+    }
+
+    /// <summary>An invented payment of 100 €, whose receipt has shoes for 50 € and sports things for 20 € that count in categories of their own.</summary>
+    private static async Task<(string Own, string Shoes, string Sport)> PayWithReceiptAsync(AppUnderTest app)
+    {
+        using var scope = app.Services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var categories = sp.GetRequiredService<ICategoryService>();
+        Task<Guid> Category(string name) => categories.CreateAsync(new CategoryInput(name, CategoryKind.Expense, null, null, null, BudgetGroup.Other), default);
+        var (own, shoes, sport) = ("Извънредни", "Обувки", "Екипировка");
+        var ownId = await Category(own);
+        var shoesId = await Category(shoes);
+        var sportId = await Category(sport);
+
+        var account = (await sp.GetRequiredService<ILookupQueries>().AccountsAsync(default)).First(a => a.Currency == "EUR").Id;
+        var paidAt = DateTimeOffset.Now;
+        var payment = await sp.GetRequiredService<TransactionService>().CreateAsync(
+            new TransactionInput(TransactionKind.Expense, paidAt, 100m, account, null, null, ownId, null, "Онлайн магазин", null), default);
+        await sp.GetRequiredService<ReceiptEntryService>().SaveAsync(null, new ReceiptInput("Онлайн магазин", paidAt, null, null,
+        [
+            new("Зимни обувки", 1, QuantityUnit.Piece, 50m, Group: "обувки"),
+            new("Въже за скачане", 1, QuantityUnit.Piece, 20m, Group: "екипировка"),
+            new("Аптечка", 1, QuantityUnit.Piece, 30m),
+        ], [payment]), default);
+        var groups = sp.GetRequiredService<ProductGroupService>();
+        await groups.SetBudgetAsync("обувки", shoesId, default);
+        await groups.SetBudgetAsync("екипировка", sportId, default);
+        return (own, shoes, sport);
     }
 
     private static ReceiptDetailViewModel? FindReceipt(AppUnderTest app) =>

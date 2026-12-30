@@ -50,11 +50,21 @@ public sealed record TransactionListItem(
     public Guid? SplitGroupId { get; init; }
 
     /// <summary>
-    /// Only the part of the payment counted here by its receipt (variant „В“): the amount is that part, the payment
-    /// itself is whole.
+    /// Set in a category's records when the payment does not simply count whole in its own category: the amount is
+    /// then only what counts here. The payment itself is unchanged.
     /// </summary>
-    public bool ReceiptPart { get; init; }
+    public PaymentPart? Part { get; init; }
 }
+
+/// <summary>How the rest of a payment counts, seen from one of its parts.</summary>
+/// <param name="Whole">The whole payment, in the base currency.</param>
+/// <param name="ByReceipt">Spread by its receipt (variant „В“); otherwise split by hand.</param>
+/// <param name="Rest">Where the rest counts, largest first; empty when the receipt moved the whole payment here.</param>
+public sealed record PaymentPart(decimal Whole, bool ByReceipt, IReadOnlyList<PaymentShare> Rest);
+
+/// <summary>An amount of a payment, in the base currency, and the category it counts in.</summary>
+/// <param name="ParentCategory">The top-level category a subcategory is shown under; null for a top-level one.</param>
+public sealed record PaymentShare(string Category, string? ParentCategory, decimal Amount);
 
 /// <summary>Icon and colour the user chose for a category (a subcategory inherits its parent's); nulls mean "pick by name".</summary>
 public sealed record CategoryLook(string? Icon, string? Color)

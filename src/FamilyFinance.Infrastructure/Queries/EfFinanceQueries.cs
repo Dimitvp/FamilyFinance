@@ -120,9 +120,10 @@ internal sealed class EfTransactionQueries(FinanceDbContext db, TimeZoneInfo tim
 
         // Variant „В“: a payment with a receipt counts by what it bought (ReceiptAllocation); the record is unchanged.
         var parts = await ReceiptAllocation.PartsAsync(db, selected, baseCurrency.Value, cancellationToken).ConfigureAwait(false);
+        var payments = parts.ToLookup(PaymentOf);
         var groups = parts
             .GroupBy(p => TopLevel(categories, p.CategoryId))
-            .Select(g => (Category: g.Key, Amount: g.Sum(SpendingSign), Count: g.Count(), Entries: g.OrderByDescending(p => p.Transaction.OccurredAt).Select(p => ToListItem(p, lookups)).ToList()))
+            .Select(g => (Category: g.Key, Amount: g.Sum(SpendingSign), Count: g.Count(), Entries: g.OrderByDescending(p => p.Transaction.OccurredAt).Select(p => ToListItem(p, payments[PaymentOf(p)], lookups)).ToList()))
             .Where(g => g.Amount > 0m)
             .ToList();
         var total = groups.Sum(g => g.Amount);
@@ -284,11 +285,33 @@ internal sealed class EfTransactionQueries(FinanceDbContext db, TimeZoneInfo tim
 
     private static decimal SpendingSign(CategoryPart p) => p.Transaction.Kind == TransactionKind.Refund ? -p.Amount : p.Amount;
 
-    /// <summary>The transaction as a list row showing its part here; a part moved by its receipt says so.</summary>
-    private TransactionListItem ToListItem(CategoryPart part, Lookups lookups)
+    /// <summary>The payment a part belongs to: parts split by hand share their group, parts by a receipt their transaction.</summary>
+    private static Guid PaymentOf(CategoryPart part) => part.Transaction.SplitGroupId ?? part.Transaction.Id;
+
+    /// <summary>The transaction as a list row showing its part here, and where the rest of its payment counts.</summary>
+    private TransactionListItem ToListItem(CategoryPart part, IEnumerable<CategoryPart> payment, Lookups lookups)
     {
         var item = ToListItem(part.Transaction, lookups);
-        return part.FromReceipt ? item with { AmountInBase = part.Amount, Amount = part.Amount, Currency = baseCurrency.Value.Code, ReceiptPart = true } : item;
+        var others = payment.Where(p => !ReferenceEquals(p, part)).ToList();
+        if (!part.FromReceipt && others.Count == 0)
+        {
+            return item;
+        }
+
+        var rest = others
+            .GroupBy(p => p.CategoryId)
+            .Select(g => ToShare(g.Key, g.Sum(p => p.Amount), lookups.Categories))
+            .OrderByDescending(s => s.Amount)
+            .ToList();
+        item = item with { Part = new PaymentPart(part.Amount + others.Sum(p => p.Amount), part.FromReceipt, rest) };
+        return part.FromReceipt ? item with { AmountInBase = part.Amount, Amount = part.Amount, Currency = baseCurrency.Value.Code } : item;
+    }
+
+    private static PaymentShare ToShare(Guid? categoryId, decimal amount, Dictionary<Guid, Category> categories)
+    {
+        var category = categoryId is { } id ? categories.GetValueOrDefault(id) : null;
+        var top = TopLevel(categories, categoryId);
+        return new PaymentShare(category?.Name ?? "Без категория", top?.Id == category?.Id ? null : top?.Name, amount);
     }
 
     private decimal InBase(Transaction t) => TransactionPeriods.InBase(t, baseCurrency.Value);

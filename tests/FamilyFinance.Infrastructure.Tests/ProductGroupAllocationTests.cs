@@ -76,7 +76,7 @@ public sealed class ProductGroupAllocationTests : IAsyncLifetime
 
         var food = Assert.Single(spending);
         Assert.Equal(("Храна", 8.00m), (food.Category, food.AmountEur));
-        Assert.False(Assert.Single(food.Entries).ReceiptPart);
+        Assert.Null(Assert.Single(food.Entries).Part);
     }
 
     [Fact]
@@ -90,7 +90,12 @@ public sealed class ProductGroupAllocationTests : IAsyncLifetime
         Assert.Equal(
             [("Храна", 4.00m), ("Млечни", 3.00m), ("Напитки", 1.00m)],
             spending.Select(c => (c.Category, c.AmountEur)).ToArray());
-        Assert.All(spending, c => Assert.True(Assert.Single(c.Entries).ReceiptPart));
+
+        // Each part says what the whole payment was and where the rest of it counts, largest first.
+        var parts = spending.ToDictionary(c => c.Category, c => Assert.Single(c.Entries).Part!);
+        Assert.All(parts.Values, p => Assert.Equal((8.00m, true), (p.Whole, p.ByReceipt)));
+        Assert.Equal([new("Млечни", null, 3.00m), new("Напитки", null, 1.00m)], parts["Храна"].Rest);
+        Assert.Equal([new("Храна", null, 4.00m), new("Напитки", null, 1.00m)], parts["Млечни"].Rest);
 
         var report = await new EfReportQueries(_db, TimeZoneInfo.Utc, new BaseCurrency()).IncomeStatementAsync(2026, 5, OwnerFilter.Everyone, default);
         Assert.Equal(8.00m, report.TotalExpenses);
@@ -115,6 +120,37 @@ public sealed class ProductGroupAllocationTests : IAsyncLifetime
         var spending = await Transactions().GetByCategoryAsync(2026, 5, TransactionKind.Expense, OwnerFilter.Everyone, default);
 
         Assert.Equal([("Храна", 6.00m), ("Млечни", 2.00m)], spending.Select(c => (c.Category, c.AmountEur)).ToArray());
+        var food = Assert.Single(spending[0].Entries).Part!;
+        Assert.Equal((8.00m, false), (food.Whole, food.ByReceipt));
+        Assert.Equal([new PaymentShare("Млечни", null, 2.00m)], food.Rest);
+    }
+
+    [Fact]
+    public async Task ARestInASubcategory_NamesTheCategoryItIsShownUnder()
+    {
+        var juices = new Category(Guid.NewGuid(), "Сокове", CategoryKind.Expense, _drinks.Id);
+        _db.Add(juices);
+        await _db.SaveChangesAsync();
+        await Groups().SetBudgetAsync("напитки", juices.Id, default);
+
+        var spending = await Transactions().GetByCategoryAsync(2026, 5, TransactionKind.Expense, OwnerFilter.Everyone, default);
+
+        var food = Assert.Single(spending.Single(c => c.Category == "Храна").Entries);
+        Assert.Equal([new PaymentShare("Сокове", "Напитки", 1.00m)], food.Part!.Rest);
+    }
+
+    [Fact]
+    public async Task AReceiptThatMovesTheWholePayment_LeavesNoRest()
+    {
+        foreach (var group in new[] { "мляко", "хляб", "напитки", "яйца", "млечни" })
+        {
+            await Groups().SetBudgetAsync(group, _dairy.Id, default);
+        }
+
+        var spending = await Transactions().GetByCategoryAsync(2026, 5, TransactionKind.Expense, OwnerFilter.Everyone, default);
+
+        var part = Assert.Single(Assert.Single(spending).Entries).Part!;
+        Assert.Equal((8.00m, true, 0), (part.Whole, part.ByReceipt, part.Rest.Count));
     }
 
     [Fact]

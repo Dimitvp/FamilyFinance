@@ -290,9 +290,14 @@ public sealed class CategoryEntryRow
             string.IsNullOrWhiteSpace(item.Note) || item.ParentCategory is null ? null : item.Title,
             item.AccountName,
             item.Kind == TransactionKind.Refund ? "възстановени" : null,
-            item.ReceiptPart ? "част от плащането, по бележката" : null,
+            item.Part is { } counted ? HowCounted(item, counted) : null,
         }.Where(x => x is not null));
         Amount = (item.Kind == TransactionKind.Refund ? "−" : string.Empty) + Formats.Money(item.AmountInBase);
+        if (item.Part is { Rest.Count: > 0 } part)
+        {
+            WholeAmount = $"от {Formats.Money(part.Whole)}";
+            Rest = "Останалото: " + string.Join(", ", part.Rest.Select(r => $"{Formats.Money(r.Amount)} в {CategoryPath(r.Category, r.ParentCategory)}"));
+        }
     }
 
     public CategoryEntryRow(Application.Receipts.ProductSpending product)
@@ -311,6 +316,22 @@ public sealed class CategoryEntryRow
     public string Detail { get; }
 
     public string Amount { get; }
+
+    /// <summary>„от 141,13 €“ under the amount when only a part of the payment counts here; otherwise empty.</summary>
+    public string WholeAmount { get; } = string.Empty;
+
+    /// <summary>Where the rest of the payment counts; empty when all of it is here.</summary>
+    public string Rest { get; } = string.Empty;
+
+    private static string HowCounted(TransactionListItem item, PaymentPart part) => part switch
+    {
+        { ByReceipt: false } => "разделено плащане",
+        { Rest.Count: > 0 } => "разделено по бележката",
+        _ => $"по бележката, вместо в {CategoryPath(item.Title, item.ParentCategory)}",
+    };
+
+    /// <summary>The subcategory after the category it is found under in the list: „Дете → Обувки“.</summary>
+    private static string CategoryPath(string category, string? parent) => parent is null ? category : $"{parent} → {category}";
 }
 
 /// <summary>One subcategory's part of its parent's amount.</summary>

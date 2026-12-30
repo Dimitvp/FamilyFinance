@@ -142,8 +142,15 @@
                           <StackPanel Grid.Column="1">
                             <TextBlock Text="{Binding Title}" FontSize="12" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+                            <!-- Only a part of the payment counts here: where to find the rest -->
+                            <TextBlock Text="{Binding Rest}" FontSize="11" TextWrapping="Wrap"
+                                       IsVisible="{Binding Rest, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                           </StackPanel>
-                          <TextBlock Grid.Column="2" Text="{Binding Amount}" FontSize="12" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
+                          <StackPanel Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Amount}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                            <TextBlock Text="{Binding WholeAmount}" Classes="muted" FontSize="11" HorizontalAlignment="Right"
+                                       IsVisible="{Binding WholeAmount, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                          </StackPanel>
                         </Grid>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
