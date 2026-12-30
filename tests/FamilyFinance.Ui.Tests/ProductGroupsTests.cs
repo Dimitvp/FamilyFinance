@@ -47,6 +47,38 @@ public sealed class ProductGroupsTests
     }
 
     [AvaloniaFact]
+    public async Task Letters_OpenAndClose_AndANewGroupIsShownUnderItsLetter()
+    {
+        await using var app = await AppUnderTest.StartAsync(AppUnderTest.Computer);
+        await app.OpenPageAsync("Категории");
+        var groups = Assert.IsType<CategoriesPageViewModel>(app.Shell.CurrentPage).Groups;
+        await app.ClickAsync("Групи продукти");
+        await AppUnderTest.WaitForAsync(() => groups.Sections.Count > 1, "буквите");
+        await AppUnderTest.SettleAsync();
+
+        Assert.True(app.Shows("друго"));
+        Assert.All(groups.Sections.Where(s => s.HasLetter), s => Assert.False(s.IsOpen));
+
+        await app.ClickTextAsync("Н");
+        Assert.True(IsListed("напитки"));
+        app.Snap("computer-product-groups-letter");
+        await app.ClickTextAsync("Н");
+        Assert.False(IsListed("напитки"));
+
+        groups.NewGroupName = "ябълки";
+        await groups.CreateCommand.ExecuteAsync(null);
+        await AppUnderTest.SettleAsync();
+
+        Assert.Equal("ябълки", groups.Selected?.Name);
+        Assert.Equal("Я", Assert.Single(groups.Sections, s => s is { HasLetter: true, IsOpen: true }).Letter);
+        Assert.True(IsListed("ябълки"));
+        Assert.Empty(Layout.Problems(app.Window));
+
+        // The whole text: a suggestion next to a product names a group too.
+        bool IsListed(string group) => app.VisibleTexts().Contains(group);
+    }
+
+    [AvaloniaFact]
     public async Task OnAPhone_GroupsAndProductsFit()
     {
         await using var app = await AppUnderTest.StartAsync(AppUnderTest.Phone);
