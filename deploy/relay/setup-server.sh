@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 # One-time server setup for the relay (run as a user with sudo). Safe to run again.
-#  - a 'deploy' user in the docker group, allowed in only with the GitHub deploy key
+#  - a 'deploy' user in the docker group; the GitHub key can run only /usr/local/bin/relay-deploy
 #  - /opt/familyfinance-relay owned by it
 #  - nginx for sync.svara.bg -> 127.0.0.1:8090, and a certificate from certbot
 # The public key is put in place of __PUBKEY__ by the command that sends this script; nothing secret is in here.
+# First copy relay-deploy.sh to /usr/local/bin/relay-deploy (root:root, mode 755).
 set -euo pipefail
 
 DOMAIN="sync.svara.bg"
 PORT=8090
 PUBKEY='__PUBKEY__'
+DEPLOY_SCRIPT=/usr/local/bin/relay-deploy
+AUTHORIZED_KEYS=/home/deploy/.ssh/authorized_keys
 
 case "$PUBKEY" in ssh-ed25519\ *) ;; *) echo "No public key was filled in." >&2; exit 1 ;; esac
+[ -x "$DEPLOY_SCRIPT" ] || { echo "Install relay-deploy.sh as $DEPLOY_SCRIPT first." >&2; exit 1; }
 
 if ss -ltn "( sport = :$PORT )" | grep -q ":$PORT" \
    && ! docker ps --format '{{.Image}} {{.Ports}}' | grep -q "familyfinance-relay.*:$PORT->"; then
@@ -21,10 +25,16 @@ fi
 id deploy >/dev/null 2>&1 || adduser --disabled-password --gecos "" deploy
 usermod -aG docker deploy
 install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
-touch /home/deploy/.ssh/authorized_keys
-grep -qxF "$PUBKEY" /home/deploy/.ssh/authorized_keys || echo "$PUBKEY" >> /home/deploy/.ssh/authorized_keys
-chown deploy:deploy /home/deploy/.ssh/authorized_keys
-chmod 600 /home/deploy/.ssh/authorized_keys
+touch "$AUTHORIZED_KEYS"
+# Replace any earlier line with this key, so that it never stays without the limit.
+KEY_BODY=$(awk '{ print $2 }' <<< "$PUBKEY")
+OTHER_KEYS=$(grep -vF "$KEY_BODY" "$AUTHORIZED_KEYS" || true)
+{
+  [ -z "$OTHER_KEYS" ] || echo "$OTHER_KEYS"
+  echo "command=\"$DEPLOY_SCRIPT\",restrict $PUBKEY"
+} > "$AUTHORIZED_KEYS"
+chown deploy:deploy "$AUTHORIZED_KEYS"
+chmod 600 "$AUTHORIZED_KEYS"
 install -d -o deploy -g deploy /opt/familyfinance-relay
 echo "✓ deploy user and /opt/familyfinance-relay"
 
