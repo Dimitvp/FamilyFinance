@@ -95,10 +95,11 @@ jobs:
 
       # Only the newest test build stays: the real app reads the first page of releases, so old ones must not pile
       # up in front of it, and there is no doubt which Setup.exe to install.
+      # Two pull requests can build at once: never touch a build that is still uploading (a draft, no tag yet), nor a newer one.
       - name: Remove the older test builds
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api "repos/${{ github.repository }}/releases?per_page=100" \
-            --jq ".[] | select(.prerelease and (.tag_name | startswith(\"test-\")) and .tag_name != \"test-$VERSION\") | .tag_name" |
+            --jq '.[] | select(.prerelease and (.draft | not)) | .tag_name | select(startswith("test-0.1.")) | select((ltrimstr("test-0.1.") | tonumber) < ${{ github.run_number }})' |
             while read -r old; do gh release delete "$old" --cleanup-tag --yes --repo "${{ github.repository }}"; done
