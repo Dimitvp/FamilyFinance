@@ -89,23 +89,41 @@
                 <mi:MaterialIcon Kind="Plus" Width="18" Height="18" />
               </Button>
             </Grid>
-            <ItemsControl ItemsSource="{Binding Groups}">
+            <ItemsControl ItemsSource="{Binding Sections}">
               <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="p:ProductGroupRow">
-                  <Button Classes="row" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}" HorizontalAlignment="Stretch">
-                    <StackPanel Spacing="4">
-                      <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Column="1" Text="{Binding Count}" Classes="muted" Margin="8,0,0,0" />
+                <DataTemplate x:DataType="p:ProductGroupSection">
+                  <StackPanel>
+                    <Button Classes="ghost" Command="{Binding ToggleCommand}" IsVisible="{Binding HasLetter}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,6"
+                            ToolTip.Tip="Свий / разгъни буквата">
+                      <Grid ColumnDefinitions="Auto,*,Auto">
+                        <mi:MaterialIcon Kind="ChevronDown" Width="18" Height="18" IsVisible="{Binding IsOpen}" VerticalAlignment="Center" />
+                        <mi:MaterialIcon Kind="ChevronRight" Width="18" Height="18" IsVisible="{Binding !IsOpen}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding Letter}" FontWeight="SemiBold" Margin="6,0" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding Count}" Classes="muted" VerticalAlignment="Center" />
                       </Grid>
-                      <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding CanCount}">
-                        <TextBlock Text="брои се като" Classes="muted" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <ComboBox Grid.Column="1" ItemsSource="{Binding Choices}" SelectedItem="{Binding Budget}" HorizontalAlignment="Stretch" FontSize="12" />
-                      </Grid>
-                      <TextBlock Text="непреместените продукти - остават в категорията на плащането" Classes="muted" FontSize="11"
-                                 TextWrapping="Wrap" IsVisible="{Binding IsOther}" />
-                    </StackPanel>
-                  </Button>
+                    </Button>
+                    <ItemsControl ItemsSource="{Binding Groups}" IsVisible="{Binding IsOpen}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="p:ProductGroupRow">
+                          <Button Classes="row" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}" HorizontalAlignment="Stretch">
+                            <StackPanel Spacing="4">
+                              <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1" Text="{Binding Count}" Classes="muted" Margin="8,0,0,0" />
+                              </Grid>
+                              <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding CanCount}">
+                                <TextBlock Text="брои се като" Classes="muted" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding Choices}" SelectedItem="{Binding Budget}" HorizontalAlignment="Stretch" FontSize="12" />
+                              </Grid>
+                              <TextBlock Text="непреместените продукти - остават в категорията на плащането" Classes="muted" FontSize="11"
+                                         TextWrapping="Wrap" IsVisible="{Binding IsOther}" />
+                            </StackPanel>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>

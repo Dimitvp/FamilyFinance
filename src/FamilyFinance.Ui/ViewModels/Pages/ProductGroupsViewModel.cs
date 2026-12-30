@@ -46,6 +46,9 @@ public sealed partial class ProductGroupsViewModel(
 
     public ObservableCollection<ProductGroupRow> Groups { get; } = [];
 
+    /// <summary>The same groups as they are drawn: „друго“, then a section for each letter.</summary>
+    public ObservableCollection<ProductGroupSection> Sections { get; } = [];
+
     public ObservableCollection<GroupedProductRow> Products { get; } = [];
 
     /// <summary>The budget categories a group may count in; the first is „the payment's own“.</summary>
@@ -75,7 +78,10 @@ public sealed partial class ProductGroupsViewModel(
 
     public string ProductsTitle => Selected is null ? "Избери група" : $"Продукти в „{Selected.Name}“";
 
-    public async Task LoadAsync()
+    public Task LoadAsync() => LoadAsync(Selected?.Name);
+
+    /// <summary>Loads the groups and selects the one named <paramref name="select"/>, or the first when there is none.</summary>
+    private async Task LoadAsync(string? select)
     {
         var (groups, categories) = await scopes.RunAsync(async sp => (
             await sp.GetRequiredService<ProductGroupService>().GroupsAsync(CancellationToken.None),
@@ -98,7 +104,6 @@ public sealed partial class ProductGroupsViewModel(
         }
 
         _shown = groups;
-        var keep = Selected?.Name;
         Groups.Clear();
         GroupNames.Clear();
         foreach (var group in groups)
@@ -107,8 +112,29 @@ public sealed partial class ProductGroupsViewModel(
             GroupNames.Add(group.Name);
         }
 
-        Selected = Groups.FirstOrDefault(g => string.Equals(g.Name, keep, StringComparison.OrdinalIgnoreCase)) ?? Groups.FirstOrDefault();
+        ShowSections();
+        Selected = Groups.FirstOrDefault(g => string.Equals(g.Name, select, StringComparison.OrdinalIgnoreCase)) ?? Groups.FirstOrDefault();
         OnPropertyChanged(nameof(GroupsToggleText));
+    }
+
+    /// <summary>Puts the groups under their letters; a letter that was open stays open.</summary>
+    private void ShowSections()
+    {
+        var open = Sections.Where(s => s.IsOpen).Select(s => s.Letter).OfType<string>().ToHashSet();
+        Sections.Clear();
+        foreach (var section in ProductGroupSection.ByLetter(Groups, open))
+        {
+            Sections.Add(section);
+        }
+    }
+
+    /// <summary>A selected group is never hidden under a closed letter, for example right after it is made.</summary>
+    private void OpenSectionOf(ProductGroupRow group)
+    {
+        if (Sections.FirstOrDefault(s => s.Groups.Contains(group)) is { } section)
+        {
+            section.IsOpen = true;
+        }
     }
 
     /// <summary>Top-level expense categories, then their subcategories as „Храна › Алкохол“.</summary>
@@ -130,6 +156,11 @@ public sealed partial class ProductGroupsViewModel(
         foreach (var g in Groups)
         {
             g.IsSelected = ReferenceEquals(g, value);
+        }
+
+        if (value is not null)
+        {
+            OpenSectionOf(value);
         }
 
         RenameTo = value?.Name ?? string.Empty;
@@ -287,9 +318,7 @@ public sealed partial class ProductGroupsViewModel(
         await ChangeAsync(s => s.CreateAsync(name, CancellationToken.None));
         _shown = [];
         NewGroupName = string.Empty;
-        Selected = null;
-        await LoadAsync();
-        Selected = Groups.FirstOrDefault(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)) ?? Selected;
+        await LoadAsync(name);
     }
 
     /// <summary>Renames the selected group - to the name of another one, it merges into it.</summary>
@@ -306,9 +335,7 @@ public sealed partial class ProductGroupsViewModel(
         var merges = Groups.Any(g => !ReferenceEquals(g, Selected) && string.Equals(g.Name, to, StringComparison.OrdinalIgnoreCase));
         await ChangeAsync(s => s.RenameAsync(from, to, CancellationToken.None));
         _shown = [];
-        Selected = null;
-        await LoadAsync();
-        Selected = Groups.FirstOrDefault(g => string.Equals(g.Name, to, StringComparison.OrdinalIgnoreCase)) ?? Selected;
+        await LoadAsync(to);
         Message = merges ? $"„{from}“ е слята с „{to}“." : $"„{from}“ е преименувана на „{to}“.";
     }
 
