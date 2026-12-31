@@ -1,8 +1,8 @@
 using System.Collections;
-using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using FamilyFinance.Ui.Visuals;
 
 namespace FamilyFinance.Ui.Controls;
 
@@ -15,7 +15,10 @@ public interface ITrendPoint
     double Expense { get; }
 }
 
-/// <summary>Paired bars (income / expense) per month with month labels underneath.</summary>
+/// <summary>
+/// Paired bars (income / expense) per month: a scale in the base currency on the left, the amount above each bar and
+/// the month underneath.
+/// </summary>
 public sealed class TrendChart : Control
 {
     public static readonly StyledProperty<IEnumerable?> PointsProperty =
@@ -30,9 +33,22 @@ public sealed class TrendChart : Control
     public static readonly StyledProperty<IBrush?> LabelBrushProperty =
         AvaloniaProperty.Register<TrendChart, IBrush?>(nameof(LabelBrush), Brushes.Gray);
 
+    public static readonly StyledProperty<IBrush?> AmountBrushProperty =
+        AvaloniaProperty.Register<TrendChart, IBrush?>(nameof(AmountBrush), Brushes.Gray);
+
+    private const double MonthRow = 22;
+    private const double AxisGap = 8;
+    private const double AmountGap = 3;
+    private const double MonthGap = 4;
+    private const double AxisFontSize = 11;
+    private const double AmountFontSize = 12;
+    private const double MonthFontSize = 12;
+
+    private static readonly Typeface Typeface = new(FontFamily.Default);
+
     static TrendChart()
     {
-        AffectsRender<TrendChart>(PointsProperty, IncomeBrushProperty, ExpenseBrushProperty, LabelBrushProperty);
+        AffectsRender<TrendChart>(PointsProperty, IncomeBrushProperty, ExpenseBrushProperty, LabelBrushProperty, AmountBrushProperty);
     }
 
     private readonly ChartReveal _reveal;
@@ -63,6 +79,13 @@ public sealed class TrendChart : Control
         set => SetValue(LabelBrushProperty, value);
     }
 
+    /// <summary>The colour of the amounts above the bars.</summary>
+    public IBrush? AmountBrush
+    {
+        get => GetValue(AmountBrushProperty);
+        set => SetValue(AmountBrushProperty, value);
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         ArgumentNullException.ThrowIfNull(change);
@@ -82,33 +105,69 @@ public sealed class TrendChart : Control
             return;
         }
 
-        const double labelHeight = 22;
-        var chartHeight = Bounds.Height - labelHeight;
-        var max = Math.Max(points.Max(p => Math.Max(p.Income, p.Expense)), 1);
-        var slot = Bounds.Width / points.Count;
-        var barWidth = Math.Min(22, slot / 3.2);
-        var typeface = new Typeface(FontFamily.Default);
+        var scale = AxisScale.For(points.Max(p => Math.Max(p.Income, p.Expense)));
+        var ticks = scale.Ticks.Select(v => (Value: v, Label: Text(Formats.WholeMoney(v), AxisFontSize, LabelBrush))).ToList();
+        var left = ticks.Max(t => t.Label.Width) + AxisGap;
+        var monthWidth = (Bounds.Width - left) / points.Count;
+
+        var widestAmount = points.SelectMany(p => new[] { p.Income, p.Expense }).Max(v => Text(Formats.Whole(v), AmountFontSize, AmountBrush).Width);
+        var layout = TrendBarLayout.For(monthWidth, widestAmount);
+        // Upright amounts must be no taller than half a month's place, or neighbours would touch.
+        var amountFontSize = layout.UprightAmounts ? Math.Clamp(monthWidth / 2 / 1.25, 8, AxisFontSize) : AmountFontSize;
+
+        // A whole year on a phone: smaller names of the months, so they do not run into each other.
+        var widestMonth = points.Max(p => Text(p.Label, MonthFontSize, LabelBrush).Width);
+        var monthFontSize = MonthFontSize * Math.Clamp((monthWidth - MonthGap) / widestMonth, 0.6, 1);
+
+        var baseline = Bounds.Height - MonthRow;
+        var top = (layout.UprightAmounts ? widestAmount : AmountFontSize * 1.25) + (2 * AmountGap);
+        double HeightOf(double value) => value / scale.Top * (baseline - top);
+
+        var grid = new Pen(LabelBrush, 0.5, new DashStyle([2, 4], 0));
+        foreach (var (value, label) in ticks)
+        {
+            var y = baseline - HeightOf(value);
+            context.DrawLine(grid, new Point(left, y), new Point(Bounds.Width, y));
+            context.DrawText(label, new Point(left - AxisGap - label.Width, y - (label.Height / 2)));
+        }
 
         for (var i = 0; i < points.Count; i++)
         {
             var p = points[i];
-            var x = i * slot + slot / 2;
+            var center = left + (i * monthWidth) + (monthWidth / 2);
             var grow = _reveal.ProgressOf(i, points.Count);
-            DrawBar(context, IncomeBrush, x - barWidth - 2, barWidth, p.Income / max * (chartHeight - 4) * grow, chartHeight);
-            DrawBar(context, ExpenseBrush, x + 2, barWidth, p.Expense / max * (chartHeight - 4) * grow, chartHeight);
+            var toBar = (layout.BarWidth + TrendBarLayout.Gap) / 2;
+            DrawBar(context, IncomeBrush, center - toBar, p.Income);
+            DrawBar(context, ExpenseBrush, center + toBar, p.Expense);
 
-            var text = new FormattedText(p.Label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, typeface, 12, LabelBrush);
-            context.DrawText(text, new Point(x - text.Width / 2, chartHeight + 4));
+            var month = Text(p.Label, monthFontSize, LabelBrush);
+            context.DrawText(month, new Point(center - (month.Width / 2), baseline + 4));
+
+            void DrawBar(DrawingContext target, IBrush? brush, double barCenter, double value)
+            {
+                var height = HeightOf(value) * grow;
+                if (height <= 0 || brush is null)
+                {
+                    return;
+                }
+
+                target.DrawRectangle(brush, null, new RoundedRect(new Rect(barCenter - (layout.BarWidth / 2), baseline - height, layout.BarWidth, height), 4, 4, 0, 0));
+                DrawAmount(target, Text(Formats.Whole(value), amountFontSize, AmountBrush), new Point(barCenter, baseline - height - AmountGap), layout.UprightAmounts);
+            }
         }
     }
 
-    private static void DrawBar(DrawingContext context, IBrush? brush, double x, double width, double height, double baseline)
+    /// <summary>The amount centred above its bar; upright it reads from the bar up.</summary>
+    private static void DrawAmount(DrawingContext context, FormattedText amount, Point aboveBar, bool upright)
     {
-        if (height <= 0 || brush is null)
+        var turn = upright ? Matrix.CreateRotation(-Math.PI / 2) : Matrix.Identity;
+        var start = upright ? new Point(0, -amount.Height / 2) : new Point(-amount.Width / 2, -amount.Height);
+        using (context.PushTransform(turn * Matrix.CreateTranslation(aboveBar.X, aboveBar.Y)))
         {
-            return;
+            context.DrawText(amount, start);
         }
-
-        context.DrawRectangle(brush, null, new RoundedRect(new Rect(x, baseline - height, width, height), 4, 4, 0, 0));
     }
+
+    private static FormattedText Text(string text, double size, IBrush? brush) =>
+        new(text, Formats.Bulgarian, FlowDirection.LeftToRight, Typeface, size, brush);
 }

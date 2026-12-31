@@ -1,3 +1,4 @@
+using FamilyFinance.Application.Export;
 using FamilyFinance.Application.Queries;
 using FamilyFinance.Application.Receipts;
 using FamilyFinance.Domain.Accounts;
@@ -140,6 +141,30 @@ public sealed class ReceiptImportTests : IAsyncLifetime
         var coffee = Assert.Single(await Queries().ProductsAsync(OwnerFilter.Everyone, default));
 
         Assert.Equal((7m, 7m), (coffee.LastPrice, coffee.Spent));
+    }
+
+    [Fact]
+    public async Task Discounts_AreByStoreAndPeriod_WithTheirProducts()
+    {
+        ReceiptLineData Coffee(decimal paid) => new("КАФЕ", "Кафе", "кафе", 1, "бр", 10m, paid);
+        await Importer().ImportAsync(new ReceiptsData([],
+            [
+                Bought("Lidl", new(2026, 5, 1), Coffee(8m)),
+                Bought("Lidl", new(2026, 5, 31), Coffee(9.50m), new("ХЛЯБ", "Хляб", "хляб", 1, "бр", 2m, 2m), new("ОТСТЪПКА", "Отстъпка", "друго", 1, "бр", -5m, -5m)),
+                Bought("Lidl", new(2026, 5, 20), Coffee(10m)),
+                Bought("Billa", new(2026, 5, 3), Coffee(9m)),
+                Bought("CBA", new(2026, 5, 3), Coffee(10m)),
+                Bought("Billa", new(2026, 6, 1), Coffee(1m)),
+                Bought("OMV", new(2026, 5, 4), Coffee(5m)) with { Currency = "RON" },
+            ]), default);
+
+        var may = await Queries().DiscountsByStoreAsync(ExportPeriod.Months(new(2026, 5, 1)), OwnerFilter.Everyone, default);
+        var all = await Queries().DiscountsByStoreAsync(ExportPeriod.All, OwnerFilter.Everyone, default);
+
+        Assert.Equal([("Lidl", 7.50m, 24.50m, 3, 2), ("Billa", 1m, 9m, 1, 1)], may.Select(s => (s.Store, s.Saved, s.Paid, s.Receipts, s.DiscountedReceipts)));
+        Assert.Equal([(null, 5m), ("Кафе", 2.50m)], may[0].Products.Select(p => (p.Name, p.Saved)));
+        Assert.Equal([new ReceiptDiscount(new(2026, 5, 31), 0.50m), new ReceiptDiscount(new(2026, 5, 1), 2m)], may[0].Products[1].Receipts);
+        Assert.Equal([("Billa", 10m), ("Lidl", 7.50m)], all.Select(s => (s.Store, s.Saved)));
     }
 
     [Fact]

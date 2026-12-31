@@ -88,6 +88,7 @@ public static class DependencyInjection
         services.AddScoped<IStoreNameService, StoreNameService>();
         services.AddScoped<IStoreQueries, EfStoreQueries>();
         services.AddScoped<IReceiptQueries, EfReceiptQueries>();
+        services.AddScoped<IDiscountQueries, EfReceiptQueries>();
         services.AddScoped<Application.Export.IReceiptExportQueries, EfReceiptQueries>();
         services.AddScoped<IReceiptLinkAudit, EfReceiptLinkAudit>();
         services.AddSingleton<Domain.Inflation.IPersonalInflationCalculator, Domain.Inflation.PersonalInflationCalculator>();

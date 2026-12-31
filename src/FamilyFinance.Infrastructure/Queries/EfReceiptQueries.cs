@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FamilyFinance.Infrastructure.Queries;
 
 internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZone, IPersonalInflationCalculator inflation, IStorePriceComparer stores, Application.Currencies.BaseCurrency baseCurrency)
-    : IReceiptQueries, IReceiptExportQueries
+    : IReceiptQueries, IReceiptExportQueries, IDiscountQueries
 {
     /// <summary>A store is listed only when this many of its products were also bought elsewhere.</summary>
     private const int MinComparedProducts = 5;
@@ -262,6 +262,19 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
             .ToList();
     }
 
+    public async Task<IReadOnlyList<StoreDiscounts>> DiscountsByStoreAsync(ExportPeriod period, OwnerFilter filter, CancellationToken cancellationToken)
+    {
+        var data = await LoadAsync(filter, cancellationToken).ConfigureAwait(false);
+        return data.Receipts
+            .Where(r => r.Total.Currency == data.BaseCurrency)
+            .Where(r => period.Contains(data.LocalDate(r)))
+            .GroupBy(data.MerchantName, StringComparer.OrdinalIgnoreCase)
+            .Select(store => data.StoreDiscounts(store.Key, [.. store]))
+            .Where(s => s.Saved > 0m)
+            .OrderByDescending(s => s.Saved)
+            .ToList();
+    }
+
     private async Task<Snapshot> LoadAsync(OwnerFilter filter, CancellationToken cancellationToken)
     {
         var receipts = (await db.Receipts.AsNoTracking().Include(r => r.Lines).ToListAsync(cancellationToken).ConfigureAwait(false))
@@ -290,12 +303,31 @@ internal sealed class EfReceiptQueries(FinanceDbContext db, TimeZoneInfo timeZon
     {
         public string MerchantName(Receipt r) => r.MerchantId is { } id && Merchants.TryGetValue(id, out var name) ? name : r.StoreName;
 
+        public DateOnly LocalDate(Receipt r) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(r.IssuedAt, TimeZone).DateTime);
+
         /// <summary>The receipt as listed, at its local time.</summary>
         public ReceiptSummary Summary(Receipt r, HashSet<Guid> linked) =>
             new(r.Id, TimeZoneInfo.ConvertTime(r.IssuedAt, TimeZone), MerchantName(r), r.StoreName, r.Total.Amount, r.Total.Currency.Code, r.Lines.Count, linked.Contains(r.Id));
 
         public SearchableReceipt Searchable(Receipt r) =>
             new(MerchantName(r), r.StoreName, r.Total.Amount, [.. r.Lines.OrderBy(l => l.Position).Select(l => new SearchableLine(l.RawName, ProductOf(l)?.Name))]);
+
+        public StoreDiscounts StoreDiscounts(string store, IReadOnlyList<Receipt> receipts)
+        {
+            var discounted = receipts.Select(r => (Receipt: r, Discounts: r.Discounts())).Where(x => x.Discounts.Count > 0).ToList();
+            var products = discounted
+                .SelectMany(x => x.Discounts.Select(d => (x.Receipt, Discount: d)))
+                .GroupBy(x => x.Discount.IsForWholeReceipt ? null : ProductOf(x.Discount.Line)?.Name ?? x.Discount.Line.RawName.Trim(), StringComparer.OrdinalIgnoreCase)
+                .Select(product => new ProductDiscount(product.Key,
+                [
+                    .. product.GroupBy(x => x.Receipt)
+                        .OrderByDescending(r => r.Key.IssuedAt)
+                        .Select(r => new ReceiptDiscount(LocalDate(r.Key), r.Sum(x => x.Discount.Amount))),
+                ]))
+                .OrderByDescending(p => p.Saved)
+                .ToList();
+            return new StoreDiscounts(store, products.Sum(p => p.Saved), receipts.Sum(r => r.Total.Amount), receipts.Count, discounted.Count, products);
+        }
 
         /// <summary>Every compared line, priced per unit after its discounts.</summary>
         public List<Purchase> Purchases() =>
