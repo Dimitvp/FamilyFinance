@@ -18,6 +18,7 @@ public sealed class StatisticsDiscountsTests
         await BuyAsync(app, "Пробен магазин", DateTimeOffset.Now, 400m);
         await BuyAsync(app, "Друг магазин", DateTimeOffset.Now, 150m);
         await BuyAsync(app, "Пробен магазин", DateTimeOffset.Now.AddYears(-3), 30m);
+        await BuyAsync(app, "Пробен магазин", DateTimeOffset.Now.AddYears(-4), 20m);
         await app.OpenPageAsync("Статистика");
         var page = Assert.IsType<StatisticsPageViewModel>(app.Shell.CurrentPage);
 
@@ -28,11 +29,15 @@ public sealed class StatisticsDiscountsTests
         page.Selected = month;
         await AppUnderTest.SettleAsync();
         Assert.True(app.Shows("Кафе на зърна"));
+        Assert.True(app.Shows($"бележка от {DateTime.Now:dd.MM.yyyy}"));
         Assert.Empty(Layout.Problems(app.Window));
         app.Snap($"{(computer ? "computer" : "phone")}-statistics-discounts");
 
         await app.ClickAsync("Общо");
-        await AppUnderTest.WaitForAsync(() => page.Slices.Any(s => s is { Name: "Пробен магазин", Value: 430d }), "отстъпките за всичко");
+        await AppUnderTest.WaitForAsync(() => page.Slices.Any(s => s is { Name: "Пробен магазин", Value: 450d }), "отстъпките за всичко");
+        page.Selected = page.Slices.Single(s => s.Name == "Пробен магазин");
+        await AppUnderTest.SettleAsync();
+        Assert.Contains($"{DateTime.Now.AddYears(-3):dd.MM.yyyy}\u00A0(30,00", page.Selected.Entries.Single().Detail, StringComparison.Ordinal);
         Assert.Empty(Layout.Problems(app.Window));
         app.Snap($"{(computer ? "computer" : "phone")}-statistics-discounts-all");
 

@@ -402,7 +402,9 @@ public sealed class CategoryEntryRow
         ArgumentNullException.ThrowIfNull(product);
         Date = string.Empty;
         Title = product.Name ?? "Отстъпка за цялата бележка";
-        Detail = product.Times == 1 ? "1 път с отстъпка" : $"{product.Times} пъти с отстъпка";
+        Detail = product.Receipts.Count == 1
+            ? $"бележка от {Day(product.Receipts[0])}"
+            : $"{product.Receipts.Count} бележки: {string.Join(", ", product.Receipts.Select(r => $"{Day(r)}\u00A0({Formats.Money(r.Saved)})"))}";
         Amount = Formats.Money(product.Saved);
     }
 
@@ -419,6 +421,8 @@ public sealed class CategoryEntryRow
 
     /// <summary>Where the rest of the payment counts; empty when all of it is here.</summary>
     public string Rest { get; } = string.Empty;
+
+    private static string Day(ReceiptDiscount receipt) => receipt.Date.ToString("dd.MM.yyyy", Formats.Bulgarian);
 
     private static string HowCounted(TransactionListItem item, PaymentPart part) => part switch
     {

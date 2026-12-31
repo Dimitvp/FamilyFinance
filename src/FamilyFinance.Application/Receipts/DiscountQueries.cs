@@ -9,8 +9,14 @@ namespace FamilyFinance.Application.Receipts;
 public sealed record StoreDiscounts(string Store, decimal Saved, decimal Paid, int Receipts, int DiscountedReceipts, IReadOnlyList<ProductDiscount> Products);
 
 /// <param name="Name">Null for the discounts on whole receipts.</param>
-/// <param name="Times">How many times it was bought with a discount.</param>
-public sealed record ProductDiscount(string? Name, decimal Saved, int Times);
+/// <param name="Receipts">The receipts it was discounted on, newest first.</param>
+public sealed record ProductDiscount(string? Name, IReadOnlyList<ReceiptDiscount> Receipts)
+{
+    public decimal Saved => Receipts.Sum(r => r.Saved);
+}
+
+/// <summary>What was taken off a product on one receipt, by the receipt's local date.</summary>
+public sealed record ReceiptDiscount(DateOnly Date, decimal Saved);
 
 public interface IDiscountQueries
 {

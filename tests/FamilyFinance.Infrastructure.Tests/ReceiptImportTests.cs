@@ -162,7 +162,8 @@ public sealed class ReceiptImportTests : IAsyncLifetime
         var all = await Queries().DiscountsByStoreAsync(ExportPeriod.All, OwnerFilter.Everyone, default);
 
         Assert.Equal([("Lidl", 7.50m, 24.50m, 3, 2), ("Billa", 1m, 9m, 1, 1)], may.Select(s => (s.Store, s.Saved, s.Paid, s.Receipts, s.DiscountedReceipts)));
-        Assert.Equal([new ProductDiscount(null, 5m, 1), new ProductDiscount("Кафе", 2.50m, 2)], may[0].Products);
+        Assert.Equal([(null, 5m), ("Кафе", 2.50m)], may[0].Products.Select(p => (p.Name, p.Saved)));
+        Assert.Equal([new ReceiptDiscount(new(2026, 5, 31), 0.50m), new ReceiptDiscount(new(2026, 5, 1), 2m)], may[0].Products[1].Receipts);
         Assert.Equal([("Billa", 10m), ("Lidl", 7.50m)], all.Select(s => (s.Store, s.Saved)));
     }
 
