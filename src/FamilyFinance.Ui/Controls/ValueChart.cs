@@ -106,7 +106,7 @@ public sealed class ValueChart : Control
         foreach (var v in new[] { max - pad, min + pad })
         {
             context.DrawLine(grid, new Point(left, Y(v)), new Point(left + width, Y(v)));
-            Text(context, Money(v), left - 6, Y(v) - 8, labels, typeface, alignRight: true);
+            Text(context, Visuals.Formats.WholeMoney(v), left - 6, Y(v) - 8, labels, typeface, alignRight: true);
         }
 
         using (context.PushClip(new Rect(0, 0, left + (width * _reveal.Progress) + 3, Bounds.Height)))
@@ -119,7 +119,7 @@ public sealed class ValueChart : Control
         using (context.PushOpacity(Math.Clamp((_reveal.Progress - 0.85) / 0.15, 0, 1)))
         {
             context.DrawEllipse(ValueBrush, null, new Point(X(points.Count - 1), Y(last.Value)), 4, 4);
-            Text(context, Money(last.Value), X(points.Count - 1) + 8, Y(last.Value) - 8, ValueBrush ?? labels, typeface, alignRight: false);
+            Text(context, Visuals.Formats.WholeMoney(last.Value), X(points.Count - 1) + 8, Y(last.Value) - 8, ValueBrush ?? labels, typeface, alignRight: false);
         }
         Text(context, Label(points[0], points), left, Bounds.Height - 18, labels, typeface, alignRight: false);
         Text(context, Label(last, points), left + width, Bounds.Height - 18, labels, typeface, alignRight: true);
@@ -146,8 +146,6 @@ public sealed class ValueChart : Control
 
         context.DrawGeometry(null, pen, geometry);
     }
-
-    private static string Money(double v) => v.ToString("#,0", Bulgarian) + " " + Visuals.Formats.BaseSymbol;
 
     private static void Text(DrawingContext context, string text, double x, double y, IBrush brush, Typeface typeface, bool alignRight)
     {
