@@ -164,7 +164,7 @@
 
         <!-- Trend -->
         <Border Classes="card">
-          <Grid RowDefinitions="Auto,Auto">
+          <Grid RowDefinitions="Auto,Auto,Auto">
             <Grid ColumnDefinitions="*,Auto,Auto">
               <StackPanel>
                 <TextBlock Text="{Binding TrendTitle}" Classes="h2" TextWrapping="Wrap" />
@@ -188,8 +188,11 @@
                 <TextBlock Text="{Binding SavingsRate}" Classes="h2" HorizontalAlignment="Right" />
               </StackPanel>
             </Grid>
-            <c:TrendChart Grid.Row="1" Height="220" Margin="0,16,0,0" Points="{Binding Trend}"
-                          IncomeBrush="{DynamicResource IncomeBrush}" ExpenseBrush="{DynamicResource ExpenseBrush}" LabelBrush="{DynamicResource MutedBrush}" />
+            <TextBlock Grid.Row="1" Classes="muted" TextWrapping="Wrap" Margin="0,10,0,0"
+                       Text="Влезлите и похарчените пари по месеци, закръглени до цяло число." />
+            <c:TrendChart Grid.Row="2" Height="240" Margin="0,12,0,0" Points="{Binding Trend}"
+                          IncomeBrush="{DynamicResource IncomeBrush}" ExpenseBrush="{DynamicResource ExpenseBrush}" LabelBrush="{DynamicResource MutedBrush}"
+                          AmountBrush="{DynamicResource TextBrush}" />
           </Grid>
         </Border>
       </StackPanel>

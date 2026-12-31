@@ -54,6 +54,12 @@ public static class Formats
     public static string Money(decimal amount, string? currency = null) =>
         amount.ToString("#,##0.00", Bulgarian) + " " + Symbol(currency ?? BaseCurrency);
 
+    /// <summary>"1 235": rounded to whole units, for charts where the cents would only take up space.</summary>
+    public static string Whole(double amount) => amount.ToString("#,0", Bulgarian);
+
+    /// <summary>"1 235 €" in the base currency.</summary>
+    public static string WholeMoney(double amount) => $"{Whole(amount)} {BaseSymbol}";
+
     /// <summary>"1,29 €/кг" - price per comparable unit.</summary>
     public static string UnitPrice(decimal price, Domain.Receipts.QuantityUnit unit) =>
         $"{Money(decimal.Round(price, 2))}/{UnitLabel(unit)}";
