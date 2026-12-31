@@ -13,6 +13,12 @@ public enum QuantityUnit
 /// <summary>A line and what it really cost, after the discounts printed on lines of their own.</summary>
 public sealed record PaidLine(ReceiptLine Line, decimal Paid);
 
+/// <summary>What was taken off a line's price; the line is the discount's own when it is for the whole receipt.</summary>
+public sealed record LineDiscount(ReceiptLine Line, decimal Amount)
+{
+    public bool IsForWholeReceipt => Line.LineTotal.Amount < 0m;
+}
+
 /// <summary>A fiscal receipt (касова бележка) with its line items. Aggregate root for its lines.</summary>
 public sealed class Receipt : Entity
 {
@@ -73,18 +79,42 @@ public sealed class Receipt : Entity
     /// </summary>
     public IReadOnlyList<PaidLine> PaidLines()
     {
+        return [.. SettledLines().Where(l => l.Paid > 0m).Select(l => new PaidLine(l.Line, l.Paid))];
+    }
+
+    /// <summary>
+    /// What the store took off, by line: the discount in the line itself and those printed under it. A discount for the
+    /// whole receipt stands on its own line. A product given back is no discount.
+    /// </summary>
+    public IReadOnlyList<LineDiscount> Discounts() =>
+        [.. SettledLines().Where(l => l.Discount > 0m).Select(l => new LineDiscount(l.Line, l.Discount))];
+
+    /// <summary>The lines in order, with every discount or return on a line of its own put where it belongs.</summary>
+    private List<SettledLine> SettledLines()
+    {
         var lines = _lines.OrderBy(l => l.Position).ToList();
-        var paid = lines.Select(l => Math.Max(0m, l.LineTotal.Amount)).ToArray();
+        var settled = lines.Select(l => new SettledLine(l)).ToList();
         for (var i = 0; i < lines.Count; i++)
         {
-            var discount = -lines[i].LineTotal.Amount;
-            if (discount > 0m && DiscountedBy(i, lines) is { } target && paid[target] >= discount)
+            var amount = -lines[i].LineTotal.Amount;
+            if (amount <= 0m)
             {
-                paid[target] -= discount;
+                continue;
             }
+
+            var target = DiscountedBy(i, lines) is { } t ? settled[t] : null;
+            var isReturn = target is not null && target.Line.ProductId is { } id && id == lines[i].ProductId && amount >= target.Paid;
+            if (target is null || amount > target.Paid)
+            {
+                settled[i].Discount = isReturn ? 0m : amount;
+                continue;
+            }
+
+            target.Paid -= amount;
+            target.Discount = isReturn ? 0m : target.Discount + amount;
         }
 
-        return [.. lines.Select((line, i) => new PaidLine(line, paid[i])).Where(l => l.Paid > 0m)];
+        return settled;
     }
 
     /// <summary>The line a discount is for: the nearest one above with the same product, any with it, or the one right above.</summary>
@@ -167,4 +197,13 @@ public sealed class Receipt : Entity
     }
 
     public void CorrectDate(DateTimeOffset issuedAt) => IssuedAt = issuedAt;
+
+    private sealed class SettledLine(ReceiptLine line)
+    {
+        public ReceiptLine Line { get; } = line;
+
+        public decimal Paid { get; set; } = Math.Max(0m, line.LineTotal.Amount);
+
+        public decimal Discount { get; set; } = line.Discount;
+    }
 }

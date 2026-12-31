@@ -35,6 +35,19 @@ public sealed class ReceiptLine : Entity
     /// <summary>Amount paid for the line after any line discount; may be negative for a discount line.</summary>
     public Money LineTotal { get; private set; }
 
+    /// <summary>
+    /// How much less than quantity × price the line cost; zero for a line with no discount and for a discount on a line of
+    /// its own. A cent of difference is the rounding of a weighed product, not a discount.
+    /// </summary>
+    public decimal Discount
+    {
+        get
+        {
+            var off = decimal.Round(Quantity * UnitPrice.Amount, 2, MidpointRounding.AwayFromZero) - LineTotal.Amount;
+            return LineTotal.Amount >= 0m && off > 0.01m ? off : 0m;
+        }
+    }
+
     /// <summary>Normalized product this line was matched to; drives price history and personal inflation.</summary>
     public Guid? ProductId { get; private set; }
 

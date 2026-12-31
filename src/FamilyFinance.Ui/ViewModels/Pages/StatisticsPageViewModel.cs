@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using FamilyFinance.Application.Export;
 using FamilyFinance.Application.Queries;
+using FamilyFinance.Application.Receipts;
 using FamilyFinance.Ui.Controls;
 using FamilyFinance.Ui.Services;
 using FamilyFinance.Ui.Visuals;
@@ -17,18 +19,31 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
     private readonly IScopeRunner _scopes;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ExpensesMode), nameof(IncomeMode), nameof(ProductsMode), nameof(TotalLabel))]
+    [NotifyPropertyChangedFor(nameof(ExpensesMode), nameof(IncomeMode), nameof(ProductsMode), nameof(DiscountsMode), nameof(TotalLabel))]
     private StatisticsMode _mode = StatisticsMode.Expenses;
 
-    /// <summary>The whole year of the chosen month instead of the month.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PeriodTitle), nameof(TrendTitle), nameof(MonthMode))]
-    private bool _wholeYear;
+    [NotifyPropertyChangedFor(nameof(PeriodTitle), nameof(TrendTitle), nameof(MonthMode), nameof(WholeYear), nameof(AllTime))]
+    private StatisticsPeriod _period = StatisticsPeriod.Month;
 
     public bool MonthMode
     {
-        get => !WholeYear;
-        set => WholeYear = !value;
+        get => Period == StatisticsPeriod.Month;
+        set => Choose(value, StatisticsPeriod.Month);
+    }
+
+    /// <summary>The whole year of the chosen month instead of the month.</summary>
+    public bool WholeYear
+    {
+        get => Period == StatisticsPeriod.Year;
+        set => Choose(value, StatisticsPeriod.Year);
+    }
+
+    /// <summary>Everything from the first receipt on; only the discounts are shown so.</summary>
+    public bool AllTime
+    {
+        get => Period == StatisticsPeriod.All;
+        set => Choose(value, StatisticsPeriod.All);
     }
 
     /// <summary>„Декември 2026“, or „2026 г.“ for the year.</summary>
@@ -36,7 +51,15 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
 
     public string TrendTitle => WholeYear ? $"Месеците на {State.Month.Year} г." : "Последните 6 месеца";
 
-    partial void OnWholeYearChanged(bool value) => _ = LoadAsync();
+    partial void OnPeriodChanged(StatisticsPeriod value) => _ = LoadAsync();
+
+    private void Choose(bool chosen, StatisticsPeriod period)
+    {
+        if (chosen)
+        {
+            Period = period;
+        }
+    }
 
     /// <summary>A month back, or a year back when the year is shown.</summary>
     [CommunityToolkit.Mvvm.Input.RelayCommand]
@@ -45,7 +68,7 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
     [CommunityToolkit.Mvvm.Input.RelayCommand]
     private void NextPeriod() => State.Month = State.Month.AddMonths(WholeYear ? 12 : 1);
 
-    /// <summary>„Продукти“: how much of the month's expenses the receipts with lines explain.</summary>
+    /// <summary>„Продукти“ and „Отстъпки“: what part of the spending the receipts explain, and what is counted.</summary>
     [ObservableProperty]
     private string _coverage = string.Empty;
 
@@ -74,10 +97,11 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
     {
         StatisticsMode.Income => "Приходи от „Транзакции“",
         StatisticsMode.Products => "Продукти от „Бележки“",
+        StatisticsMode.Discounts => "Спестено от отстъпки",
         _ => "Разходи от „Транзакции“",
     };
 
-    /// <summary>The three switch buttons; each sets the mode when chosen (a radio button never sets false on itself).</summary>
+    /// <summary>The switch buttons; each sets the mode when chosen (a radio button never sets false on itself).</summary>
     public bool ExpensesMode
     {
         get => Mode == StatisticsMode.Expenses;
@@ -96,6 +120,12 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
         set => Choose(value, StatisticsMode.Products);
     }
 
+    public bool DiscountsMode
+    {
+        get => Mode == StatisticsMode.Discounts;
+        set => Choose(value, StatisticsMode.Discounts);
+    }
+
     private void Choose(bool chosen, StatisticsMode mode)
     {
         if (chosen)
@@ -104,7 +134,16 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
         }
     }
 
-    partial void OnModeChanged(StatisticsMode value) => _ = LoadAsync();
+    partial void OnModeChanged(StatisticsMode value)
+    {
+        if (AllTime && value != StatisticsMode.Discounts)
+        {
+            Period = StatisticsPeriod.Month; // loads the page itself
+            return;
+        }
+
+        _ = LoadAsync();
+    }
 
     /// <summary>The slice under the mouse - on the pie or on its row in the list; both light up together.</summary>
     [ObservableProperty]
@@ -145,7 +184,44 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
         newValue?.SetHovered(true);
     }
 
-    public override async Task LoadAsync()
+    public override Task LoadAsync() => DiscountsMode ? LoadDiscountsAsync() : LoadSpendingAsync();
+
+    private async Task LoadDiscountsAsync()
+    {
+        OnPropertyChanged(nameof(PeriodTitle));
+        var (period, periodName) = Period switch
+        {
+            StatisticsPeriod.All => (ExportPeriod.All, "целия период"),
+            StatisticsPeriod.Year => (ExportPeriod.Year(State.Month.Year), "годината"),
+            _ => (ExportPeriod.Months(State.Month), "месеца"),
+        };
+        var stores = await _scopes.RunAsync(sp =>
+            sp.GetRequiredService<IDiscountQueries>().DiscountsByStoreAsync(period, State.Filter, CancellationToken.None));
+        if (!DiscountsMode)
+        {
+            return; // another view was chosen meanwhile
+        }
+
+        var saved = stores.Sum(s => s.Saved);
+        ShowSlices(stores.Select((s, i) => new CategorySlice(s, saved, CategoryVisuals.SliceColor(i))));
+        Total = Formats.Money(saved);
+        Coverage = stores.Count == 0
+            ? $"Няма отстъпки в бележките за {periodName}."
+            : $"Сборът от „Отстъпка“ в бележките за {periodName}. Бележките в чужда валута не се броят.";
+    }
+
+    private void ShowSlices(IEnumerable<CategorySlice> slices)
+    {
+        Hovered = null;
+        Selected = null;
+        Slices.Clear();
+        foreach (var slice in slices)
+        {
+            Slices.Add(slice);
+        }
+    }
+
+    private async Task LoadSpendingAsync()
     {
         var kind = Mode == StatisticsMode.Income ? TransactionKind.Income : TransactionKind.Expense;
         var products = Mode == StatisticsMode.Products;
@@ -166,16 +242,15 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
             return (categories, groups, history);
         });
 
-        Hovered = null;
-        Selected = null;
-        Slices.Clear();
+        if (DiscountsMode)
+        {
+            return; // another view was chosen meanwhile
+        }
+
         if (products)
         {
             var bought = byGroup.Sum(g => g.Amount);
-            for (var i = 0; i < byGroup.Count; i++)
-            {
-                Slices.Add(new CategorySlice(byGroup[i], bought, CategoryVisuals.SliceColor(i)));
-            }
+            ShowSlices(byGroup.Select((g, i) => new CategorySlice(g, bought, CategoryVisuals.SliceColor(i))));
 
             var spent = byCategory.Sum(c => c.AmountEur);
             Total = Formats.Money(bought);
@@ -185,10 +260,7 @@ public sealed partial class StatisticsPageViewModel : PageViewModel
         }
         else
         {
-            for (var i = 0; i < byCategory.Count; i++)
-            {
-                Slices.Add(new CategorySlice(byCategory[i], CategoryVisuals.SliceColor(i)));
-            }
+            ShowSlices(byCategory.Select((c, i) => new CategorySlice(c, CategoryVisuals.SliceColor(i))));
 
             Total = Formats.Money(byCategory.Sum(c => c.AmountEur));
             Coverage = string.Empty;
@@ -246,6 +318,22 @@ public sealed partial class CategorySlice : ObservableObject, IDonutSlice, ISlic
         SubcategoryHint = string.Empty;
     }
 
+    /// <summary>A store and what it took off (Статистика → „Отстъпки“): the products with a discount are the records.</summary>
+    public CategorySlice(StoreDiscounts store, decimal total, string color)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        Name = store.Store;
+        Color = color;
+        Value = (double)store.Saved;
+        Amount = Formats.Money(store.Saved);
+        Share = $"{store.Saved / total * 100:0} %";
+        Count = $"{store.DiscountedReceipts} от {(store.Receipts == 1 ? "1 бележка" : $"{store.Receipts} бележки")} · платено {Formats.Money(store.Paid)}";
+        Icon = MaterialIconKind.StoreOutline;
+        Subcategories = [];
+        Entries = store.Products.Select(p => new CategoryEntryRow(p)).ToList();
+        SubcategoryHint = string.Empty;
+    }
+
     /// <summary>The category split by subcategory; shown under the row once it is selected.</summary>
     public IReadOnlyList<SubcategoryRow> Subcategories { get; }
 
@@ -275,7 +363,7 @@ public sealed partial class CategorySlice : ObservableObject, IDonutSlice, ISlic
     internal void SetHovered(bool value) => IsHovered = value;
 }
 
-/// <summary>One record of the month in an opened category - or, „По продукти“, one product of an opened group.</summary>
+/// <summary>One record of the month in an opened category - or one product of an opened group („Продукти“) or store („Отстъпки“).</summary>
 public sealed class CategoryEntryRow
 {
     public CategoryEntryRow(TransactionListItem item)
@@ -307,6 +395,15 @@ public sealed class CategoryEntryRow
         Title = product.Name;
         Detail = $"{(product.Purchases == 1 ? "1 покупка" : $"{product.Purchases} покупки")} · {product.Quantity.ToString("0.###", Formats.Bulgarian)} {Formats.UnitLabel(product.Unit)}";
         Amount = Formats.Money(product.Amount);
+    }
+
+    public CategoryEntryRow(ProductDiscount product)
+    {
+        ArgumentNullException.ThrowIfNull(product);
+        Date = string.Empty;
+        Title = product.Name ?? "Отстъпка за цялата бележка";
+        Detail = product.Times == 1 ? "1 път с отстъпка" : $"{product.Times} пъти с отстъпка";
+        Amount = Formats.Money(product.Saved);
     }
 
     public string Date { get; }
@@ -350,10 +447,18 @@ public sealed class SubcategoryRow(SubcategorySpending spending)
 
 public sealed record TrendPoint(string Label, double Income, double Expense) : ITrendPoint;
 
-/// <summary>What Статистика shows: expenses or income by budget category, or what the receipts say was bought.</summary>
+/// <summary>What Статистика shows: expenses or income by budget category, what the receipts say was bought, or the discounts by store.</summary>
 public enum StatisticsMode
 {
     Expenses,
     Income,
     Products,
+    Discounts,
+}
+
+public enum StatisticsPeriod
+{
+    Month,
+    Year,
+    All,
 }

@@ -27,16 +27,23 @@
           <RadioButton Classes="segment" GroupName="statKind" Content="Приходи" IsChecked="{Binding IncomeMode}" />
           <RadioButton Classes="segment" GroupName="statKind" Content="Продукти" IsChecked="{Binding ProductsMode}"
                        ToolTip.Tip="Какво е купено според касовите бележки, по групите на продуктите - бюджетът не се променя" />
+          <RadioButton Classes="segment" GroupName="statKind" Content="Отстъпки" IsChecked="{Binding DiscountsMode}" />
         </StackPanel>
       </Border>
       <Border Classes="tool2" Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="4">
-        <StackPanel Orientation="Horizontal" Spacing="4">
-          <RadioButton Classes="segment" GroupName="statPeriod" Content="Месец" IsChecked="{Binding MonthMode}" />
-          <RadioButton Classes="segment" GroupName="statPeriod" Content="Година" IsChecked="{Binding WholeYear}" />
-          <Button Classes="ghost" Command="{Binding PreviousPeriodCommand}"><mi:MaterialIcon Kind="ChevronLeft" Width="20" Height="20" /></Button>
-          <TextBlock Text="{Binding PeriodTitle}" FontWeight="SemiBold" MinWidth="120" TextAlignment="Center" VerticalAlignment="Center" />
-          <Button Classes="ghost" Command="{Binding NextPeriodCommand}"><mi:MaterialIcon Kind="ChevronRight" Width="20" Height="20" /></Button>
-        </StackPanel>
+        <!-- „Общо“ makes the row too long for a phone: the month then goes under the buttons -->
+        <WrapPanel>
+          <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,4,0">
+            <RadioButton Classes="segment" GroupName="statPeriod" Content="Месец" IsChecked="{Binding MonthMode}" />
+            <RadioButton Classes="segment" GroupName="statPeriod" Content="Година" IsChecked="{Binding WholeYear}" />
+            <RadioButton Classes="segment" GroupName="statPeriod" Content="Общо" IsChecked="{Binding AllTime}" IsVisible="{Binding DiscountsMode}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding !AllTime}">
+            <Button Classes="ghost" Command="{Binding PreviousPeriodCommand}"><mi:MaterialIcon Kind="ChevronLeft" Width="20" Height="20" /></Button>
+            <TextBlock Text="{Binding PeriodTitle}" FontWeight="SemiBold" MinWidth="120" TextAlignment="Center" VerticalAlignment="Center" />
+            <Button Classes="ghost" Command="{Binding NextPeriodCommand}"><mi:MaterialIcon Kind="ChevronRight" Width="20" Height="20" /></Button>
+          </StackPanel>
+        </WrapPanel>
       </Border>
     </Grid>
 
@@ -95,10 +102,10 @@
                     </Border>
                     <StackPanel Grid.Column="2" VerticalAlignment="Center">
                       <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                      <TextBlock Text="{Binding Count}" Classes="muted" />
+                      <TextBlock Text="{Binding Count}" Classes="muted" TextWrapping="Wrap" />
                       <TextBlock Text="{Binding SubcategoryHint}" Classes="muted" FontSize="11" IsVisible="{Binding HasSubcategories}" TextWrapping="Wrap" />
                     </StackPanel>
-                    <TextBlock Grid.Column="3" Text="{Binding Amount}" Classes="amount" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Text="{Binding Amount}" Classes="amount" VerticalAlignment="Center" Margin="8,0,0,0" />
                     <!-- Click opens the category's records; a second click closes it -->
                     <Panel Grid.Column="4" Width="18" Margin="8,0,0,0" VerticalAlignment="Center">
                       <mi:MaterialIcon Kind="ChevronDown" Width="18" Height="18" IsVisible="{Binding IsHighlighted}" Foreground="{DynamicResource MutedBrush}" />
@@ -163,7 +170,7 @@
         </DockPanel>
 
         <!-- Trend -->
-        <Border Classes="card">
+        <Border Classes="card" IsVisible="{Binding !DiscountsMode}">
           <Grid RowDefinitions="Auto,Auto">
             <Grid ColumnDefinitions="*,Auto,Auto">
               <StackPanel>
