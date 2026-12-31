@@ -6,7 +6,7 @@ name: Release
 on:
   push:
     branches: [main]
-    paths: ['src/**', '.github/workflows/release.yml', '.github/scripts/version.sh']
+    paths: ['src/**', '.github/workflows/release.yml', '.github/scripts/version.sh', '.github/scripts/publish-release.sh']
   workflow_dispatch:
 
 permissions:
@@ -60,6 +60,7 @@ jobs:
           --icon src/FamilyFinance.Desktop/Assets/app.ico --releaseNotes notes.md --delta none
 
       - name: Upload release
-        run: >
-          vpk upload github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }}
-          --publish --releaseName "Семейни финанси ${{ env.VERSION }}" --tag v${{ env.VERSION }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/publish-release.sh "v$VERSION" --releaseName "Семейни финанси $VERSION"
