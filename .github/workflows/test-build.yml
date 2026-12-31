@@ -10,7 +10,7 @@ name: Test build
 
 on:
   pull_request:
-    paths: ['src/**', '.github/workflows/test-build.yml']
+    paths: ['src/**', '.github/workflows/test-build.yml', '.github/scripts/publish-release.sh']
   workflow_dispatch:
 
 permissions:
@@ -88,9 +88,10 @@ jobs:
           --icon src/FamilyFinance.Desktop/Assets/app-test.ico --releaseNotes notes.md --delta none
 
       - name: Publish as a pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: >
-          vpk upload github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }}
-          --channel $CHANNEL --publish --pre --releaseName "Тест $VERSION ($LABEL)" --tag test-$VERSION
+          .github/scripts/publish-release.sh "test-$VERSION" --channel $CHANNEL --pre --releaseName "Тест $VERSION ($LABEL)"
           --targetCommitish ${{ github.event.pull_request.head.sha || github.sha }}
 
       # Only the newest test build stays: the real app reads the first page of releases, so old ones must not pile
